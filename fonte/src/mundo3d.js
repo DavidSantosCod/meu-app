@@ -14,7 +14,7 @@ export async function carregar(progresso) {
   const L = new GLTFLoader(), p = [0, 0, 0, 0], pesos = [1.56, .57, .52, .25]
   const um = (u, i) => L.loadAsync(u, e => { p[i] = e.total ? e.loaded / e.total : .5; progresso(p.reduce((s, v, k) => s + v * pesos[k], 0) / 2.9) })
   folhaItens = await new T.TextureLoader().loadAsync('ui/itens.webp'); folhaItens.colorSpace = T.SRGBColorSpace
-  const [cen, h, m, mo] = await Promise.all([um('m/cenario.glb', 0), um('m/homem.glb', 1), um('m/mulher.glb', 2), um('m/monstros.glb', 3)])
+  const [cen, h, m, mo] = await Promise.all([um('m/cenario.glb?v=' + VER, 0), um('m/homem.glb?v=' + VER, 1), um('m/mulher.glb?v=' + VER, 2), um('m/monstros.glb?v=' + VER, 3)])
   mats.cor = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }); mats.brilho = new T.MeshBasicMaterial({ vertexColors: true }); mo.scene.updateMatrixWorld(true)
   mo.scene.traverse(o => { if (o.isMesh) { const no = o.parent.userData?.name?.includes('/') ? o.parent : o; (feitos[no.userData.name] ||= { p: no.position.clone(), g: [] }).g.push([o.geometry, o.material.name]) } })
   cen.scene.updateMatrixWorld(true)
