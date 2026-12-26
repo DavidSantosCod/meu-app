@@ -223,8 +223,8 @@ function laco(a) {
   if (J?.hv) { foco.x += (J.x - foco.x) * k; foco.z += (J.z - foco.z) * k; foco.y = .8 } else if (as >= 1) { const d = -alt * as * .36; foco.set(-10 + d * Math.SQRT1_2, 1.55, 5.6 - d * Math.SQRT1_2) } else foco.set(-10, -.7, 5.6)
   cam.left = -alt * as; cam.right = alt * as; cam.top = alt; cam.bottom = -alt; cam.position.copy(foco).addScaledVector(J ? DIR : DIRM, J ? 90 : 13); cam.lookAt(foco); if (fx.treme > 0) { const q = fx.treme * fx.treme * .3; cam.position.x += (Math.random() - .5) * q; cam.position.y += (Math.random() - .5) * q; cam.position.z -= (Math.random() - .5) * q } cam.updateProjectionMatrix(); cam.updateMatrixWorld()
   sol.target.position.set(Math.round(foco.x), 0, Math.round(foco.z)); sol.position.copy(sol.target.position).add(v3.set(20, 38, -6)); if (J) lamp.position.set(J.x + .8, 3.2, J.z + .8)
-  rotulos(dt); R.render(cena, cam)
   if (bruto < 200) { media += (bruto - media) * .03; if ((tq += bruto) > 4000) { tq = 0; if (media > 26 && pr > .8) { pr = Math.max(.8, pr * .82); tam() } else if (media > 30 && sol.castShadow) { sol.castShadow = false } } }
+  rotulos(dt); R.render(cena, cam) // ajusta a qualidade antes de desenhar: mudar o tamanho apaga a tela
 }
 addEventListener('pagehide', () => gravar()); document.addEventListener('visibilitychange', () => { if (document.hidden) gravar() })
 const est = window.__jogo = { get J() { return J }, save, mudarZona, atacar, usar, esquivar, fx, P, abrirArvore, forja, sprH, R, cam, mapa: () => mapaAtual }
