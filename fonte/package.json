@@ -1,0 +1,22 @@
+{
+  "name": "rpg-coop",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/baloo-2": "^6.0.0",
+    "@gltf-transform/cli": "^4.5.1",
+    "esbuild": "^0.28.2",
+    "peer": "^1.0.2",
+    "peerjs": "^1.5.5",
+    "playwright": "^1.66.1",
+    "three": "^0.188.0"
+  },
+  "type": "module"
+}
