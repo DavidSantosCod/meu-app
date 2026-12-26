@@ -1,0 +1,10 @@
+// Ajustes deste aparelho (tamanho da interface, camera, efeitos)
+const CH = 'rpgcoop.cfg', toque = matchMedia('(pointer:coarse)').matches || new URLSearchParams(location.search).has('toque')
+export const PADRAO = { ui: 100, botoes: 100, zoom: 100, tremor: 100, efeitos: 2, sombras: 1, feed: 1, mira: 1, rastro: 1 }
+export const cfg = { ...PADRAO }; try { Object.assign(cfg, JSON.parse(localStorage.getItem(CH)) || {}) } catch {}
+let ao = []; export const quandoCfg = f => ao.push(f)
+export function aplicar() { const r = document.documentElement.style; r.setProperty('--ui', cfg.ui / 100); r.setProperty('--bt', cfg.botoes / 100); aperto(); ao.forEach(f => f()) }
+export function mudar(k, v) { cfg[k] = v; try { localStorage.setItem(CH, JSON.stringify(cfg)) } catch {} aplicar() }
+export { toque }
+// Janela estreita no PC: a barra de acao vai para o canto e nao cobre os menus
+const aperto = () => document.body.classList.toggle('apertado', !toque && innerWidth < 70 * parseFloat(getComputedStyle(document.documentElement).fontSize)); addEventListener('resize', aperto)

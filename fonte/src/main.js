@@ -1,83 +1,98 @@
 import * as T from 'three'
-import { CLASSES, MONSTROS, HAB, MATERIAIS, TROFEUS, atributos as calc, atualizar, danoRecebido, xpPara, RARIDADES, pontos, rank, chefeDo } from './dados.js'
+import { CLASSES, MONSTROS, HAB, MATERIAIS, RECEITAS, TROFEUS, RARIDADES, NPCS, HISTORIA, REGIOES, SEGREDOS, COLETAS, ELEM, ORDEM_MENIR, NIVEL_MAX, ATALHOS, atributos as calc, atualizar, danoRecebido, xpPara, pontos, rank, visual, somaMat, resgatado, historiaDe, sortearMissao, sortearReceita, titulo, temaDe, nomeItem, formaDe } from './dados.js'
 import { cacheMapas, mover } from './mapa.js'
 import { Sala } from './sala.js'
 import { abrirSala, entrarSala } from './rede.js'
-import { carregar, montarZona, Heroi, Monstro, lootMesh, Efeitos, P, Luz } from './mundo3d.js'
-import { $, el, aviso, save, guardar, menu, mochila, loja, arvore, forja, sprH, janela, fecharJanela, rosto, esc } from './ui.js'
+import { carregar, montarZona, Heroi, Monstro, lootMesh, Efeitos, P, Luz, feito } from './mundo3d.js'
+import { $, el, aviso, feed, save, guardar, menu, mochila, arvore, conversar, missoes, mapaMundo, ajustes, spr, sprMat, janela, fecharJanela, rosto, esc, LIMITE } from './ui.js'
 import { toque, alternar } from './tela.js'
+import { iniciarTroca, pedirTroca, trocaMsg, cancelarTroca } from './troca.js'
+import { cfg, mudar, quandoCfg, aplicar } from './cfg.js'
 
-document.body.classList.add(toque ? 'toque' : 'teclado')
-const atributos = (h, j = J) => calc(h, j && h === j.h ? ativos(j) : {})
-const ativos = j => { const o = {}; for (const k in j.b) if (j.b[k].ate > j.t) o[k] = j.b[k].n; return o }
+document.body.classList.add(toque ? 'toque' : 'pc')
+const ativos = j => Object.values(j.b).filter(b => b.ate > j.t).map(b => b.s), atributos = (h, j = J) => calc(h, j && h === j.h ? ativos(j) : [])
 const R = new T.WebGLRenderer({ canvas: $('#tela'), antialias: true, powerPreference: 'high-performance' }); let pr = Math.min(devicePixelRatio, toque ? 1.6 : 2)
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.toneMapping = T.NoToneMapping
 const cena = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 220), DIR = new T.Vector3(1, .99, 1).normalize(), foco = new T.Vector3(), DIRM = new T.Vector3(1, .42, 1).normalize(); let alt = 3
 const hemi = new T.HemisphereLight('#fff8e6', '#7fae6a', 2), sol = new T.DirectionalLight('#fff0cf', 2.4), lamp = new T.PointLight('#ffb35c', 0, 17, 1.1)
-sol.castShadow = true; sol.shadow.mapSize.set(toque ? 1024 : 2048, toque ? 1024 : 2048); Object.assign(sol.shadow.camera, { left: -21, right: 21, top: 21, bottom: -21, near: 1, far: 90 }); sol.shadow.bias = -.0012; sol.shadow.normalBias = .04; cena.add(hemi, sol, sol.target, lamp)
-P.iniciar(cena, toque ? 520 : 1000); Luz.iniciar(cena, toque ? 2 : 4, toque ? 2 : 3)
+sol.castShadow = true; sol.shadow.mapSize.set(toque ? 1024 : 2048, toque ? 1024 : 2048); Object.assign(sol.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 95 }); sol.shadow.bias = -.0012; sol.shadow.normalBias = .04; cena.add(hemi, sol, sol.target, lamp)
+P.iniciar(cena, toque ? 700 : 1600); Luz.iniciar(cena, toque ? 2 : 4, toque ? 2 : 3)
 const fx = new Efeitos(cena), tam = () => { R.setPixelRatio(pr); R.setSize(innerWidth, innerHeight, false) }; addEventListener('resize', tam); tam()
+quandoCfg(() => { P.cota = [.35, .7, 1][cfg.efeitos] ?? 1; sol.castShadow = !!cfg.sombras })
+let J = null, zona3d, mapaAtual, previa, mapaDe = cacheMapas()
 
-let J = null // partida em andamento
-let zona3d, mapaAtual, previa, mapaDe = cacheMapas()
 function irZona(z, sem) {
   if (zona3d) { cena.remove(zona3d.raiz); zona3d.limpar() } fx.limpar(); mapaAtual = mapaDe(sem, z); zona3d = montarZona(mapaAtual); cena.add(zona3d.raiz)
-  const v = !z; cena.background = new T.Color(v ? '#a9dcc0' : '#17131f'); cena.fog = null
-  hemi.color.set(v ? '#fff8e6' : '#c9b6ff'); hemi.groundColor.set(v ? '#7fae6a' : '#5a4050'); hemi.intensity = v ? 1.55 : .95; sol.intensity = v ? 2.3 : .8; sol.color.set(v ? '#fff0cf' : '#ffd9b0'); lamp.intensity = v ? 0 : 20
+  const v = !z, m = mapaAtual.tema; cena.background = new T.Color(v ? '#5aa8d8' : m.ceu); hemi.color.set(v ? '#fff8e6' : m.hemi[0]); hemi.groundColor.set(v ? '#7fae6a' : m.hemi[1]); hemi.intensity = v ? 1.55 : m.hemi[2]; sol.intensity = v ? 2.3 : m.sol[1]; sol.color.set(v ? '#fff0cf' : m.sol[0]); { const cl = !v && /gelo|templo/.test(m.id); lamp.intensity = v ? 0 : cl ? 5 : 15; Luz.fator = cl ? 13 : 30; if (cl) { hemi.intensity *= .85; sol.intensity *= .85 } } povoar()
 }
+// ------------------------------------------------ moradores, coletas e segredos desenhados neste aparelho
+let gente = [], colh = [], extras = {}
+function povoar() {
+  gente = []; colh = []; extras = {}; const h = J?.h, raiz = zona3d.raiz; if (!h) return
+  if (!mapaAtual.zona) {
+    for (const n of NPCS) if (resgatado(h, n.id)) { const fz = Math.cos(n.rot), fxx = Math.sin(n.rot); if (n.banca) { const b = feito('banca/' + n.banca); b.position.set(n.x, 0, n.z); b.rotation.y = n.rot; raiz.add(b); if (!mapaAtual.blocos.some(q => q[3] === n.id)) mapaAtual.blocos.push([n.x, n.z, 1.1, n.id]) } const ld = n.banca && n.banca !== 'quadro', q = morador(n, n.banca === 'quadro' ? n.x + fxx * 1.3 : ld ? n.x + fxx * 1.25 + fz * 1.15 : n.x, n.banca === 'quadro' ? n.z - fz * .2 : ld ? n.z + fz * 1.25 - fxx * 1.15 : n.z, n.rot); q.n = n; gente.push(q) }
+    if (!h.seg.galinha) { const g = extras.gal = feito('mundo/galinha'); g.position.set(8, 0, 10); g.scale.setScalar(1.1); raiz.add(g); g.userData.r = 0 }
+  } else if (mapaAtual.npc && !resgatado(h, mapaAtual.npc.id)) { const n = NPCS.find(q => q.id === mapaAtual.npc.id), q = morador(n, mapaAtual.npc.x, mapaAtual.npc.z, .8); q.n = n; q.preso = feito('npc/gaiola'); q.preso.position.set(q.x, 0, q.z); raiz.add(q.preso); gente.push(q) }
+  mapaAtual.coletas.forEach((c, i) => { const k = mapaAtual.zona + ':' + i, m = feito('coleta/' + c.tipo); m.position.set(c.x, 0, c.z); m.rotation.y = c.rot; m.scale.setScalar(1.15); raiz.add(m); m.visible = !((J.colh[k] || 0) > J.t); colh.push({ ...c, k, m }) })
+}
+function morador(n, x, z, r) { const q = new Heroi(n.gen, -1, {}, n); q.x = x; q.z = z; q.r = r; q.nome = n.nome; zona3d.raiz.add(q.raiz); q.passo(.01); return q }
 
 // ------------------------------------------------ menu
-function mostrarPrevia(h = save.h) { if (previa) cena.remove(previa.raiz); previa = null; if (!h) return; previa = new Heroi(h.genero, h.classe); previa.r = .62; previa.x = -10; previa.z = 5.6; cena.add(previa.raiz) }
+function mostrarPrevia(h = save.h) { if (previa) cena.remove(previa.raiz); previa = null; if (!h) return; previa = new Heroi(h.genero, h.classe, visual(h)); previa.r = .62; previa.x = -10; previa.z = 5.6; cena.add(previa.raiz) }
 function abrirMenu(erro) { $('#hud').hidden = true; fecharJanela(); irZona(0, 1); mostrarPrevia(); foco.set(0, 1, 0); alt = 3; menu({ jogar: criarPartida, entrar: entrarPartida, mudou: mostrarPrevia, erro, sala: abrirMenu.usou ? null : new URLSearchParams(location.search).get('sala') }); abrirMenu.usou = true }
 
 // ------------------------------------------------ partida
 let relogio
-function base() { const h = atualizar(save.h), at = calc(h); return { h, vida: at.vida, zona: 0, x: 0, z: 0, r: .7, v: 0, esp: 0, rec: {}, b: {}, bar: null, golpes: [], pocas: [], inv: 0, espE: 0, jog: new Map(), mon: new Map(), loot: new Map(), baus: [], t: 0, regen: 0, ultimoDano: -9, id: 'eu' } }
-function comecar(j) { J = j; if (previa) cena.remove(previa.raiz); previa = null; $('#menu').hidden = true; $('#hud').hidden = false; $('#eu-ret .rosto').src = rosto(j.h.genero); try { navigator.wakeLock?.request('screen').catch(() => {}) } catch {} hud() }
+function base() { const h = atualizar(save.h), at = calc(h); return { h, vida: at.vida, at, zona: 0, x: 0, z: 0, r: .7, v: 0, esp: 0, rec: {}, b: {}, bar: null, golpes: [], pocas: [], colh: {}, inv: 0, espE: 0, fol: 100, chao: [0, 0], jog: new Map(), mon: new Map(), loot: new Map(), baus: [], t: 0, ultimoDano: -9, id: 'eu' } }
+function comecar(j) {
+  J = j; if (previa) cena.remove(previa.raiz); previa = null; $('#menu').hidden = true; $('#hud').hidden = false; $('#eu-ret .rosto').src = rosto(j.h.genero); $('#a-atq span').innerHTML = spr('botoes', j.h.classe); try { navigator.wakeLock?.request('screen').catch(() => {}) } catch {} hud.k = null; conferirHist(); hud()
+  if (j.h.mudou3) { delete j.h.mudou3; setTimeout(() => { if (J === j) { const d = janela(`<p>Agora cada classe tem 3 especializações. Seus <b>${pontos(j.h)} pontos</b> voltaram para você distribuir de novo.</p><p>Novos vendedores estão presos nas dungeons. Resgate cada um para abrir a loja dele na vila.</p><button class="bt p c">Escolher habilidades</button>`, 'O mundo cresceu', 'media'); d.querySelector('.c').onclick = () => { fecharJanela(); abrirArvore() } } }, 1200) }
+}
 function criarPartida() {
   const j = base(), s = j.sala = new Sala(1 + Math.floor(Math.random() * 1e6)); let n = 1; comecar(j); j.enviar = m => s.receber('eu', m); s.entrar('eu', j.h, m => receber(m))
-  const conv = new Map()
+  const conv = new Map(), calado = new Map()
   j.rede = abrirSala(c => {
-    const id = 'c' + n++
+    const id = 'c' + n++, tirar = () => { const p = s.jog.get(id); if (p) { aviso(`${p.h.nome} saiu da partida.`); s.sair(id) } conv.delete(id); calado.delete(id) }
     c.on('data', m => {
-      if (!m || J !== j) return
+      if (!m || J !== j) return; calado.set(id, 0); if (m.t === 'tchau') return tirar()
       if (m.t === 'heroi' && m.h?.id && !conv.has(id)) {
         if (s.jog.size >= 4) { c.send({ t: 'cheia' }); return setTimeout(() => c.close(), 500) }
         conv.set(id, c); const meu = save.herois.find(o => o.id === m.h.id); if (meu && (meu.total || 0) > (m.h.total || 0)) c.send({ t: 'versao', h: { ...meu, visita: undefined } }); else guardar(m.h, true)
         s.entrar(id, m.h, x => c.open && c.send(x)); aviso(`${String(m.h.nome).slice(0, 14)} entrou na partida!`)
       } else if (m.t === 'copia' && m.h?.id) { if (m.h.id !== j.h.id) guardar(m.h, true); const p = s.jog.get(id); if (p) p.h = s.resumo(m.h) } else if (conv.has(id)) s.receber(id, m)
     })
-    c.on('close', () => { const p = s.jog.get(id); if (p) { aviso(`${p.h.nome} saiu da partida.`); s.sair(id) } conv.delete(id) })
+    c.on('close', tirar); c.tirar = tirar
   }, e => { if (J !== j) return; if (e.codigo) j.codigo = e.codigo; j.semRede = e.erro; hud() })
   // O relogio roda fora da tela principal para a partida nao parar se a aba perder o foco.
-  relogio = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)']))); let u = performance.now(); relogio.onmessage = () => { const a = performance.now(), d = Math.min(.25, (a - u) / 1000); u = a; for (let k = d; k > .001; k -= .05) s.passo(Math.min(.05, k)) }
+  relogio = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)']))); let u = performance.now(); relogio.onmessage = () => { const a = performance.now(), d = Math.min(.25, (a - u) / 1000); u = a; for (const [id, t] of calado) { calado.set(id, t + d); if (t > 40) { const c = conv.get(id); c?.tirar(); calado.delete(id); c?.close() } } for (let k = d; k > .001; k -= .05) s.passo(Math.min(.05, k)) }
   j.fechar = () => { relogio.terminate(); j.rede.fechar() }
 }
 function entrarPartida(cod) {
   const h = save.h; let j; const r = entrarSala(cod, {
     aberto: env => { j = base(); j.convidado = true; j.codigo = cod.toUpperCase().trim(); j.enviar = env; j.rede = r; j.fechar = () => r.fechar(); comecar(j); env({ t: 'heroi', h }) },
-    msg: m => { if (j && J === j) receber(m) }, fim: t => { if (j) { if (J === j) sair(t) } else abrirMenu(t) },
+    msg: m => { if (j && J === j) { j.calado = 0; receber(m) } }, fim: t => { if (j) { if (J === j) sair(t) } else abrirMenu(t) },
   })
 }
-function sair(t) { const j = J; J = null; gravar(j); j.fechar(); for (const c of [j.jog, j.mon, j.loot]) for (const o of c.values()) cena.remove(o.raiz || o.m || o); $('#rotulos').innerHTML = ''; $('#grupo').innerHTML = ''; mapaDe = cacheMapas(); abrirMenu(t) }
+function sair(t) { cancelarTroca(); const j = J; J = null; gravar(j); j.fechar(); if (j.hv) cena.remove(j.hv.raiz); for (const c of [j.jog, j.mon, j.loot]) for (const o of c.values()) cena.remove(o.hv?.raiz || o.raiz || o.m || o); $('#rotulos').innerHTML = $('#grupo').innerHTML = $('#feed').innerHTML = ''; nomes.clear(); mapaDe = cacheMapas(); abrirMenu(t) }
 function gravar(j = J) { if (!j) return; save.gravar(); if (j.convidado) j.enviar({ t: 'copia', h: j.h }) }
 let gravarEm = 0; const sujou = () => { gravarEm ||= performance.now() + 1200; hud() }
 
 function receber(m) {
   const j = J; if (!j) return
   if (m.t === 'oi') { j.id = m.id; j.sem = m.semente; mudarZona(0); return }
+  if (m.t === 'troca') return trocaMsg(m)
   if (m.t === 'cheia') return sair('Essa partida já tem 4 jogadores.')
-  if (m.t === 'versao') { const d = janela(`<h2>Seu herói evoluiu!</h2><p>${esc(m.h.nome)} jogou no outro aparelho e chegou ao nível ${m.h.nivel | 0}. Aqui está no nível ${j.h.nivel}.</p><div class="pilha"><button class="bt s">Usar a versão nível ${m.h.nivel | 0}</button><button class="bt amarelo n">Continuar com a minha</button></div>`); d.querySelector('.n').onclick = fecharJanela; d.querySelector('.s').onclick = () => { const v = j.h.visita; Object.assign(j.h, atualizar(m.h)); if (!v) delete j.h.visita; j.vida = atributos(j.h).vida; fecharJanela(); gravar(); hud(); aviso('Herói atualizado!') }; return }
+  if (m.t === 'versao') { const d = janela(`<p>${esc(m.h.nome)} jogou no outro aparelho e chegou ao nível ${m.h.nivel | 0}. Aqui está no nível ${j.h.nivel}.</p><div class="pilha"><button class="bt s">Usar a versão nível ${m.h.nivel | 0}</button><button class="bt amarelo n">Continuar com a minha</button></div>`, 'Seu herói evoluiu!', 'media'); d.querySelector('.n').onclick = fecharJanela; d.querySelector('.s').onclick = () => { const v = j.h.visita; Object.assign(j.h, atualizar(m.h)); if (!v) delete j.h.visita; j.vida = atributos(j.h).vida; fecharJanela(); vestir(); gravar(); hud(); aviso('Herói atualizado!') }; return }
   if (m.t !== 's' || !j.sem) return
   const vj = new Set()
   for (const [id, h, x, z, r, v, vida, max, zn, morto, fl] of m.j) {
-    if (id === j.id) continue; vj.add(id); let p = j.jog.get(id); if (!p) j.jog.set(id, p = { id }); const novo = p.zona !== zn; Object.assign(p, { h, ax: x, az: z, ar: r, v, vida, max, zona: zn, morto })
-    if (zn !== j.zona) { if (p.hv) { cena.remove(p.hv.raiz); p.hv = null } } else if (!p.hv || p.g !== h.genero + '' + h.classe) { if (p.hv) cena.remove(p.hv.raiz); p.hv = new Heroi(h.genero, h.classe); p.g = h.genero + '' + h.classe; p.hv.x = x; p.hv.z = z; cena.add(p.hv.raiz) } else if (novo) { p.hv.x = x; p.hv.z = z }
-    if (p.hv) { if (fl & 1 && !(p.fl & 1)) p.hv.rolar(); p.hv.estado(fl, h.aq) } p.fl = fl
+    if (id === j.id) continue; vj.add(id); let p = j.jog.get(id); if (!p) j.jog.set(id, p = { id }); const novo = p.zona !== zn, g = h.genero + '' + h.classe + JSON.stringify(h.vis); Object.assign(p, { h, ax: x, az: z, ar: r, v, vida, max, zona: zn, morto })
+    if (zn !== j.zona) { if (p.hv) { cena.remove(p.hv.raiz); p.hv = null } } else if (!p.hv || p.g !== g) { const a = p.hv; if (a) cena.remove(a.raiz); p.hv = new Heroi(h.genero, h.classe, h.vis || {}); p.g = g; p.hv.x = a ? a.x : x; p.hv.z = a ? a.z : z; cena.add(p.hv.raiz) } else if (novo) { p.hv.x = x; p.hv.z = z }
+    if (p.hv) { if (fl & 1 && !(p.fl & 1)) p.hv.rolar(); if (fl & 32 && !(p.fl & 32)) p.hv.pular(DP, HP); p.hv.estado(fl) } p.fl = fl
   }
   for (const [id, p] of j.jog) if (!vj.has(id)) { if (p.hv) cena.remove(p.hv.raiz); p.rot?.remove(); j.jog.delete(id) }
   if (m.zona !== j.zona) return
-  for (const e of m.e) evento(e)
+  for (const e of m.e) try { evento(e) } catch (er) { console.error(er) }
   const vm = new Set(); for (const [id, tp, x, z, r, v, mx, an, nv, el, st] of m.m) { vm.add(id); let o = j.mon.get(id); if (!o) { o = new Monstro(id, tp, nv, el); j.mon.set(id, o); cena.add(o.raiz) } o.estado(x, z, r, v, mx, an, st) }
   for (const [id, o] of j.mon) if (!vm.has(id)) { cena.remove(o.raiz); j.mon.delete(id) }
   const vl = new Set(); for (const l of m.l) { vl.add(l.id); if (!j.loot.has(l.id)) { const g = lootMesh(l); cena.add(g); j.loot.set(l.id, { ...l, m: g, t: 0 }) } } for (const [id, l] of j.loot) if (!vl.has(id)) { cena.remove(l.m); j.loot.delete(id) }
@@ -85,147 +100,235 @@ function receber(m) {
 }
 const NUM = []
 function numero(x, y, z, t, c) { const s = document.createElement('span'); s.className = c; s.textContent = t; $('#rotulos').append(s); NUM.push({ s, x: x + Math.random() * .5 - .25, y, z, t: 0 }); if (NUM.length > 40) NUM.shift().s.remove() }
-const CORES = { gosma: '#45b4ea', rei: '#a06be0', cogumelo: '#e2574a', fantasma: '#b9e6f5', golem: '#8d93a3', matriarca: '#ff5a48', colosso: '#ff8a1f', ceifador: '#4fe3ff' }
 const lugar = id => { const j = J, eu = id === j.id, p = eu ? j : j.jog.get(id); return p && { eu, p, x: eu ? j.x : p.hv?.x, z: eu ? j.z : p.hv?.z, hv: p.hv } }
+let ultDica = -99; const dica = (o, ja) => { const d = MONSTROS[o?.tipo]?.dica; if (d && (ja || J.t - ultDica > 7)) { ultDica = J.t; aviso(d) } }
 function evento(ev) {
-  const [t, a, b, c, d, e, f, g] = ev, j = J, o = j.mon.get(a)
+  const [t, a, b, c, d, e, f, g, i8] = ev, j = J, o = j.mon.get(a)
   if (t === 'dano' && o) {
-    if (!e) o.ferir(); numero(o.x, o.alt + .2, o.z, b, e ? 'q' : c ? 'c' : 'd'); if (!e) { P.jorro(o.x, o.alt * .55, o.z, c ? 12 : 6, c ? 7 : 4.5, { cor: c ? ['#ffe15a', '#ffffff'] : ['#fff4cf', '#ffd08a'], t: .3, s0: c ? .55 : .36, tp: 1, fr: 3 }); if (c && d === j.id) fx.treme = Math.max(fx.treme, .2) }
-    if (d === j.id && !j.morto) { const rb = j.at?.roubo; if (rb) curar(b * rb / 100, true) }
+    if (!e) o.ferir(); numero(o.x, o.alt + .2, o.z, b, e ? 'q' : c ? 'c' : f ? 'w' : 'd'); if (!e) { P.jorro(o.x, o.alt * .55, o.z, c ? 12 : 6, c ? 7 : 4.5, { cor: c ? ['#ffe15a', '#ffffff'] : ['#fff4cf', '#ffd08a'], t: .3, s0: c ? .55 : .36, tp: 1, fr: 3 }); if (c && d === j.id) fx.treme = Math.max(fx.treme, .2) }
+    if (d === j.id && !j.morto && j.at?.roubo) curar(b * j.at.roubo / 100, true)
   } else if (t === 'morreu') {
-    const ch = MONSTROS[c].chefe; if (o) { fx.estilhaco(o.x, .7, o.z, CORES[c], ch ? 30 : 9, ch ? 7 : 3); P.jorro(o.x, .8, o.z, ch ? 60 : 12, ch ? 8 : 3.5, { cor: [CORES[c], '#ffffff'], t: ch ? 1.1 : .5, s0: ch ? .8 : .45, fr: 2, vy: 1.5 }); if (ch) { for (let i = 0; i < 4; i++) fx.espera(i * .16, () => fx.explosao(o.x + Math.random() * 3 - 1.5, o.z + Math.random() * 3 - 1.5, 3, CORES[c])); fx.subir(o.x, o.z, '#ffe07a'); fx.treme = 1.2 } }
-    if (!j.morto) ganharXp(b); if (ch) { aviso(`${MONSTROS[c].nome} caiu!`, 1); j.golpes = []; j.pocas = [] }
-  } else if (t === 'atq') { const q = lugar(a); if (!q || q.x == null) return; if (!q.eu) q.hv?.atacar(-1); const k = q.p.h.classe; if (k === 0) { if (!q.eu) corteFx(q.x, q.z, c) } else if (k === 1) d.forEach(w => fx.flecha([q.x, q.z], w)); else fx.magia([q.x, q.z], d[0], CLASSES[2].raio, 0, 0) }
-  else if (t === 'hab') { const q = lugar(a); if (!q) return; if (!q.eu) q.hv?.atacar(b); fx.hab(q.p.h.classe, b, c, d, e, q.x ?? f, q.z ?? g) }
+    const B = MONSTROS[c], ch = B.chefe, cor = B.luz || { gosma: '#45b4ea', gosmaverde: '#8fd13a', cogumelo: '#e2574a', planta: '#d04a9a', morcego: '#8a5fc9', escaravelho: '#2e8fc9', broto: '#b54ae0', pilar: '#6a5fa0' }[c] || '#8d93a3'
+    if (o) { fx.estilhaco(o.x, .7, o.z, cor, ch ? 30 : 9, ch ? 7 : 3); P.jorro(o.x, .8, o.z, ch ? 60 : 12, ch ? 8 : 3.5, { cor: [cor, '#ffffff'], t: ch ? 1.1 : .5, s0: ch ? .8 : .45, fr: 2, vy: 1.5 }); if (ch) { for (let i = 0; i < 5; i++) fx.espera(i * .16, () => fx.explosao(o.x + Math.random() * 3 - 1.5, o.z + Math.random() * 3 - 1.5, 3, cor)); fx.subir(o.x, o.z, '#ffe07a'); fx.treme = 1.2 } if (c === 'pilar') fx.treme = 1 }
+    if (!B.obj) { if (!j.morto) ganharXp(b); progresso('mata', c); if (d) progresso('elite', '*') } if (ch) { aviso(`${B.nome} caiu!`, 1); j.golpes = []; j.pocas = [] }
+  } else if (t === 'atq') { const q = lugar(a); if (!q || q.x == null) return; if (!q.eu) q.hv?.atacar(-1); const k = q.p.h.classe, cor = e ? ELEM[e].cor : null; if (k === 0) { if (!q.eu) corteFx(q.x, q.z, c, cor) } else if (k === 1) d.forEach(w => fx.flecha([q.x, q.z], w, null, cor)); else fx.magia([q.x, q.z], d[0], CLASSES[2].raio, 0, e || 'arcano') }
+  else if (t === 'hab') { const q = lugar(a); if (!q) return; if (!q.eu) { q.hv?.atacar(b); if (HAB[q.p.h.classe][b].k === 'tele' && q.hv) { const w = d[0]; q.hv.x = q.p.ax = w[0]; q.hv.z = q.p.az = w[1] } } fx.hab(q.p.h.classe, b, c, d, e, q.eu ? f : q.x ?? f, q.eu ? g : q.z ?? g, i8, () => { const w = lugar(a); return w && w.x != null ? [w.x, w.z] : null }) }
   else if (t === 'efeito') {
-    const q = lugar(a); if (!q || q.x == null) return; fx.subir(q.x, q.z, { cura: '#7dff8a', barreira: '#8a8aff', grito: '#ffd24a' }[b])
-    if (q.eu && !j.morto) { const m = atributos(j.h).vida; if (b === 'cura') curar(m * (.2 + c * .06)); if (b === 'barreira') j.bar = { v: Math.round(m * (.2 + c * .06)), ate: j.t + 10 }; if (b === 'grito') j.b.grito = { n: c, ate: j.t + 10 } }
+    const q = lugar(a); if (!q || q.x == null) return; const cor = ELEM[d]?.cor || '#7dff8a'; if (b !== 'curaz') fx.subir(q.x, q.z, b === 'cura' && d !== 'fogo' ? '#7dff8a' : cor); else P.jorro(q.x, .6, q.z, 4, 1.5, { cor: '#9dff8a', t: .6, s0: .3, vy: 1.4 })
+    if (q.eu && !j.morto) { const m = atributos(j.h).vida; if (b === 'cura' || b === 'curaz') curar(m * c, b === 'curaz'); if (b === 'barreira') j.bar = { v: Math.round(m * c), ate: j.t + 10 } }
   } else if (t === 'bate') { o?.bater(); if (b === j.id) j.golpes.push({ em: j.t + .4, m: a, d: c, alc: d }); else fx.espera(.4, () => { const q = j.jog.get(b); if (q && !(q.fl & 1)) q.hv?.flash() }) }
+  else if (t === 'cuspe') { if (!o) return; o.prepara(); const cor = MONSTROS[o.tipo].luz || '#8fe05a'; fx.espera(.3, () => fx.magia([o.x, o.z], [b, c], 1.1, 0, f, Math.hypot(b - o.x, c - o.z) / Math.max(.1, d - .3))); fx.marca('onda', b, c, 1.2, cor, d); j.golpes.push({ em: j.t + d, f: 'c', x: b, z: c, a: 1.15, d: e }) }
   else if (t === 'aviso') { const [, f, x, z, A, B, R, T, D, cor, id] = ev; fx.aviso(f, x, z, A, B, R, T, cor); j.golpes.push({ em: j.t + T, f, x, z, a: A, b: B, r: R, d: D, id }) }
   else if (t === 'poca') { const [, x, z, R, T, D, cor] = ev; fx.poca(x, z, R, T, cor); j.pocas.push({ x, z, r: R, ate: j.t + T, d: D, px: j.t + .3 }) }
   else if (t === 'canta') o?.prepara(); else if (t === 'pula') o?.pular(b); else if (t === 'surge') fx.surge(a, b, c)
-  else if (t === 'pego') { if (a === j.id || b.ouro || b.mat) recebi(b) }
-  else if (t === 'bau') { const q = mapaAtual.baus[a]; if (q) { P.jorro(q.x, 1, q.z, 34, 4, { cor: ['#ffd24a', '#fff2b0'], t: 1, s0: .4, tp: 1, g: 5, vy: 4 }); fx.clarao(q.x, 1, q.z, '#ffd24a', 4, .5); Luz.clarao(q.x, 1.6, q.z, '#ffd24a', 60, .9) } }
+  else if (t === 'arco') fx.raio([a, b, 1.4], [c, d, .8], '#ffe54a')
+  else if (t === 'imune') { if (o) { numero(o.x, o.alt * .8, o.z, o.tipo === 'colosso' ? 'Rocha!' : 'Protegido', 'z'); P.jorro(o.x, o.alt * .5, o.z, 8, 4, { cor: ['#ffffff', '#a8b8ff'], t: .3, s0: .3, tp: 1 }); if (b === j.id) dica(o) } }
+  else if (t === 'dica') dica(o, 1); else if (t === 'exposto') { if (o) { aviso('Agora! Bata com tudo!', 1); fx.explosao(o.x, o.z, 4.5, '#ffe15a', ['#ffffff', '#ffe15a']); fx.treme = 1 } } else if (t === 'fecha') { if (o) fx.onda(o.x, o.z, 5, '#8a9aff', .6) }
+  else if (t === 'acende') { if (o) { fx.explosao(o.x, o.z, 2, '#59e6ff'); fx.pilarLuz(o.x, o.z, 1, 'gelo', .6) } } else if (t === 'rebate') { const q = j.mon.get(b) || o; if (q) { fx.clarao(q.x, 1, q.z, '#fff0a0', 5, .3); fx.onda(q.x, q.z, 3, '#ffe28a', .3); fx.treme = .5 } }
+  else if (t === 'some') { if (o) { cena.remove(o.raiz); j.mon.delete(a) } }
+  else if (t === 'pego') { if (a === j.id || b.ouro || b.mat || b.rec) recebi(b) }
+  else if (t === 'bau') { progresso('bau', '*'); const q = mapaAtual.baus[a]; if (q) { if (q.ilha) segredo('ilha', { xp: 300 }); P.jorro(q.x, 1, q.z, 34, 4, { cor: ['#ffd24a', '#fff2b0'], t: 1, s0: .4, tp: 1, g: 5, vy: 4 }); fx.clarao(q.x, 1, q.z, '#ffd24a', 4, .5); Luz.clarao(q.x, 1.6, q.z, '#ffd24a', 60, .9) } }
 }
 // Cada aparelho confere se o proprio heroi estava na area do golpe.
 function dentro(g) { const j = J, dx = j.x - g.x, dz = j.z - g.z, L = Math.hypot(dx, dz); if (g.f === 'c') return L < g.a + .2; if (g.f === 'a') return L < g.a + .1 && L > g.b - .1; const fx = Math.sin(g.r), fz = Math.cos(g.r), f = dx * fx + dz * fz; if (g.f === 'l') return f > -.3 && f < g.a && Math.abs(dx * fz - dz * fx) < g.b + .25; return L < g.a + .2 && (L < .6 || Math.acos(Math.max(-1, Math.min(1, f / L))) < g.b + .06) }
+const DP = .66, HP = 1.75, noAr = () => J.pulo && J.pulo.t > .1 && J.pulo.t < DP - .06
 function golpes() {
-  const j = J; if (j.golpes.length) { const ja = j.golpes.filter(g => g.em <= j.t); if (ja.length) { j.golpes = j.golpes.filter(g => g.em > j.t); for (const g of ja) if (g.f) { if (dentro(g)) levarDano(g.d) } else { const o = j.mon.get(g.m); if (o && !(o.st & 3 && !MONSTROS[o.tipo].chefe) && Math.hypot(o.x - j.x, o.z - j.z) < g.alc + .3) levarDano(g.d) } } }
-  j.pocas = j.pocas.filter(p => p.ate > j.t); for (const p of j.pocas) if (p.px < j.t && Math.hypot(p.x - j.x, p.z - j.z) < p.r) { p.px = j.t + .5; levarDano(p.d, 1) }
+  const j = J; if (j.golpes.length) { const ja = j.golpes.filter(g => g.em <= j.t); if (ja.length) { j.golpes = j.golpes.filter(g => g.em > j.t); for (const g of ja) if (g.f) { if (dentro(g)) { if (noAr() && g.f !== 'k') { numero(j.x, 3, j.z, 'Pulou!', 'z'); continue } levarDano(g.d) } } else { const o = j.mon.get(g.m); if (o && !(o.st & 3 && !MONSTROS[o.tipo].chefe) && !(o.st & 16) && Math.hypot(o.x - j.x, o.z - j.z) < g.alc + .3) { if (noAr() && !MONSTROS[o.tipo].chefe) { numero(j.x, 3, j.z, 'Pulou!', 'z'); continue } levarDano(g.d) } } } }
+  j.pocas = j.pocas.filter(p => p.ate > j.t); for (const p of j.pocas) if (p.px < j.t && !noAr() && Math.hypot(p.x - j.x, p.z - j.z) < p.r) { p.px = j.t + .5; levarDano(p.d, 1) }
 }
-const corteFx = (x, z, r) => { fx.corte(x, z, r, 3); Luz.clarao(x + Math.sin(r), 1.2, z + Math.cos(r), '#ffd89a', 12, .16, 6) }
+// Armadilhas do cenario: avisam, disparam e descansam.
+function armadilhas(dt) {
+  const j = J, tm = mapaAtual.tema; if (!tm) return; for (const a of mapaAtual.armadilhas) {
+    if (Math.hypot(a.x - j.x, a.z - j.z) > 17) continue; const c = (j.t + a.fase) % 4.4, k = Math.floor((j.t + a.fase) / 4.4); if (c < .9 && a.av !== k) { a.av = k; fx.marca('onda', a.x, a.z, a.r, '#ff5a3a', 1); fx.marca('luz', a.x, a.z, a.r, ELEM[tm.el].cor, 1) }
+    if (c > .9 && c < 1.7 && a.ti !== k) { a.ti = k; const el = ELEM[tm.el]; if (tm.arm === 'geiser') { fx.dura(.7, () => fx.chamas(a.x, a.z, a.r * .6, 10, el.cs, 1.3)); fx.onda(a.x, a.z, a.r, el.cor, .4) } else if (tm.arm === 'gelo') fx.espinhos(a.x, a.z, a.r, 12); else if (tm.arm === 'luz') fx.pilarLuz(a.x, a.z, a.r, 'luz', .6); else if (tm.arm === 'esporo') { P.jorro(a.x, .3, a.z, 30, 3, { cor: ['#c9ff5a', '#8fbf3a'], tp: 2, t: 1.3, s0: .7, s1: 1.7, a: .4, fr: 2, vy: 1 }); fx.onda(a.x, a.z, a.r, '#c9ff5a', .4) } else fx.espinhos(a.x, a.z, a.r, 14, '#c9d3de', '#333a44') }
+    if (c > .95 && c < 1.6 && !(a.fer > j.t) && !noAr() && Math.hypot(a.x - j.x, a.z - j.z) < a.r) { a.fer = j.t + 2; levarDano(9 + j.zona * 4.5) } }
+}
+const corteFx = (x, z, r, cor) => { const f = J.at.forma; fx.corte(x, z, r, 3 * (f?.raio || 1), 0, cor || '#ffe9a8'); Luz.clarao(x + Math.sin(r), 1.2, z + Math.cos(r), cor || '#ffd89a', 12, .16, 6) }
 function curar(v, quieto) { const j = J, m = atributos(j.h).vida; if (j.morto || j.vida >= m) return; j.vida = Math.min(m, j.vida + v); if (!quieto) numero(j.x, 2.4, j.z, '+' + Math.round(v), 'v'); hud() }
-function ganharXp(v) { const h = J.h; h.xp += v; h.total = (h.total || 0) + v; let up = 0; while (h.nivel < 60 && h.xp >= xpPara(h.nivel)) { h.xp -= xpPara(h.nivel); h.nivel++; up = 1 } if (up) { J.vida = atributos(h).vida; aviso(`Nível ${h.nivel}!`, 1); aviso(`Você tem ${pontos(h)} ${pontos(h) === 1 ? 'ponto' : 'pontos'} de habilidade.`); fx.subir(J.x, J.z, '#ffe07a') } sujou() }
+function ganharXp(v) { const h = J.h; h.xp += v; h.total = (h.total || 0) + v; let up = 0; while (h.nivel < NIVEL_MAX && h.xp >= xpPara(h.nivel)) { h.xp -= xpPara(h.nivel); h.nivel++; up = 1 } if (up) { J.vida = atributos(h).vida; aviso(`Nível ${h.nivel}!`, 1); feed(spr('botoes', 10), 'ponto de habilidade'); fx.subir(J.x, J.z, '#ffe07a') } sujou() }
 function levarDano(d, poca) {
   const j = J; if (j.morto || j.protegido > j.t) return; const at = atributos(j.h); if (j.inv > j.t || (!poca && Math.random() < at.evasao)) { if (!poca) numero(j.x, 2.5, j.z, 'Esquivou!', 'z'); return }
   d = Math.max(1, Math.round(danoRecebido(d, at.defesa) * (1 - at.dureza))); if (j.bar) { const q = Math.min(j.bar.v, d); j.bar.v -= q; d -= q; P.jorro(j.x, 1.2, j.z, 12, 4, { cor: '#9a9aff', t: .4, s0: .5 }); if (j.bar.v <= 0) j.bar = null; if (d <= 0) return numero(j.x, 2.5, j.z, 'Bloqueou', 'z') }
   j.vida -= d; j.ultimoDano = j.t; j.hv.flash(); numero(j.x, 2.4, j.z, '-' + d, 'h'); if (!poca) fx.treme = Math.max(fx.treme, .3); $('#dor').style.opacity = .55; setTimeout(() => $('#dor').style.opacity = 0, 120); if (j.vida <= 0) morrer(); hud()
 }
-function morrer() { const j = J, p = Math.round(j.h.ouro * .1); j.vida = 0; j.morto = true; j.bar = null; j.rol = null; j.golpes = []; j.pocas = []; j.h.ouro -= p; aviso('Você caiu!', 1); if (p) aviso(`Perdeu ${p} de ouro e acordou na vila.`); fx.estilhaco(j.x, 1, j.z, '#ffffff', 12); setTimeout(() => { if (J !== j) return; j.morto = false; j.vida = atributos(j.h).vida; j.protegido = j.t + 3; mudarZona(0); sujou() }, 2200); sujou() }
-function recebi(l) { const h = J.h; if (l.ouro) { h.ouro += l.ouro; numero(J.x, 2.3, J.z, '+' + l.ouro, 'g') } else if (l.pocao) { h.pocoes++; aviso('+1 poção') } else if (l.mat) { h.mat[l.mat] = (h.mat[l.mat] || 0) + (l.n || 1); aviso(`+${l.n || 1} ${MATERIAIS[l.mat].nome.toLowerCase()}`, TROFEUS.includes(l.mat)) } else if (l.item) { h.itens.push(l.item); aviso(`${l.item.nome} (${RARIDADES[l.item.q].nome.toLowerCase()})`) } sujou() }
+function morrer() { cancelarTroca(); const j = J, p = Math.round(j.h.ouro * .1); j.vida = 0; j.morto = true; j.bar = null; j.rol = j.pulo = null; j.golpes = []; j.pocas = []; j.h.ouro -= p; aviso('Você caiu!', 1); if (p) aviso(`Perdeu ${p} de ouro e acordou na vila.`); fx.estilhaco(j.x, 1, j.z, '#ffffff', 12); setTimeout(() => { if (J !== j) return; j.morto = false; j.vida = atributos(j.h).vida; j.protegido = j.t + 3; mudarZona(0); sujou() }, 2200); sujou() }
+function recebi(l) {
+  const h = J.h; if (l.ouro) { h.ouro += l.ouro; feed('<img src="ui/icone_moeda.webp" alt="">', 'ouro', l.ouro, '#ffe07a') } else if (l.pocao) { h.pocoes++; feed(spr('itens2', 16), 'Poção de vida') }
+  else if (l.mat) { darMat(l.mat, l.n || 1); if (TROFEUS.includes(l.mat)) aviso(MATERIAIS[l.mat].nome + '!') } else if (l.rec) darReceita(l.rec)
+  else if (l.item) { h.itens.push(l.item); feed(spr('botoes', 0), nomeItem(l.item), 1, RARIDADES[l.item.q].cor); if (l.item.q >= 3) aviso(l.item.nome + '!') } sujou()
+}
+const darMat = (k, n) => { somaMat(J.h, { [k]: n }); feed(sprMat(k), MATERIAIS[k].nome, n); progresso('junta', k, n) }
+function darReceita(id) { const h = J.h, r = RECEITAS.find(x => x.id === id); if (!r) return; if (h.rec[id] || (r.classe != null && r.classe !== h.classe)) { h.ouro += 400; feed('<img src="ui/icone_moeda.webp" alt="">', 'receita repetida', 400, '#ffe07a'); return } h.rec[id] = 1; aviso('Receita mítica!', 1); aviso(`${r.nome}. O ferreiro já sabe fazer.`); fx.subir(J.x, J.z, '#ff6aa8') }
+function premiar(r) { const h = J.h; if (r.ouro) { h.ouro += r.ouro; feed('<img src="ui/icone_moeda.webp" alt="">', 'ouro', r.ouro, '#ffe07a') } for (const [k, n] of Object.entries(r.mat || {})) darMat(k, n); if (r.rec) darReceita(r.rec === 1 ? novaReceita() : r.rec); if (r.xp) ganharXp(r.xp); fx.subir(J.x, J.z, '#ffd24a'); sujou() }
+const novaReceita = () => { const h = J.h, l = RECEITAS.filter(r => (r.classe == null || r.classe === h.classe) && !h.rec[r.id]); return l.length ? l[Math.floor(Math.random() * l.length)].id : sortearReceita(h.classe) }
+// ------------------------------------------------ missoes e segredos
+function progresso(t, a, n = 1) { const h = J.h, s = historiaDe(h); if (s && s.t === t && (s.a === a || s.a === '*') && (h.histP || 0) < s.n) { h.histP = Math.min(s.n, (h.histP || 0) + n); if (h.histP >= s.n) { aviso(`Missão pronta: ${s.nome}`); fx.subir(J.x, J.z, '#ffd24a') } } for (const m of h.mis) if (m.t === t && (m.a === a || m.a === '*') && m.p < m.n) { m.p = Math.min(m.n, m.p + n); if (m.p >= m.n) aviso(`${m.nome}: pronta. Volte à Capitã Helena.`) } hudMis() }
+function conferirHist() { const h = J.h, s = historiaDe(h); if (s?.t === 'npc' && resgatado(h, s.a)) h.histP = 1 }
+function segredo(id, r) { const h = J.h; if (h.seg[id]) return; h.seg[id] = 1; aviso('Segredo descoberto!', 1); aviso(SEGREDOS[id].nome); premiar(r) }
+function mexer(a) {
+  const j = J, h = j.h
+  if (a.fala) { const d = janela(`<p class="lida">${a.fala}</p><button class="bt p c">Entendi</button>`, 'Placa', 'media'); d.querySelector('.c').onclick = fecharJanela; return }
+  if (a.id === 'menir') { const el = a.el, ok = ORDEM_MENIR[(j.seq ||= []).length] === el; fx.pilarLuz(a.x, a.z, 1, el, .9); if (h.seg.menires) return; if (!ok) { j.seq = el === ORDEM_MENIR[0] ? [el] : []; aviso(j.seq.length ? 'A pedra canta sozinha.' : 'As pedras se calaram. A ordem importa.'); return } j.seq.push(el); aviso(`${j.seq.length} de 4 pedras cantam.`); if (j.seq.length === 4) segredo('menires', { ouro: 400, xp: 400, rec: 1 }) }
+  if (a.id === 'poco') { if (h.ouro < 50) return aviso('O poço quer 50 de ouro.'); h.ouro -= 50; h.moedas = (h.moedas || 0) + 1; P.jorro(a.x, 1.2, a.z, 16, 3, { cor: '#59d4ff', t: .8, s0: .4, vy: 3, g: 6 }); if (h.moedas === 7 && !h.seg.poco) segredo('poco', { xp: 300, rec: 1 }); else if (Math.random() < .35) premiar({ mat: { [['cristal', 'erva', 'e_armadura', 'ouro_b'][Math.floor(Math.random() * 4)]]: 1 } }); else aviso(['Plim.', 'O poço agradece em silêncio.', 'Lá no fundo, algo brilhou.'][h.moedas % 3]); sujou() }
+  if (a.id === 'xis') { if (h.seg.xis) return aviso('Só areia agora.'); P.jorro(a.x, .3, a.z, 40, 5, { cor: '#e2c07a', tp: 2, t: 1, s0: .6, s1: 1, a: .6, g: 8, vy: 5 }); fx.treme = .5; segredo('xis', { ouro: 900, xp: 500, mat: { ouro_b: 6, cristal: 4 }, rec: 1 }) }
+  if (a.id === 'altar') { h.alt ||= {}; fx.pilarLuz(a.x, a.z, 1.4, 'arcano', 1.2); if (!h.alt[a.reg]) { h.alt[a.reg] = 1; aviso(`Altar aceso: ${Object.keys(h.alt).length} de 4.`); ganharXp(150); sujou() } else aviso('Este altar já brilha.') }
+  if (a.id === 'arco') { const n = Object.keys(h.alt || {}).length; if (n < 4) return aviso(`O arco dorme. ${n} de 4 altares acesos.`); fx.hab(2, 26, 0, [[a.x, a.z]], 3, a.x, a.z, .5); if (!h.seg.altares) { segredo('altares', { ouro: 1500, xp: 1500, mat: { estrela: 5, b_arma: 1, b_armadura: 1 }, rec: 1 }); darReceita(novaReceita()) } else aviso('O arco sussurra o seu nome.') }
+}
+function colher(c) { const j = J; j.trava = .7; j.hv.r = j.r = Math.atan2(c.x - j.x, c.z - j.z); j.hv.gesto('baixo', .5); fx.espera(.3, () => { if (J !== j) return; const erva = c.tipo.startsWith('erva'), q = COLETAS[c.tipo]; j.colh[c.k] = j.t + 240; c.m.visible = false; fx.estilhaco(c.x, .5, c.z, erva ? '#6fae2c' : '#8d8a92', 10, 3); P.jorro(c.x, .5, c.z, 16, 3, { cor: erva ? ['#ff8ac0', '#fff4cf'] : ['#ffffff', '#ffd24a'], t: .7, s0: .35, tp: 1, vy: 2, g: 4 }); darMat(q.da, 1 + (Math.random() < .5 ? 1 : 0)); if (!erva && Math.random() < .25) darMat('runa', 1); sujou() }) }
+function soltarNpc(q) { const j = J, h = j.h, n = q.n; h.npcs[n.id] = 1; fx.explosao(q.x, q.z, 2.4, '#ffd24a'); fx.estilhaco(q.x, 1, q.z, '#8a93a3', 14, 4); zona3d.raiz.remove(q.preso); q.preso = null; aviso(`${n.nome} está livre!`, 1); const d = janela(`<div class="fala">${spr('npcs', n.ret)}<p><b>${n.nome}</b>${n.fala}</p></div><p class="nota">Agora você encontra ${n.gen ? 'ela' : 'ele'} na vila: ${n.texto.toLowerCase()}.</p><button class="bt p c">Até a vila!</button>`, 'Resgate', 'media'); d.querySelector('.c').onclick = fecharJanela; progresso('npc', n.id); ganharXp(60 + 40 * n.andar); fx.espera(2.5, () => { if (gente.includes(q)) { fx.subir(q.x, q.z, '#8fe0ff'); zona3d.raiz.remove(q.raiz); gente = gente.filter(o => o !== q) } }); sujou() }
+
+const chaveVis = h => h.genero + '' + h.classe + JSON.stringify(visual(h))
+function vestir() { const j = J, k = chaveVis(j.h); if (j.hv && j.gv === k) return; const a = j.hv; if (a) cena.remove(a.raiz); j.hv = new Heroi(j.h.genero, j.h.classe, visual(j.h)); j.gv = k; j.hv.x = j.x; j.hv.z = j.z; j.hv.r = j.r; cena.add(j.hv.raiz); if (a && j.hv.vis.s && !a.vis.s) { aviso('Conjunto completo!', 1); fx.subir(j.x, j.z, j.hv.cs || '#ffd24a'); fx.onda(j.x, j.z, 6, j.hv.cs || '#ffd24a', .8) } j.visN = 1 }
 function mudarZona(z) {
-  const j = J, volta = j.zona && !z; j.golpes = []; j.pocas = []; j.rol = null; j.vistoChefe = 0; for (const c of [j.mon, j.loot]) { for (const o of c.values()) cena.remove(o.raiz || o.m); c.clear() } for (const p of j.jog.values()) if (p.hv) { cena.remove(p.hv.raiz); p.hv = null }
-  irZona(z, j.sem); j.zona = z; j.baus = []; const i = mapaAtual.inicio; j.x = volta && !j.voltou ? -20 : i[0]; j.z = volta ? -21 : i[1]; if (volta && j.morto === false && j.protegido > j.t) { j.x = i[0]; j.z = i[1] } j.alvo = null
-  if (!j.hv) { j.hv = new Heroi(j.h.genero, j.h.classe); cena.add(j.hv.raiz) } foco.set(j.x, .8, j.z); if (z > (j.h.andar || 1)) { j.h.andar = z; sujou() } if (z) aviso('Andar ' + z, 1); pos(true); hud()
+  const j = J, volta = j.zona && !z; j.golpes = []; j.pocas = []; j.rol = j.pulo = null; j.vistoChefe = 0; j.luta = false; for (const c of [j.mon, j.loot]) { for (const o of c.values()) cena.remove(o.raiz || o.m); c.clear() } for (const p of j.jog.values()) if (p.hv) { cena.remove(p.hv.raiz); p.hv = null }
+  irZona(z, j.sem); j.zona = z; j.baus = []; const i = mapaAtual.inicio; j.x = volta ? -20 : i[0]; j.z = volta ? -21 : i[1]; if (volta && j.morto === false && j.protegido > j.t) { j.x = i[0]; j.z = i[1] } j.chao = [j.x, j.z]; j.reg = null
+  vestir(); j.hv.x = j.x; j.hv.z = j.z; foco.set(j.x, .8, j.z); if (z > (j.h.andar || 1)) { j.h.andar = z; sujou() } if (z) { const novo = z === 1 || mapaAtual.tema !== temaDe(z - 1); aviso(novo ? mapaAtual.tema.nome : 'Andar ' + z, 1); if (novo) aviso(`Fracos contra ${ELEM[mapaAtual.tema.fraco].nome.toLowerCase()}`) } pos(true); hud()
 }
 
 // ------------------------------------------------ comandos
-const T0 = new Set(), mouse = { x: 0, y: 0, b: false }; let joy = null, atqBt = false
-addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName) || !J) return; if (e.repeat) return T0.has(e.code) && e.preventDefault(); T0.add(e.code); if (e.code === 'Escape') { $('#janela').hidden ? menuJogo() : fecharJanela() } if (!$('#janela').hidden && !/Key[IK]/.test(e.code)) return; const sk = ['KeyE', 'KeyR', 'KeyT'].indexOf(e.code); if (sk >= 0) usar(sk); if (/Shift/.test(e.code)) esquivar(); if (e.code === 'KeyK') $('#janela').hidden ? abrirArvore() : fecharJanela(); if (e.code === 'KeyQ') beber(); if (e.code === 'KeyF') agir(); if (e.code === 'KeyI') $('#janela').hidden ? abrirMochila() : fecharJanela(); if (/Space|Arrow/.test(e.code)) e.preventDefault() })
-addEventListener('keyup', e => T0.delete(e.code)); addEventListener('blur', () => { T0.clear(); mouse.b = false; atqBt = false })
-const tela = $('#tela')
-tela.addEventListener('pointerdown', e => { if (!J) return; if (e.pointerType === 'mouse') { if (e.button === 2) return esquivar(); mouse.b = e.button === 0; mouse.x = e.clientX; mouse.y = e.clientY; return } if (e.clientX < innerWidth * .55 && !joy) { joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; const q = $('#joy'), w = q.offsetWidth; q.style.cssText = `left:${e.clientX - w / 2}px;top:${e.clientY - w / 2}px;bottom:auto;opacity:.95` } })
-addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; mouse.t = performance.now() } if (joy?.id === e.pointerId) { const r = $('#joy').offsetWidth * .36; let dx = (e.clientX - joy.x) / r, dy = (e.clientY - joy.y) / r; const d = Math.hypot(dx, dy); if (d > 1) { dx /= d; dy /= d } joy.dx = dx; joy.dy = dy; $('#joy-b').style.transform = `translate(${dx * r}px,${dy * r}px)` } })
-const solta = e => { mouse.b = false; if (joy?.id === e.pointerId) { joy = null; $('#joy').style.cssText = ''; $('#joy-b').style.transform = '' } }; addEventListener('pointerup', solta); addEventListener('pointercancel', solta)
+const T0 = new Set(), mouse = { x: 0, y: 0, b: false }; let joy = null, atqBt = false, shift0 = 0
+const TK = { KeyE: 0, KeyR: 1, KeyT: 2, KeyC: 3, Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 }
+addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA/.test(e.target.tagName) || !J) return; if (/Space|Arrow|Tab/.test(e.code)) e.preventDefault(); if (e.repeat) return; T0.add(e.code); const ab = !$('#janela').hidden, jan = (k, f) => { if (e.code === k) { ab ? fecharJanela() : f(); return true } }
+  if (e.code === 'Escape') { ab ? fecharJanela() : menuJogo(); return } if (jan('KeyI', abrirMochila) || jan('KeyK', abrirArvore) || jan('KeyJ', () => missoes(null, J.h, cbNpc())) || jan('KeyM', abrirMapa) || ab) return
+  if (e.code in TK) usar(TK[e.code]); if (/Shift/.test(e.code)) shift0 = performance.now(); if (e.code === 'Space') pular(); if (e.code === 'KeyQ') beber(); if (e.code === 'KeyF') agir()
+})
+addEventListener('keyup', e => { T0.delete(e.code); if (/Shift/.test(e.code) && J && performance.now() - shift0 < 190) esquivar() }); addEventListener('blur', () => { T0.clear(); mouse.b = false; atqBt = false })
+const tela = $('#tela'), dedos = new Map(); let pinca = null
+tela.addEventListener('pointerdown', e => {
+  if (!J) return; if (e.pointerType === 'mouse') { if (e.button === 2) return esquivar(); mouse.b = e.button === 0; mouse.x = e.clientX; mouse.y = e.clientY; return }
+  dedos.set(e.pointerId, [e.clientX, e.clientY]); if (dedos.size === 2) { const [a, b] = [...dedos.values()]; pinca = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: cfg.zoom }; soltaJoy(); return }
+  if (e.clientX < innerWidth * .55 && !joy) { joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, f: 0 }; const q = $('#joy'), w = q.offsetWidth; q.style.cssText = `left:${e.clientX - w / 2}px;top:${e.clientY - w / 2}px;bottom:auto;opacity:.95` }
+})
+addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; mouse.t = performance.now() } if (dedos.has(e.pointerId)) { dedos.set(e.pointerId, [e.clientX, e.clientY]); if (pinca && dedos.size === 2) { const [a, b] = [...dedos.values()]; zoom(pinca.z * pinca.d / Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1]))); return } }
+  if (joy?.id === e.pointerId) { const r = $('#joy').offsetWidth * .36; let dx = (e.clientX - joy.x) / r, dy = (e.clientY - joy.y) / r; const d = Math.hypot(dx, dy); joy.f = d; if (d > 1) { dx /= d; dy /= d } joy.dx = dx; joy.dy = dy; $('#joy').classList.toggle('corre', d > 1.35); $('#joy-b').style.transform = `translate(${dx * r}px,${dy * r}px)` }
+})
+const soltaJoy = () => { joy = null; $('#joy').style.cssText = ''; $('#joy').classList.remove('corre'); $('#joy-b').style.transform = '' }, solta = e => { if (e.pointerType === 'mouse') mouse.b = false; dedos.delete(e.pointerId); if (dedos.size < 2) pinca = null; if (joy?.id === e.pointerId) soltaJoy() }; addEventListener('pointerup', solta); addEventListener('pointercancel', solta)
+let zt; const zoom = v => { cfg.zoom = Math.round(Math.max(60, Math.min(190, v))); clearTimeout(zt); zt = setTimeout(() => mudar('zoom', cfg.zoom), 400) }; tela.addEventListener('wheel', e => { if (!J) return; e.preventDefault(); zoom(cfg.zoom * (e.deltaY > 0 ? 1.09 : .92)) }, { passive: false })
 $('#a-atq').addEventListener('pointerdown', e => { atqBt = true; e.preventDefault() }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) $('#a-atq').addEventListener(n, () => atqBt = false)
-for (let i = 0; i < 3; i++) $('#a-h' + i).addEventListener('pointerdown', () => usar(i)); $('#a-esq').addEventListener('pointerdown', () => esquivar()); $('#b-hab').onclick = () => abrirArvore(); $('#b-tela').onclick = alternar; $('#a-pocao').addEventListener('pointerdown', () => beber()); $('#b-acao').onclick = () => agir(); $('#b-mochila').onclick = () => abrirMochila(); $('#b-sair').onclick = () => menuJogo(); document.addEventListener('contextmenu', e => e.preventDefault())
-const abrirArvore = () => { if (J) arvore(J.h, { teclas: !toque, mudou: () => { J.vida = Math.min(J.vida, atributos(J.h).vida); sujou() } }) }
-const abrirMochila = () => { if (J) mochila(J.h, { mudou: () => { J.vida = Math.min(J.vida, atributos(J.h).vida); sujou() }, soltar: i => J.enviar({ t: 'soltar', item: i }) }) }
+for (let i = 0; i < ATALHOS; i++) $('#a-h' + i).addEventListener('pointerdown', () => usar(i)); $('#a-esq').addEventListener('pointerdown', () => esquivar()); $('#a-pulo').addEventListener('pointerdown', () => pular()); $('#a-pocao').addEventListener('pointerdown', () => beber()); $('#b-acao').onclick = () => agir()
+const abrirArvore = () => { if (J) arvore(J.h, { mudou: () => { J.vida = Math.min(J.vida, atributos(J.h).vida); sujou() } }) }
+const abrirMochila = () => { if (J) mochila(J.h, { mudou: () => { J.vida = Math.min(J.vida, atributos(J.h).vida); vestir(); sujou() }, soltar: i => J.enviar({ t: 'soltar', item: i }) }) }
+const abrirMapa = () => { if (J) mapaMundo(J.h, mapaDe(J.sem, 0), J.x, J.z, J.zona, NPCS.filter(n => resgatado(J.h, n.id))) }
+$('#b-mochila').onclick = abrirMochila; $('#b-hab').onclick = abrirArvore; $('#b-mis').onclick = () => J && missoes(null, J.h, cbNpc()); $('#mis').onclick = $('#b-mis').onclick; $('#b-mapa').onclick = abrirMapa; $('#b-tela').onclick = alternar; $('#b-sair').onclick = () => menuJogo(); document.addEventListener('contextmenu', e => e.preventDefault())
 $('#b-sala').onclick = async () => { const j = J; if (!j?.codigo) return; const u = location.origin + location.pathname + '?sala=' + j.codigo; try { if (toque && navigator.share) await navigator.share({ title: 'RPG Coop', text: 'Entra na minha partida! Código ' + j.codigo, url: u }); else { await navigator.clipboard.writeText(u); aviso('Link da partida copiado.') } } catch { aviso('Código da partida: ' + j.codigo) } }
-function menuJogo() { const d = janela(`<h2>Pausa</h2><p>${toque ? 'Arraste do lado esquerdo para andar. Segure a espada para atacar. A bota esquiva: no meio do rolamento nenhum golpe acerta.' : 'WASD anda. Clique ou Espaço ataca. E, R e T usam habilidades na direção do mouse. Shift ou botão direito esquiva. Q bebe poção, F interage, I abre a mochila e K as habilidades.'}</p><p>Mais fundo na dungeon, monstros mais fortes e itens melhores. A cada 3 andares há um chefe: saia das áreas vermelhas antes que ele bata.</p><div class="pilha"><button class="bt c">Continuar</button><button class="bt vermelho s">${J.convidado ? 'Sair da partida' : 'Encerrar partida'}</button></div>`); d.querySelector('.c').onclick = fecharJanela; d.querySelector('.s').onclick = () => sair() }
-function beber() { const j = J; if (!j || j.morto) return; const m = atributos(j.h).vida; if (!j.h.pocoes) return aviso('Sem poções. O mercado da vila vende.'); if (j.vida >= m) return; j.h.pocoes--; const c = Math.round(m * .5); j.vida = Math.min(m, j.vida + c); numero(j.x, 2.4, j.z, '+' + c, 'v'); fx.subir(j.x, j.z, '#8df07a'); sujou() }
+function menuJogo() { ajustes(bt => { if (J.zona) bt('Voltar à vila', '', () => { fecharJanela(); mudarZona(0) }); bt(J.convidado ? 'Sair da partida' : 'Encerrar partida', 'vermelho', () => sair()) }) }
+const cbNpc = () => { const j = J; return { mudou: () => { j.vida = Math.min(j.vida, atributos(j.h).vida); vestir(); sujou() }, feito: () => P.jorro(j.x, 1.2, j.z, 26, 4, { cor: ['#ffd24a', '#fff2b0'], t: .8, s0: .4, tp: 1, g: 5, vy: 3 }), buff: (k, s, t) => { j.b[k] = { s, ate: j.t + t }; fx.subir(j.x, j.z, '#ffb52a') }, premio: premiar, nova: () => { j.h.mis.push(sortearMissao(j.h)); sujou(); hudMis() }, encantou: (r, i, el) => { const cor = el ? ELEM[el].cor : (i.mais || 0) > 12 ? '#ffb03a' : (i.mais || 0) > 9 ? '#c06bff' : '#4fa8ff'; if (r === 'ok') { fx.subir(j.x, j.z, cor); fx.explosao(j.x, j.z, 3, cor); j.hv.gesto('ergue', .9) } else { fx.estilhaco(j.x, 1.2, j.z, '#9aa8c0', 22, 5); fx.treme = .8 } } } }
+function beber() { const j = J; if (!j || j.morto) return; const m = atributos(j.h).vida; if (!j.h.pocoes) return aviso('Sem poções. Seu Bento vende na vila.'); if (j.vida >= m) return; j.h.pocoes--; const c = Math.round(m * .5); j.vida = Math.min(m, j.vida + c); numero(j.x, 2.4, j.z, '+' + c, 'v'); fx.subir(j.x, j.z, '#8df07a'); sujou() }
 const raio = new T.Raycaster(), plano = new T.Plane(new T.Vector3(0, 1, 0), -.6), pt = new T.Vector3()
+const cursor = () => { raio.setFromCamera(new T.Vector2(mouse.x / innerWidth * 2 - 1, 1 - mouse.y / innerHeight * 2), cam); return raio.ray.intersectPlane(plano, pt) }
+const perto = alc => { const j = J; let m, md = alc + 1; for (const o of j.mon.values()) { if (o.tipo === 'pilar' || (o.tipo === 'braseiro' && o.st & 32) || o.st & 128) continue; const d = Math.hypot(o.x - j.x, o.z - j.z) - o.tam * .4 - (o.tipo === 'orbe' ? 2 : 0); if (d < md) { md = d; m = o } } return m }
 function mira(alc, hab) { // toque e teclado miram sozinhos no monstro mais perto; mouse mira no cursor
-  const j = J; if (mouse.b || (hab && !toque && performance.now() - (mouse.t || -1e9) < 4000)) { raio.setFromCamera(new T.Vector2(mouse.x / innerWidth * 2 - 1, 1 - mouse.y / innerHeight * 2), cam); if (raio.ray.intersectPlane(plano, pt)) return Math.atan2(pt.x - j.x, pt.z - j.z) }
-  let m, md = alc + 1; for (const o of j.mon.values()) { const d = Math.hypot(o.x - j.x, o.z - j.z) - o.tam * .4; if (d < md) { md = d; m = o } } return m ? Math.atan2(m.x - j.x, m.z - j.z) : j.r
+  const j = J; if (mouse.b || (hab && !toque && performance.now() - (mouse.t || -1e9) < 4000)) { if (cursor()) return Math.atan2(pt.x - j.x, pt.z - j.z) } const m = perto(alc); return m ? Math.atan2(m.x - j.x, m.z - j.z) : j.r
 }
-const golpe = (at, hab, n) => ({ t: 'atq', x: +J.x.toFixed(2), z: +J.z.toFixed(2), r: +J.r.toFixed(3), hab, n, dano: at.dano, crit: at.crit, q: at.queima, pf: at.perfura })
+const golpe = (at, hab, n) => ({ t: 'atq', x: +J.x.toFixed(2), z: +J.z.toFixed(2), r: +J.r.toFixed(3), hab, n, dano: at.dano, crit: at.crit, cd: +at.critD.toFixed(2), q: at.queima, pf: at.perfura, f: formaDe(J.h.equip.arma || { classe: J.h.classe }), ar: Math.round(at.area), el: at.el || undefined, eb: at.elem || undefined, cg: at.congela || undefined })
 function atacar() {
-  const j = J; if (!j || j.morto || !j.hv || j.rol || j.esp > 0) return; const c = CLASSES[j.h.classe], at = atributos(j.h)
-  j.esp = c.espera; j.r = mira(j.h.classe ? c.alcance : 3.4); j.trava = c.durAnim * .7; j.hv.r = j.r; j.hv.atacar(-1); if (!j.h.classe) corteFx(j.x, j.z, j.r); pos(true); j.enviar(golpe(at, -1))
+  const j = J; if (!j || j.morto || !j.hv || j.rol || j.esp > 0) return; const c = CLASSES[j.h.classe], at = j.at = atributos(j.h), d = c.espera / at.ritmo
+  j.esp = d; j.r = mira(j.h.classe ? c.alcance * at.forma.alc : 3.4); j.trava = d * .6; j.hv.r = j.r; j.hv.atacar(-1, at.ritmo); if (!j.h.classe) fx.espera(d * .3, () => J === j && corteFx(j.x, j.z, j.r, at.el ? ELEM[at.el.t].cor : null)); pos(true); const m = golpe(at, -1); if (!j.h.classe) { fx.espera(d * .28, () => J === j && j.enviar({ ...m, x: +j.x.toFixed(2), z: +j.z.toFixed(2) })) } else fx.espera(d * .45, () => J === j && j.enviar({ ...m, x: +j.x.toFixed(2), z: +j.z.toFixed(2) }))
 }
 function usar(k) {
-  const j = J; if (!j || j.morto || !j.hv || j.rol) return; const i = j.h.atalhos[k]; if (i == null) { if (toque || pontos(j.h)) abrirArvore(); return } if ((j.rec[i] || 0) > j.t) return
-  const s = HAB[j.h.classe][i], n = rank(j.h, i), at = atributos(j.h), c = CLASSES[j.h.classe]; if (!n) return
-  j.rec[i] = j.t + s.espera * (1 - at.recarga / 100); j.r = mira(j.h.classe ? 12 : i === 7 ? 11 : 4, true); j.trava = c.durAnim * .8; j.esp = Math.max(j.esp, c.durAnim * .8); j.hv.r = j.r; j.hv.atacar(i)
-  if (j.h.classe === 0 && i === 2) j.b.furia = { n, ate: j.t + 8 }
-  pos(true); j.enviar(golpe(at, i, n)); if (j.h.classe === 1 && i === 4) { j.rol = { t: 0, d: .34, x: -Math.sin(j.r), z: -Math.cos(j.r), v: 14, salto: 1 }; j.hv.pulo = .3; j.inv = j.t + .4 } hud()
+  const j = J; if (!j || j.morto || !j.hv || j.rol || !$('#janela').hidden) return; const i = j.h.atalhos[k]; if (i == null) { if (toque || pontos(j.h)) abrirArvore(); return } if ((j.rec[i] || 0) > j.t) return
+  const s = HAB[j.h.classe][i], n = rank(j.h, i), at = j.at = atributos(j.h); if (!n) return
+  j.recT ||= {}; j.recT[i] = s.espera * (1 - at.recarga / 100); j.rec[i] = j.t + j.recT[i]; j.r = mira(s.k === 'cone' ? s.r + 1 : j.h.classe || ['linha', 'cadeia', 'chuva', 'area', 'inv', 'salto'].includes(s.k) ? 12 : 4.5, true); j.trava = .34; j.esp = Math.max(j.esp, .42); j.hv.r = j.r; j.hv.atacar(i)
+  const m = golpe(at, i, n), X = Math.sin(j.r), Z = Math.cos(j.r); if (s.k === 'buff') j.b[s.chave] = { s: s.f(n), ate: j.t + s.t }; if (s.some) { j.oculto = j.t + s.some; j.inv = Math.max(j.inv, j.oculto) }
+  if (s.k === 'recuo') { j.rol = { d: .34, x: -X, z: -Z, v: 14, liso: 1 }; j.hv.pular(.32, 1); j.inv = j.t + .4 } if (s.k === 'inv') { j.rol = { d: .28, x: X, z: Z, v: s.c / .28 / .9, liso: 1 }; j.inv = j.t + .36 }
+  if (s.k === 'salto') { const o = perto(8), D = o ? Math.max(1, Math.min(8, Math.hypot(o.x - j.x, o.z - j.z) - .6)) : 4; m.al = [+(j.x + X * D).toFixed(1), +(j.z + Z * D).toFixed(1)]; j.rol = { d: .42, x: X, z: Z, v: D / .42 / .9, liso: 1, ar: 1 }; j.inv = j.t + .5 }
+  if (s.k === 'tele') { let D = s.c; if (!toque && mouse.t && cursor()) D = Math.min(s.c, Math.max(1.5, Math.hypot(pt.x - j.x, pt.z - j.z))); while (D > .4 && !(mapaAtual.dentro(j.x + X * D, j.z + Z * D) && !mapaAtual.blocos.some(b => Math.hypot(b[0] - j.x - X * D, b[1] - j.z - Z * D) < b[2] + .5))) D -= .4; const a = [j.x + X * D, j.z + Z * D]; m.al = [+a[0].toFixed(1), +a[1].toFixed(1)]; j.inv = j.t + .4; fx.espera(.09, () => { if (J === j && !j.morto) { [j.x, j.z] = a; j.chao = a; foco.x += (j.x - foco.x) * .4; foco.z += (j.z - foco.z) * .4; pos(true) } }) }
+  pos(true); if (s.k === 'buff') { fx.hab(j.h.classe, i, j.r, [], n, j.x, j.z, 1) ; if (j.jog.size) j.enviar(m) } else j.enviar(m); hud()
 }
 let dirX = 0, dirZ = 0
 function esquivar() {
-  const j = J; if (!j || j.morto || !j.hv || j.rol || j.espE > j.t || !$('#janela').hidden) return; const at = atributos(j.h), d = .42; let x = dirX, z = dirZ; if (!x && !z) { x = Math.sin(j.r); z = Math.cos(j.r) } const L = Math.hypot(x, z); x /= L; z /= L
-  j.espE = j.t + at.esquiva; j.dE = at.esquiva; j.rol = { t: 0, d, x, z, v: 12.5 }; j.inv = j.t + .38; j.trava = 0; j.esp = Math.max(j.esp, .3); j.r = Math.atan2(x, z); j.hv.r = j.r; j.hv.rolar(d); P.jorro(j.x, .15, j.z, 10, 3, { cor: '#e6dcc0', tp: 2, t: .5, s0: .45, s1: .9, a: .4, fr: 3, el: .1 }); pos(true)
+  const j = J; if (!j || j.morto || !j.hv || j.rol || j.espE > j.t || !$('#janela').hidden) return; if (j.fol < 12) return aviso('Sem fôlego.'); const at = atributos(j.h), d = .42; let x = dirX, z = dirZ; if (!x && !z) { x = Math.sin(j.r); z = Math.cos(j.r) } const L = Math.hypot(x, z); x /= L; z /= L; j.fol -= 14 / (1 + at.folego / 100)
+  j.espE = j.t + at.esquiva; j.dE = at.esquiva; j.rol = { d, x, z, v: 12.5 }; j.inv = j.t + .38; j.trava = 0; j.esp = Math.max(j.esp, .3); j.r = Math.atan2(x, z); j.hv.r = j.r; j.hv.rolar(d); P.jorro(j.x, .15, j.z, 10, 3, { cor: '#e6dcc0', tp: 2, t: .5, s0: .45, s1: .9, a: .4, fr: 3, el: .1 }); pos(true)
 }
+function pular() { const j = J; if (!j || j.morto || !j.hv || j.rol || j.pulo || !$('#janela').hidden) return; if (j.fol < 8) return aviso('Sem fôlego.'); j.fol -= 8; j.pulo = { t: 0 }; j.pn = 1; j.hv.pular(DP, HP); P.jorro(j.x, .1, j.z, 7, 2.4, { cor: '#e6dcc0', tp: 2, t: .4, s0: .35, s1: .7, a: .35, fr: 3, el: .1 }); pos(true) }
 const chefeVivo = () => { if (!J.zona) return null; for (const o of J.mon.values()) if (MONSTROS[o.tipo].chefe) return o; return null }
 let acao = null
 function verAcao() {
-  const j = J; let a = null; if (!j.morto) { mapaAtual.baus.forEach((b, i) => { if (!j.baus[i] && Math.hypot(b.x - j.x, b.z - j.z) < 2.7) a = { t: 'bau', i, texto: 'Abrir baú' } }); if (!a) for (const q of mapaAtual.acoes) if (Math.hypot(q.x - j.x, q.z - j.z) < q.raio) a = q; if (a?.t === 'descer' && chefeVivo()) a = { t: 'preso', texto: 'Derrote o chefe para descer' } }
-  if (a?.texto !== acao?.texto) { const b = $('#b-acao'); b.hidden = !a; if (a) b.textContent = a.texto + (toque ? '' : ' (F)') } acao = a
+  const j = J; let a = null, md = 9; const tenta = (d, r, o) => { if (d < r && d < md) { md = d; a = o } }, D = o => Math.hypot(o.x - j.x, o.z - j.z)
+  if (!j.morto) {
+    mapaAtual.baus.forEach((b, i) => { if (!j.baus[i]) tenta(D(b), 2.7, { t: 'bau', i, texto: 'Abrir baú' }) }); for (const q of mapaAtual.acoes) tenta(D(q), q.raio, q.t === 'descer' && chefeVivo() ? { t: 'preso', texto: 'Derrote o chefe para descer' } : q); for (const q of gente) tenta(D(q.n && !q.preso && !j.zona ? { x: q.n.x + Math.sin(q.n.rot) * .8, z: q.n.z + Math.cos(q.n.rot) * .8 } : q), q.preso ? 2.6 : 2.7, q.preso ? { t: 'solta', q, texto: 'Soltar ' + q.n.nome.split(',')[0] } : { t: 'npc', q, texto: q.n.texto })
+    for (const c of colh) if (c.m.visible) tenta(D(c), 2, { t: 'colhe', c, texto: COLETAS[c.tipo].texto }); for (const s of mapaAtual.segredos || []) if (!(s.id === 'xis' && j.h.seg.xis)) tenta(D(s) + .4, s.raio + .4, { t: 'seg', s, texto: s.texto }); if (extras.gal) tenta(D(extras.gal.position), 1.9, { t: 'gal', texto: 'Pegar a galinha!' })
+  }
+  if (!a && !j.morto) for (const p of j.jog.values()) if (p.hv && !p.morto) tenta(D(p.hv), 2.6, { t: 'troca', p, texto: 'Trocar com ' + p.h.nome })
+  if (a?.texto !== acao?.texto) { const b = $('#b-acao'); b.hidden = !a; if (a) b.innerHTML = (toque ? spr('botoes', 6) : '<kbd>F</kbd>') + `<span>${esc(a.texto)}</span>` } acao = a
 }
-function agir() { const j = J, a = acao; if (!a || j.morto) return; if (a.t === 'bau') j.enviar({ t: 'bau', i: a.i }); else if (a.t === 'loja') loja(j.h, { mudou: sujou }); else if (a.t === 'forja') forja(j.h, { mudou: () => { j.vida = Math.min(j.vida, atributos(j.h).vida); sujou() }, elixir: () => { j.b.elixir = { n: 1, ate: j.t + 300 } }, feito: () => { fx.subir(j.x, j.z, '#ffb52a'); P.jorro(j.x, 1, j.z, 30, 5, { cor: ['#ffd24a', '#ff8a1f'], t: .8, s0: .4, tp: 1, g: 6, vy: 3 }) } }); else if (a.t === 'vila') mudarZona(0); else if (a.t === 'descer') { if (!j.zona && (j.h.andar || 1) > 1) escolherAndar(); else mudarZona(j.zona + 1) } }
-function escolherAndar() { const mx = J.h.andar, l = [...new Set([1, ...[...J.jog.values()].map(p => p.zona).filter(Boolean), ...Array.from({ length: 5 }, (_, i) => mx - i).filter(n => n > 1)])].sort((a, b) => a - b), d = janela(`<h2>Para qual andar?</h2><p>Você já chegou até o andar ${mx}.</p><div class="dois">${l.map(n => { const c = [...J.jog.values()].find(p => p.zona === n); return `<button class="bt ${c ? '' : 'amarelo'}" data-n="${n}">Andar ${n}${c ? ' · ' + esc(c.h.nome) : ''}</button>` }).join('')}</div>`); d.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { fecharJanela(); mudarZona(+b.dataset.n) }) }
+function agir() {
+  const j = J, a = acao; if (!a || j.morto || !$('#janela').hidden) return; if (a.t === 'bau') j.enviar({ t: 'bau', i: a.i }); else if (a.t === 'troca') pedirTroca(a.p.id, a.p.h.nome); else if (a.t === 'npc') conversar(a.q.n.id, j.h, cbNpc()); else if (a.t === 'solta') soltarNpc(a.q); else if (a.t === 'colhe') colher(a.c); else if (a.t === 'seg') mexer(a.s)
+  else if (a.t === 'gal') { zona3d.raiz.remove(extras.gal); extras.gal = null; segredo('galinha', { ouro: 500, xp: 250, rec: 1 }) } else if (a.t === 'vila') mudarZona(0); else if (a.t === 'descer') { if (!j.zona && (j.h.andar || 1) > 1) escolherAndar(); else mudarZona(j.zona + 1) }
+}
+iniciarTroca({ J: () => J, fechou: o => { for (const i of o.itens) feed(spr('botoes', 0), nomeItem(i), 1, RARIDADES[i.q].cor); if (o.ouro) feed('<img src="ui/icone_moeda.webp" alt="">', 'ouro', o.ouro, '#ffe07a'); for (const k in o.mat) if (MATERIAIS[k]) feed(sprMat(k), MATERIAIS[k].nome, o.mat[k]); aviso('Troca feita!', 1); fx.subir(J.x, J.z, '#ffd24a'); hud(); gravar() } })
+function escolherAndar() { const mx = J.h.andar, l = [...new Set([1, ...[...J.jog.values()].map(p => p.zona).filter(Boolean), ...[4, 7, 10, 13].filter(n => n < mx), ...Array.from({ length: 5 }, (_, i) => mx - i).filter(n => n > 1)])].sort((a, b) => a - b), d = janela(`<div class="corpo rol"><div class="andares">${l.map(n => { const c = [...J.jog.values()].find(p => p.zona === n); return `<button class="bt p ${c ? '' : 'amarelo'}" data-n="${n}">Andar ${n}${n % 3 ? '' : ' ★'}</button><small>${temaDe(n).nome}${c ? ' · ' + esc(c.h.nome) + ' está aqui' : ''}</small>` }).join('')}</div></div>`, 'Para qual andar?', 'media'); d.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { fecharJanela(); mudarZona(+b.dataset.n) }) }
 
 // ------------------------------------------------ HUD
-const barra = (b, p, a, z, t) => { b.style.setProperty('--p', (p >= .999 ? 100 : a + (z - a) * Math.max(0, p)) + '%'); b.querySelector('em').textContent = t }
+const barra = (b, p, t) => { b.style.setProperty('--p', Math.max(0, Math.min(1, p)) * 100 + '%'); if (t != null) b.querySelector('em').textContent = t }
 function hud() {
-  const j = J; if (!j) return; const h = j.h, a = atributos(h); $('#eu-nome').textContent = h.nome; $('#eu-ret b').textContent = h.nivel; barra($('#b-vida'), j.vida / a.vida, 26, 96.5, `${Math.max(0, Math.ceil(j.vida))} / ${a.vida}`); barra($('#b-xp'), h.xp / xpPara(h.nivel), 22, 96.5, `XP ${Math.floor(h.xp / xpPara(h.nivel) * 100)}%`); $('#ouro').textContent = h.ouro; $('#a-pocao b').textContent = h.pocoes
-  const ch = h.classe + ':' + h.atalhos; if (hud.k !== ch) { hud.k = ch; h.atalhos.forEach((i, k) => { const b = $('#a-h' + k); b.classList.toggle('vazio', i == null); b.firstChild.innerHTML = i == null ? '' : sprH(h.classe, i) }) } const pt = $('#b-hab b'), np = pontos(h); pt.hidden = np < 1; pt.textContent = np
-  const s = $('#b-sala'); s.textContent = j.codigo ? (j.convidado ? 'Partida ' : 'Código ') + j.codigo : j.semRede ? 'Jogando sem conexão' : 'Criando código...'; $('#local').textContent = j.zona ? 'Dungeon, andar ' + j.zona : 'Vila'
+  const j = J; if (!j) return; const h = j.h, a = atributos(h); $('#eu-nome').textContent = h.nome; $('#eu-ret b').textContent = h.nivel; barra($('#b-vida'), j.vida / a.vida, `${Math.max(0, Math.ceil(j.vida))} / ${a.vida}`); barra($('#b-xp'), h.xp / xpPara(h.nivel), `${Math.floor(h.xp / xpPara(h.nivel) * 100)}%`); $('#ouro').textContent = h.ouro.toLocaleString('pt-BR'); $('#a-pocao b').textContent = h.pocoes
+  const ch = h.classe + ':' + h.atalhos; if (hud.k !== ch) { hud.k = ch; h.atalhos.forEach((i, k) => { const b = $('#a-h' + k); b.classList.toggle('vazio', i == null); b.firstChild.innerHTML = i == null ? '' : spr('hab' + h.classe, i) }) } const pt = $('#b-hab b'), np = pontos(h); pt.hidden = np < 1; pt.textContent = np
+  const s = $('#b-sala'); s.textContent = j.codigo ? (j.convidado ? 'Partida ' : 'Código ') + j.codigo : j.semRede ? 'Sem conexão' : 'Criando código...'; $('#local').textContent = j.zona ? `${temaDe(j.zona).nome} · ${j.zona}` : REGIOES[j.reg || 'vila'].nome; hudMis()
 }
-function hudGrupo() { const g = $('#grupo'), j = J; for (const p of j.jog.values()) { if (!p.rot) { p.rot = el(`<div><div class="retrato"><img class="rosto" alt=""><b></b></div><div class="barras"><span></span><div class="barra vida"><i></i><em></em></div></div></div>`); g.append(p.rot) } const r = p.rot; r.querySelector('.rosto').src !== new URL(rosto(p.h.genero), location).href && (r.querySelector('.rosto').src = rosto(p.h.genero)); r.querySelector('.retrato b').textContent = p.h.nivel; r.querySelector('span').textContent = p.h.nome + (p.zona !== j.zona ? (p.zona ? ` (andar ${p.zona})` : ' (vila)') : ''); barra(r.querySelector('.barra'), p.vida / p.max, 26, 96.5, '') }
-  let ch = chefeVivo(); if (ch && Math.hypot(ch.x - j.x, ch.z - j.z) > 17 && ch.pct >= 1) ch = null; if (ch && !j.vistoChefe) { j.vistoChefe = 1; aviso(MONSTROS[ch.tipo].nome, 1); fx.treme = .8 } $('#chefe').hidden = !ch; j.luta = !!ch; $('#local').hidden = !!ch; if (ch) { $('#chefe span').textContent = MONSTROS[ch.tipo].nome; $('#chefe i').style.width = ch.pct * 100 + '%' } }
+function hudMis() { const h = J?.h; if (!h) return; const s = historiaDe(h), l = []; if (s) l.push([s.nome, h.histP || 0, s.n]); for (const m of h.mis) l.push([m.t === 'mata' ? MONSTROS[m.a].nome : m.t === 'junta' ? MATERIAIS[m.a].nome : m.nome, m.p, m.n]); $('#mis').innerHTML = l.map(([n, p, t]) => `<p class="${p >= t ? 'ok' : ''}">${esc(n)}<b>${Math.min(p, t)}/${t}</b></p>`).join(''); const pr = (s && (h.histP || 0) >= s.n) || h.mis.some(m => m.p >= m.n), b = $('#b-mis b'); b.hidden = !pr }
+function hudGrupo() {
+  const g = $('#grupo'), j = J; for (const p of j.jog.values()) { if (!p.rot) { p.rot = el(`<div><img class="rosto" alt=""><div><span></span><div class="barra vida"><i></i><em></em></div></div></div>`); p.rot.onclick = () => pedirTroca(p.id, p.h.nome); p.rot.title = 'Pedir troca'; g.append(p.rot) } const r = p.rot, u = rosto(p.h.genero); if (!r.querySelector('.rosto').src.endsWith(u)) r.querySelector('.rosto').src = u; r.querySelector('span').textContent = `${p.h.nome} ${p.h.nivel}` + (p.zona !== j.zona ? (p.zona ? ` · andar ${p.zona}` : ' · vila') : ''); barra(r.querySelector('.barra'), p.vida / p.max, '') }
+  let ch = chefeVivo(); if (ch && Math.hypot(ch.x - j.x, ch.z - j.z) > 17 && ch.pct >= 1) ch = null; if (ch && !j.vistoChefe) { j.vistoChefe = 1; aviso(MONSTROS[ch.tipo].nome, 1); fx.treme = .8 } $('#chefe').hidden = !ch; j.luta = !!ch; if (ch) { $('#chefe span').textContent = MONSTROS[ch.tipo].nome; $('#chefe i').style.width = ch.pct * 100 + '%'; $('#chefe').className = ch.st & 16 ? 'exp' : ch.st & 8 ? 'esc' : '' }
+}
 const v3 = new T.Vector3(), tela2 = (x, y, z) => { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight] }
 const nomes = new Map()
 function rotulos(dt) {
   for (let i = NUM.length; i--;) { const n = NUM[i]; n.t += dt; if (n.t > .85) { n.s.remove(); NUM.splice(i, 1); continue } const [x, y] = tela2(n.x, n.y + n.t * 1.3, n.z); n.s.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%) scale(${n.t < .1 ? .6 + n.t * 6 : 1})`; n.s.style.opacity = n.t > .55 ? 1 - (n.t - .55) / .3 : 1 }
-  const vis = new Set(); if (J) for (const p of J.jog.values()) if (p.hv) { vis.add(p.id); let s = nomes.get(p.id); if (!s) { s = document.createElement('span'); s.className = 'n'; $('#rotulos').append(s); nomes.set(p.id, s) } if (!s.isConnected) $('#rotulos').append(s); s.textContent = p.h.nome; const [x, y] = tela2(p.hv.x, 2.75, p.hv.z); s.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)` } for (const [k, s] of nomes) if (!vis.has(k)) { s.remove(); nomes.delete(k) }
+  const vis = new Set(), poe = (id, t, x, h, z, k) => { vis.add(id); let s = nomes.get(id); if (!s) { s = document.createElement('span'); $('#rotulos').append(s); nomes.set(id, s) } if (!s.isConnected) $('#rotulos').append(s); if (s.textContent !== t) s.textContent = t; if (s.className !== k) s.className = k; const [a, b] = tela2(x, h, z); s.style.transform = `translate(${a}px,${b}px) translate(-50%,-100%)` }
+  if (J) { for (const p of J.jog.values()) if (p.hv) poe(p.id, p.h.nome, p.hv.x, 2.75, p.hv.z, 'n'); const s = historiaDe(J.h), pronto = (s && (J.h.histP || 0) >= s.n) || J.h.mis.some(m => m.p >= m.n); for (const q of gente) if (Math.hypot(q.x - J.x, q.z - J.z) < 13) poe('npc' + q.n.id, q.preso ? 'Socorro!' : q.n.id === 'capita' && (pronto || J.h.mis.length < 1) ? (pronto ? '?' : '!') : q.nome.split(',')[0], q.x, 2.9, q.z, q.preso || (q.n.id === 'capita' && (pronto || J.h.mis.length < 1)) ? 'n ex' : 'n np') }
+  for (const [k, s] of nomes) if (!vis.has(k)) { s.remove(); nomes.delete(k) }
 }
 
 // ------------------------------------------------ laco principal
-let ultPos = 0
-const bits = () => (J.rol && !J.rol.salto ? 1 : 0) | (J.bar ? 2 : 0) | (J.b.furia?.ate > J.t || J.b.grito?.ate > J.t ? 4 : 0)
-function pos(ja) { const j = J, a = performance.now(); if (!ja && a - ultPos < 70) return; ultPos = a; j.enviar({ t: 'p', x: +j.x.toFixed(2), z: +j.z.toFixed(2), r: +j.r.toFixed(2), v: +j.v.toFixed(1), vida: Math.ceil(j.vida), max: atributos(j.h).vida, zona: j.zona, morto: j.morto ? 1 : 0, nivel: j.h.nivel, aq: j.h.equip.arma?.q || 0, fl: bits() }) }
+let ultPos = 0, ultVis = 0
+const bits = () => (J.rol && !J.rol.liso ? 1 : 0) | (J.bar ? 2 : 0) | (J.b.furia?.ate > J.t || J.b.avatar?.ate > J.t ? 4 : 0) | (J.corre ? 8 : 0) | (J.oculto > J.t ? 16 : 0) | (J.pulo && J.pulo.t < .3 ? 32 : 0)
+function pos(ja) { const j = J, a = performance.now(); if (!ja && a - ultPos < 70) return; ultPos = a; const m = { t: 'p', x: +j.x.toFixed(2), z: +j.z.toFixed(2), r: +j.r.toFixed(2), v: +j.v.toFixed(1), vida: Math.ceil(j.vida), max: j.at.vida, zona: j.zona, morto: j.morto ? 1 : 0, nivel: j.h.nivel, fl: bits() }; if (j.visN || a - ultVis > 3000) { m.vis = visual(j.h); ultVis = a; j.visN = 0 } j.enviar(m) }
 function jogo(dt) {
-  const j = J; j.t += dt; j.esp -= dt; if (j.bar && j.bar.ate < j.t) j.bar = null; j.at = atributos(j.h); j.trava = (j.trava || 0) - dt; if (!j.hv) return
-  const livre = $('#janela').hidden && !j.morto; let ix = 0, iy = 0
-  if (livre) { if (T0.has('KeyA') || T0.has('ArrowLeft')) ix--; if (T0.has('KeyD') || T0.has('ArrowRight')) ix++; if (T0.has('KeyW') || T0.has('ArrowUp')) iy--; if (T0.has('KeyS') || T0.has('ArrowDown')) iy++; const d = Math.hypot(ix, iy); if (d > 1) { ix /= d; iy /= d } if (joy) { ix = joy.dx; iy = joy.dy } if (T0.has('Space') || mouse.b || atqBt) atacar() }
-  const f = Math.hypot(ix, iy), vel = (j.trava > 0 ? 2.6 : 5.6) * (1 + j.at.vel / 100), px = j.x, pz = j.z; dirX = dirZ = 0; if (f > .12) { dirX = (ix + iy) * Math.SQRT1_2; dirZ = (iy - ix) * Math.SQRT1_2 } if (j.rol) { const q = j.rol, k = q.t / q.d; q.t += dt; [j.x, j.z] = mover(mapaAtual, j.x, j.z, q.x * q.v * (1.25 - k * .7) * dt, q.z * q.v * (1.25 - k * .7) * dt); if (q.t >= q.d) j.rol = null } else if (f > .12) { const wx = (ix + iy) * Math.SQRT1_2, wz = (iy - ix) * Math.SQRT1_2; if (j.trava <= 0) j.r = Math.atan2(wx, wz);[j.x, j.z] = mover(mapaAtual, j.x, j.z, wx * vel * dt, wz * vel * dt) }
-  j.v = Math.hypot(j.x - px, j.z - pz) / Math.max(dt, .001); const h = j.hv; h.x = j.x; h.z = j.z; h.vel += (j.v - h.vel) * .4; let dr = (j.r - h.r) % 6.2832; if (dr > Math.PI) dr -= 6.2832; if (dr < -Math.PI) dr += 6.2832; h.r += dr * (1 - Math.exp(-18 * dt)); h.raiz.visible = !j.morto; h.estado(bits(), j.h.equip.arma?.q || 0); h.passo(dt); golpes(); if (J !== j) return
-  const mx = atributos(j.h).vida; if (!j.morto && j.vida < mx) { const ant = Math.ceil(j.vida); j.vida = Math.min(mx, j.vida + dt * mx * (j.zona ? (j.t - j.ultimoDano > 6 ? .025 : .004) : .08)); if (Math.ceil(j.vida) !== ant) hud() }
+  const j = J; j.t += dt; j.esp -= dt; if (j.convidado && (j.calado = (j.calado || 0) + dt) > 15) return sair('A conexão com a partida caiu.'); if (j.bar && j.bar.ate < j.t) j.bar = null; j.at = atributos(j.h); j.trava = (j.trava || 0) - dt; if (!j.hv) return
+  const livre = $('#janela').hidden && !j.morto; let ix = 0, iy = 0, quer = false
+  if (livre) { if (T0.has('KeyA') || T0.has('ArrowLeft')) ix--; if (T0.has('KeyD') || T0.has('ArrowRight')) ix++; if (T0.has('KeyW') || T0.has('ArrowUp')) iy--; if (T0.has('KeyS') || T0.has('ArrowDown')) iy++; const d = Math.hypot(ix, iy); if (d > 1) { ix /= d; iy /= d } quer = (T0.has('ShiftLeft') || T0.has('ShiftRight')) && performance.now() - shift0 > 170; if (joy) { ix = joy.dx; iy = joy.dy; quer = joy.f > 1.35 } if (mouse.b || atqBt) atacar() }
+  const f = Math.hypot(ix, iy); if (j.semFol && j.fol > 28) j.semFol = 0; j.corre = quer && f > .5 && !j.semFol && j.trava <= 0; if (j.corre) { j.fol -= dt * 17 / (1 + j.at.folego / 100); if (j.fol <= 0) { j.fol = 0; j.semFol = 1 } } else j.fol = Math.min(100, j.fol + dt * 24)
+  const vel = (j.trava > 0 ? 2.8 : j.corre ? 8.4 : 5.4) * (1 + j.at.vel / 100) * (j.pulo ? 1.12 : 1), px = j.x, pz = j.z; dirX = dirZ = 0; if (f > .12) { dirX = (ix + iy) * Math.SQRT1_2; dirZ = (iy - ix) * Math.SQRT1_2 }
+  const anda = (dx, dz, ar) => { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .3)); for (let i = 0; i < n; i++) [j.x, j.z] = mover(mapaAtual, j.x, j.z, dx / n, dz / n, .45, ar) }
+  if (j.pulo) { j.pulo.t += dt; if (j.pulo.t >= DP) { j.pulo = null; if (!mapaAtual.dentro(j.x, j.z)) { P.jorro(j.x, .1, j.z, 30, 4, { cor: ['#d6f0ff', '#5fb4ff'], t: .7, s0: .45, vy: 4, g: 9 }); fx.onda(j.x, j.z, 2.4, '#bfe9ff', .6); [j.x, j.z] = j.chao; aviso('Tchibum!'); j.vida = Math.max(1, j.vida - j.at.vida * .05); hud() } else P.jorro(j.x, .1, j.z, 6, 2, { cor: '#e6dcc0', tp: 2, t: .4, s0: .3, s1: .6, a: .35, fr: 3, el: .1 }) } }
+  if (j.rol) { const q = j.rol, k = (q.t = (q.t || 0)) / q.d; q.t += dt; anda(q.x * q.v * (1.25 - k * .7) * dt, q.z * q.v * (1.25 - k * .7) * dt, q.ar); if (q.t >= q.d) { j.rol = null; if (!mapaAtual.dentro(j.x, j.z)) [j.x, j.z] = j.chao } } else if (f > .12) { if (j.trava <= 0) j.r = Math.atan2(dirX, dirZ); anda(dirX * vel * dt, dirZ * vel * dt, !!j.pulo) }
+  if (!j.pulo && !j.rol?.ar && mapaAtual.dentro(j.x, j.z)) j.chao = [j.x, j.z]
+  j.v = Math.hypot(j.x - px, j.z - pz) / Math.max(dt, .001); const h = j.hv; h.x = j.x; h.z = j.z; h.vel += (Math.min(12, j.v) - h.vel) * .4; let dr = (j.r - h.r) % 6.2832; if (dr > Math.PI) dr -= 6.2832; if (dr < -Math.PI) dr += 6.2832; h.r += dr * (1 - Math.exp(-18 * dt)); h.raiz.visible = !j.morto; h.estado(bits()); h.passo(dt); golpes(); if (J !== j) return; armadilhas(dt)
+  const mx = j.at.vida; if (!j.morto && j.vida < mx) { const ant = Math.ceil(j.vida); j.vida = Math.min(mx, j.vida + dt * mx * ((j.zona ? (j.t - j.ultimoDano > 6 ? .025 : .004) : j.t - j.ultimoDano > 4 ? .08 : .01) + j.at.regen / 100)); if (Math.ceil(j.vida) !== ant) hud() }
   for (const p of j.jog.values()) if (p.hv) { const k = 1 - Math.exp(-11 * dt), q = p.hv; q.x += (p.ax - q.x) * k; q.z += (p.az - q.z) * k; q.vel = p.v; let d = (p.ar - q.r) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; q.r += d * k; q.raiz.visible = !p.morto; q.passo(dt) }
-  for (const o of j.mon.values()) o.passo(dt)
-  for (const l of j.loot.values()) { l.t += dt; const o = l.m.userData.o; o.rotation.y += dt * 1.8; o.position.y = l.ouro ? .02 : .1 + Math.sin(l.t * 3) * .08; const d = Math.hypot(l.x - j.x, l.z - j.z); if (!j.morto && l.t > .45 && d < (l.item ? 1.3 : 2) && !(l.ped > j.t)) { if (l.item && j.h.itens.length >= 24) { l.ped = j.t + 4; aviso('Mochila cheia! Venda ou largue algum item.') } else { l.ped = j.t + 1; j.enviar({ t: 'pegar', id: l.id }) } } }
-  for (let k = 0; k < 3; k++) { const i = j.h.atalhos[k], b = $('#a-h' + k), v = i == null ? 0 : Math.max(0, (j.rec[i] || 0) - j.t) / HAB[j.h.classe][i].espera / (1 - j.at.recarga / 100); b.style.setProperty('--e', v * 100 + '%') } $('#a-esq').style.setProperty('--e', Math.max(0, j.espE - j.t) / (j.dE || 1) * 100 + '%'); verAcao(); hudGrupo(); pos()
+  for (const o of j.mon.values()) o.passo(dt); for (const q of gente) { if (Math.hypot(q.x - j.x, q.z - j.z) < 22) { if (!q.preso) { let a = Math.hypot(q.x - j.x, q.z - j.z) < 5 ? Math.atan2(j.x - q.x, j.z - q.z) : q.n.rot; let d = (a - q.r) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; q.r += d * Math.min(1, dt * 5) } q.passo(dt) } }
+  for (const c of colh) if (!c.m.visible && j.colh[c.k] < j.t) c.m.visible = true; if (extras.gal) galinha(dt)
+  for (const l of j.loot.values()) { l.t += dt; const o = l.m.userData.o; o.rotation.y += dt * 1.8; o.position.y = l.ouro ? .02 : .1 + Math.sin(l.t * 3) * .08; const d = Math.hypot(l.x - j.x, l.z - j.z); if (!j.morto && l.t > .45 && d < (l.item ? 1.4 : 2.3) && !(l.ped > j.t)) { if (l.item && j.h.itens.length >= LIMITE) { l.ped = j.t + 4; aviso('Mochila cheia! Desmonte ou venda algum item.') } else { l.ped = j.t + 1; j.enviar({ t: 'pegar', id: l.id }) } } }
+  for (let k = 0; k < ATALHOS; k++) { const i = j.h.atalhos[k], b = $('#a-h' + k), v = i == null ? 0 : Math.max(0, (j.rec[i] || 0) - j.t); b.style.setProperty('--e', (v ? v / (j.recT?.[i] || 1) * 100 : 0) + '%'); const tx = v > .1 ? Math.ceil(v) + '' : ''; if (b.children[2].textContent !== tx) b.children[2].textContent = tx } $('#a-esq').style.setProperty('--e', Math.max(0, j.espE - j.t) / (j.dE || 1) * 100 + '%'); const fo = $('#folego'); fo.style.setProperty('--p', j.fol + '%'); fo.classList.toggle('cheio', j.fol > 99.5); fo.classList.toggle('sem', !!j.semFol)
+  verAcao(); hudGrupo(); pos(); if (!j.zona) { const g = mapaAtual.regiao(j.x, j.z); if (g !== j.reg) { const novo = g !== 'vila' && !j.h.reg[g]; j.reg = g; if (novo) { j.h.reg[g] = 1; aviso(REGIOES[g].nome, 1); aviso('Região descoberta!'); ganharXp(80 * REGIOES[g].nivel) } else if (j.t > 3) aviso(REGIOES[g].nome); hud() } }
   if (gravarEm && performance.now() > gravarEm) { gravarEm = 0; gravar() }
 }
-// Poeira, brasas das tochas e vaga-lumes
+function galinha(dt) { const g = extras.gal, j = J, u = g.userData, dx = g.position.x - j.x, dz = g.position.z - j.z, L = Math.hypot(dx, dz); let vx = 0, vz = 0; if (L < 5) { u.a = Math.atan2(dx, dz) + Math.sin(j.t * 1.7) * .9; vx = Math.sin(u.a) * 7.3; vz = Math.cos(u.a) * 7.3 } else if (Math.random() < dt) u.p = Math.random() * 6; else if (u.p && Math.sin(j.t) > .4) { u.a = u.p; vx = Math.sin(u.a) * 1.2; vz = Math.cos(u.a) * 1.2 } if (Math.hypot(g.position.x - 8, g.position.z - 9) > 15) { u.a = Math.atan2(8 - g.position.x, 9 - g.position.z); vx = Math.sin(u.a) * 6; vz = Math.cos(u.a) * 6 } const [a, b] = mover(mapaAtual, g.position.x, g.position.z, vx * dt, vz * dt, .3); g.position.set(a, vx ? Math.abs(Math.sin(j.t * 16)) * .14 : 0, b); if (vx) g.rotation.y = u.a; if (Math.random() < dt * 5) P.solta(a, .6, b, { vy: .6, cor: '#ffe27a', t: .8, s0: .3, tp: 1 }) }
+// A luz muda aos poucos conforme a regiao
+const CLIMA = { vila: ['#fff8e6', '#7fae6a', 1.55, '#fff0cf', 2.3], bosque: ['#eaffd8', '#4f8a5a', 1.4, '#f4ffcf', 2], praia: ['#fff6dc', '#c9a86a', 1.35, '#ffe9b8', 2.1], picos: ['#d4e6ff', '#8fb0dc', 1.25, '#dfeaff', 1.75], queimada: ['#ffd9c0', '#6a4038', 1.5, '#ffc79a', 2.1] }, cT = new T.Color()
+function clima(dt) { if (!J || J.zona) return; const c = CLIMA[J.reg] || CLIMA.vila, k = 1 - Math.exp(-1.6 * dt); hemi.color.lerp(cT.set(c[0]), k); hemi.groundColor.lerp(cT.set(c[1]), k); hemi.intensity += (c[2] - hemi.intensity) * k; sol.color.lerp(cT.set(c[3]), k); sol.intensity += (c[4] - sol.intensity) * k }
+// Poeira, brasas, neve e vaga-lumes, conforme o lugar
 function ambiente(dt) {
-  if (!J || Math.random() > dt * 14) return; const a = Math.random() * 20 - 10, b = Math.random() * 20 - 10
-  if (J.zona) { P.solta(foco.x + a, .3 + Math.random() * 2, foco.z + b, { vy: .18, vx: .1, cor: '#b7a4ff', t: 3, s0: .13, s1: .1, a: .45 }); for (const l of mapaAtual.luzes) if (Math.hypot(l[0] - foco.x, l[2] - foco.z) < 13 && Math.random() < .4) P.solta(l[0], l[1], l[2], { vy: 1.4, vx: Math.random() - .5, cor: '#ffa63a', t: .9, s0: .2, s1: 0 }) }
-  else P.solta(foco.x + a, .4 + Math.random() * 2.5, foco.z + b, { vx: .35, vy: .1, cor: '#fff6c0', t: 3.5, s0: .15, s1: .12, a: .7 })
+  if (!J || Math.random() > dt * 22) return; const a = Math.random() * 24 - 12, b = Math.random() * 24 - 12, x = foco.x + a, z = foco.z + b, id = J.zona ? mapaAtual.tema.id : J.reg
+  if (id === 'gelo' || id === 'picos') for (let i = 0; i < 2; i++) P.solta(x + i * 3, 7, z, { vy: -1.6, vx: .7, cor: '#ffffff', t: 4, s0: .15, s1: .13, a: .9 }); else if (id === 'vulcao' || id === 'queimada') P.solta(x, .1, z, { vy: 1.1, vx: .4, cor: Math.random() < .5 ? '#ff8a2a' : '#ffc23a', t: 3, s0: .16, s1: .04 }); else if (id === 'bosque') P.solta(x, .4 + Math.random() * 2, z, { vx: Math.sin(a) * .4, vy: .15, cor: Math.random() < .6 ? '#d8ff7a' : '#8fe0ff', t: 3.4, s0: .2, s1: .1, tp: 1 }); else if (id === 'templo' || id === 'praia') P.solta(x, .3 + Math.random() * 2, z, { vx: 1, cor: '#fff0c0', t: 3, s0: .13, s1: .1, a: .6 }); else if (J.zona) P.solta(x, .3 + Math.random() * 2, z, { vy: .18, vx: .1, cor: '#b7a4ff', t: 3, s0: .13, s1: .1, a: .45 }); else P.solta(x, .4 + Math.random() * 2.5, z, { vx: .35, vy: .1, cor: '#fff6c0', t: 3.5, s0: .15, s1: .12, a: .7 })
+  if (J.zona && !mapaAtual.tema.id.match(/gelo|bosque|templo/)) for (const l of mapaAtual.luzes) if (Math.hypot(l[0] - foco.x, l[2] - foco.z) < 13 && Math.random() < .4) P.solta(l[0], l[1], l[2], { vy: 1.4, vx: Math.random() - .5, cor: '#ffa63a', t: .9, s0: .2, s1: 0 })
 }
 let ant = performance.now(), media = 16, tq = 0
 function laco(a) {
-  requestAnimationFrame(laco); const bruto = a - ant, dt = Math.min(.05, bruto / 1000); ant = a; const t = a / 1000
+  requestAnimationFrame(laco); const bruto = Math.max(0, a - ant), dt = Math.min(.05, bruto / 1000); ant = a; const t = a / 1000
   if (J) jogo(dt); else if (previa) previa.passo(dt)
-  zona3d?.vivos.forEach(f => f(t, dt)); fx.passo(dt); ambiente(dt); P.passo(dt, innerHeight * pr / (2 * alt)); Luz.passo(dt, t, J?.zona ? mapaAtual.luzes : null, foco.x, foco.z)
-  const as = innerWidth / innerHeight, alvo = J ? Math.max(7.2, 6.4 / as) * (J.luta ? 1.28 : 1) : as < 1 ? 3.6 : 2.7, k = 1 - Math.exp(-7 * dt); alt += (alvo - alt) * k
+  zona3d?.vivos.forEach(f => f(t, dt)); fx.passo(dt); ambiente(dt); clima(dt); P.passo(dt, innerHeight * pr / (2 * alt)); Luz.passo(dt, t, J?.zona ? mapaAtual.luzes : null, foco.x, foco.z)
+  const as = innerWidth / innerHeight, alvo = J ? Math.max(7.2, 6.4 / as) * (J.luta ? 1.28 : 1) * cfg.zoom / 100 : as < 1 ? 3.6 : 2.7, k = 1 - Math.exp(-7 * dt); alt += (alvo - alt) * k
   if (J?.hv) { foco.x += (J.x - foco.x) * k; foco.z += (J.z - foco.z) * k; foco.y = .8 } else if (as >= 1) { const d = -alt * as * .36; foco.set(-10 + d * Math.SQRT1_2, 1.55, 5.6 - d * Math.SQRT1_2) } else foco.set(-10, -.7, 5.6)
-  cam.left = -alt * as; cam.right = alt * as; cam.top = alt; cam.bottom = -alt; cam.position.copy(foco).addScaledVector(J ? DIR : DIRM, J ? 90 : 13); cam.lookAt(foco); if (fx.treme > 0) { const q = fx.treme * fx.treme * .3; cam.position.x += (Math.random() - .5) * q; cam.position.y += (Math.random() - .5) * q; cam.position.z -= (Math.random() - .5) * q } cam.updateProjectionMatrix(); cam.updateMatrixWorld()
-  sol.target.position.set(Math.round(foco.x), 0, Math.round(foco.z)); sol.position.copy(sol.target.position).add(v3.set(20, 38, -6)); if (J) lamp.position.set(J.x + .8, 3.2, J.z + .8)
-  if (bruto < 200) { media += (bruto - media) * .03; if ((tq += bruto) > 4000) { tq = 0; if (media > 26 && pr > .8) { pr = Math.max(.8, pr * .82); tam() } else if (media > 30 && sol.castShadow) { sol.castShadow = false } } }
-  rotulos(dt); R.render(cena, cam) // ajusta a qualidade antes de desenhar: mudar o tamanho apaga a tela
+  cam.left = -alt * as; cam.right = alt * as; cam.top = alt; cam.bottom = -alt; cam.position.copy(foco).addScaledVector(J ? DIR : DIRM, J ? 90 : 13); cam.lookAt(foco); const tr = Math.min(1.2, fx.treme) * cfg.tremor / 100; if (tr > 0) { const q = tr * tr * .3; cam.position.x += (Math.random() - .5) * q; cam.position.y += (Math.random() - .5) * q; cam.position.z -= (Math.random() - .5) * q } cam.updateProjectionMatrix(); cam.updateMatrixWorld()
+  sol.target.position.set(Math.round(foco.x), 0, Math.round(foco.z)); sol.position.copy(sol.target.position).add(v3.set(20, 38, -6)); if (J) lamp.position.set(J.x + 1, 4, J.z + 1)
+  // ajusta a qualidade antes de desenhar: mudar o tamanho apaga a tela
+  if (bruto < 200) { media += (bruto - media) * .03; if ((tq += bruto) > 4000) { tq = 0; if (media > 26 && pr > .8) { pr = Math.max(.8, pr * .82); tam() } else if (media > 30 && sol.castShadow) sol.castShadow = false } }
+  rotulos(dt); R.render(cena, cam)
 }
-addEventListener('pagehide', () => gravar()); document.addEventListener('visibilitychange', () => { if (document.hidden) gravar() })
-const est = window.__jogo = { get J() { return J }, save, mudarZona, atacar, usar, esquivar, fx, P, abrirArvore, forja, sprH, R, cam, mapa: () => mapaAtual }
-save.ler(); await carregar(p => $('#carga i').style.width = p * 100 + '%'); abrirMenu(); requestAnimationFrame(laco); $('#carga').style.opacity = 0; setTimeout(() => $('#carga').remove(), 500)
+addEventListener('pagehide', () => { gravar(); if (J?.convidado) J.enviar({ t: 'tchau' }) }); addEventListener('pageshow', e => { if (e.persisted && J?.convidado) sair('Você saiu da partida.') }); document.addEventListener('visibilitychange', () => { if (document.hidden) gravar() })
+window.__jogo = { get J() { return J }, save, mudarZona, atacar, usar, esquivar, pular, fx, P, R, cam, cfg, vestir, agir, abrirArvore, abrirMochila, abrirMapa, conversar: id => conversar(id, J.h, cbNpc()), premiar, darReceita, get gente() { return gente }, mapa: () => mapaAtual }
+save.ler(); aplicar(); await carregar(p => $('#carga i').style.width = p * 100 + '%'); abrirMenu(); requestAnimationFrame(laco); $('#carga').style.opacity = 0; setTimeout(() => $('#carga').remove(), 500)

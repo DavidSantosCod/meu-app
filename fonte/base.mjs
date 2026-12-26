@@ -4,4 +4,4 @@ http.createServer((q, r) => { let p = 'site' + decodeURI(q.url.split('?')[0]); i
 PeerServer({ port: 9000, path: '/', host: '127.0.0.1' })
 export const b = await chromium.launch({ executablePath: exe, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-features=WebRtcHideLocalIpsWithMdns'] })
 export const novo = async (n, o, q = '') => { const c = await b.newContext(o), p = await c.newPage(); p.setDefaultTimeout(60000); p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|swiftshader/i.test(m.text())) console.log(n, m.text().slice(0, 400)) }); p.on('pageerror', e => console.log(n, 'ERRO', e.message, e.stack?.split('\n').slice(1, 3))); await p.goto('http://localhost:8080/?peer=localhost:9000' + q); await p.waitForFunction(() => window.__jogo && !document.querySelector('#carga'), null, { timeout: 90000 }); return p }
-export const foto = (p, n) => p.screenshot({ path: `fotos_v2/${n}.jpg`, type: 'jpeg', quality: 82, timeout: 90000 })
+export const foto = (p, n) => p.screenshot({ path: `fotos_v3/${n}.jpg`, type: 'jpeg', quality: 82, timeout: 90000 })

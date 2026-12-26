@@ -1,6 +1,6 @@
 // Mapas em dados puros (sem 3D): o anfitriao simula e todos desenham a partir daqui.
 // Camera olha de (+x,+z) para (-x,-z): "fundo" da tela = -x e -z.
-import { rng, chefeDo } from './dados.js'
+import { rng, chefeDo, temaDe, npcDoAndar, REGIOES, ORDEM_MENIR } from './dados.js'
 
 export function mapaVila() {
   const pecas = [], blocos = []
@@ -26,28 +26,40 @@ export function mapaVila() {
   P('dungeon/column', -18.6, -18.6, 0, 1.4, .6); P('dungeon/column', -12.4, -18.4, 0, 1.2, .6); P('dungeon/column', -18.4, -12.4, 0, 1.2, .6)
   P('dungeon/torch_lit', -23.4, -25.6, 0, 1.5, .3); P('dungeon/torch_lit', -18.6, -25.6, 0, 1.5, .3)
   P('dungeon/crates_stacked', -25, -13.4, R90, .9, 1.2); P('dungeon/barrel_large', -13.4, -25.2, 0, .8, .9)
+  // segredos da vila
+  const seg = [], S = (id, x, z, raio, texto, o = {}) => seg.push({ id, x, z, raio, texto, ...o })
+  ;[[12.6, -8.4], [-9.2, 3.4], [12.4, 15.6], [-1.6, -17.6]].forEach(([x, z], k) => { const el = ['raio', 'fogo', 'gelo', 'agua'][k]; P('mundo/menir_' + el, x, z, .8, 1, .55); S('menir', x, z, 2.1, 'Tocar o menir', { el }) })
+  P('mundo/placa', -3.4, -3.4, .8, 1, .35); S('placa', -3.4, -3.4, 2, 'Ler a placa', { fala: 'O fogo derrete o gelo. O gelo vira água. A água chama o raio. Quem ouvir as pedras nessa ordem será ouvido.' })
+  S('poco', -5.8, 6.8, 2.5, 'Jogar 50 de ouro'); P('mundo/arco', -23.4, 22.6, 2.3, 1, 0); blocos.push([-24.3, 21.6, .5], [-22.5, 23.6, .5]); S('arco', -23.4, 22.6, 2.4, 'Olhar o arco')
+  // o rio em volta da vila, com quatro pontes; pulando da para atravessar em qualquer lugar
+  const pontes = [[33, 5, 1], [2, 33, 0], [8.6, -33, 0], [-33, 4, 1]], anel = (x, z) => Math.max(Math.abs(x), Math.abs(z)) + 1.2 * Math.sin(x * .21) + 1.0 * Math.sin(z * .27), LAGO = [53, -13, 7.6], pedras = [[47.6, -11.4, 1], [50.2, -15, .95]]
+  for (const [x, z, h] of pontes) P('mundo/ponte', x, z, h ? Math.PI / 2 : 0, 1.35)
+  for (const [x, z, q] of pedras) P('mundo/pedra', x, z, x, 1.7 * q); P('mundo/palmeira', 54.2, -14.2, 1, 1, .3)
+  const naPonte = (x, z) => pontes.some(([a, b, h]) => h ? Math.abs(z - b) < 1.35 && Math.abs(x - a) < 3.4 : Math.abs(x - a) < 1.35 && Math.abs(z - b) < 3.4)
+  const agua = (x, z) => { const d = anel(x, z); if (d > 31.8 && d < 34.4) return !naPonte(x, z); const l = Math.hypot(x - LAGO[0], z - LAGO[1]); if (l < LAGO[2] && l > 2.7) return !pedras.some(p => Math.hypot(x - p[0], z - p[1]) < .95); return z > 66 + Math.sin(x * .17) * 2 }
+  const regiao = (x, z) => anel(x, z) < 33 ? 'vila' : Math.abs(x) > Math.abs(z) ? x > 0 ? 'bosque' : 'queimada' : z > 0 ? 'praia' : 'picos'
   // natureza
   const r = rng(11), arv = ['tree_single_A', 'tree_single_B', 'tree_single_A', 'trees_A_medium', 'tree_single_B'], ped = ['rock_single_A', 'rock_single_C', 'rock_single_E']
-  let n = 0
-  for (let i = 0; i < 1500 && n < 175; i++) {
-    const x = r() * 96 - 48, z = r() * 96 - 48, dentro = Math.abs(x) < 29 && Math.abs(z) < 29
-    if (dentro) {
-      if (r() > .2 || x * x + z * z < 121) continue
-      if (x < -5 && z < -5) continue
-      if (z < -6 && x > -5 && x < 20) continue
-      if (z > 0 && x < 10 && x > -24) continue
-    } else if (x + z > 58) continue
-    const e = 3 + r() * 1.3, rot = r() * 6.28
-    if (n % 6 === 5) P('vila/' + ped[n % 3], x, z, rot, e * 1.6, dentro ? .7 : 0)
-    else P('vila/' + arv[n % 5], x, z, rot, e, dentro ? (n % 5 === 3 ? 2.2 : .55) : 0, .3)
-    n++
+  for (let i = 0, n = 0; i < 700 && n < 34; i++) {
+    const x = r() * 58 - 29, z = r() * 58 - 29; if (x * x + z * z < 150 || (x < -5 && z < -5) || (z < -6 && x > -5 && x < 20) || (z > 0 && x < 10 && x > -26) || naPonte(x * 1.08, z * 1.08) || blocos.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + 1.8)) continue
+    const e = 3 + r() * 1.3; if (n % 6 === 5) P('vila/' + ped[n % 3], x, z, r() * 6, e * 1.6, .7); else P('vila/' + arv[n % 5], x, z, r() * 6, e, n % 5 === 3 ? 2 : .55, .3); n++
   }
-  const dentroMapa = (x, z) => Math.abs(x) < 29 && Math.abs(z) < 29 && !(x < -26.6 && z < -9.5) && !(z < -26.6 && x < -9.5)
+  const altares = [[60, 22], [-20, 57], [-24, -60], [-60, -22]], baus = [{ x: 53, z: -12.4, bom: true, nv: 8, est: 'bosque', rot: .8, ilha: 1 }], ninhos = [], livre = (x, z, d) => !blocos.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + d) && !agua(x, z)
+  altares.forEach(([x, z], k) => { const g = regiao(x, z); P('mundo/altar', x, z, .8, 1.25, .8); S('altar', x, z, 2.5, 'Tocar o altar', { reg: g }) })
+  P('mundo/xis', 24, 58, .5, 1); S('xis', 24, 58, 2, 'Cavar'); P('mundo/placa', 6, 39, .8, 1, .35); S('placa', 6, 39, 2, 'Ler a placa', { fala: 'Da placa, vinte passos para o nascer do sol e vinte para o mar. Assinado: um pirata que esqueceu a pá.' }); P('mundo/placa', 39, 6, .8, 1, .35); S('placa', 39, 6, 2, 'Ler a placa', { fala: 'No meio do lago há uma ilha. O barco afundou. As pedras, não.' })
+  const FL = { bosque: ['vila/tree_single_A', 'vila/tree_single_B', 'vila/trees_A_medium', 'bosque/prop_0', 'bosque/prop_1', 'bosque/prop_2', 'vila/tree_single_A', 'vila/tree_single_B'], praia: ['mundo/palmeira', 'mundo/palmeira', 'vila/rock_single_C', 'templo/prop_1', 'mundo/palmeira', 'templo/prop_0'], picos: ['gelo/prop_0', 'gelo/prop_2', 'vila/rock_single_A', 'gelo/prop_0', 'vila/rock_single_E'], queimada: ['vulcao/prop_0', 'vulcao/prop_1', 'vila/rock_single_C', 'vulcao/prop_1', 'vulcao/prop_2'] }
+  let n = 0; for (let i = 0; i < 4200 && n < 330; i++) {
+    const x = r() * 160 - 80, z = r() * 160 - 80, g = regiao(x, z), fora = Math.abs(x) > 70 || z < -70 || z > 74; if (g === 'vila' || anel(x, z) < 36 || naPonte(x, z) || (z > 60 && !fora) || (z > 70)) continue; if (!fora && (r() > .62 || !livre(x, z, 1.9) || pontes.some(p => Math.hypot(p[0] * 1.12 - x, p[1] * 1.12 - z) < 6) || Math.hypot(x - LAGO[0], z - LAGO[1]) < 9.4 || Math.hypot(x - 24, z - 58) < 3.5)) continue
+    const m = FL[g][Math.floor(r() * FL[g].length)], v = m.startsWith('vila/'), e = v ? /rock/.test(m) ? 5 + r() * 3 : 3.1 + r() * 1.6 : .9 + r() * .5; P(m, x, z, r() * 6.28, e, fora ? 0 : /medium/.test(m) ? 2 : /palm|tree/.test(m) ? .5 : .95 * (v ? .9 : e), /tree/.test(m) ? .3 : 0); n++
+  }
+  ninhos.push(...[[18, 6], [22, 1], [17, 14], [24, 11], [19, -5], [25, -4], [25, 20], [18, 23]].map((a, i) => ({ x: a[0], z: a[1], tipo: i % 3 === 2 ? 'cogumelo' : 'gosma', nivel: 1 + (i > 3 ? 1 : 0) })))
+  for (const g of ['bosque', 'praia', 'picos', 'queimada']) { const q = REGIOES[g]; let k = 0, c = 0; for (let i = 0; i < 900 && k < 11; i++) { const x = r() * 130 - 65, z = r() * 128 - 65; if (regiao(x, z) !== g || anel(x, z) < 38 || !livre(x, z, 1.4) || z > 63 || ninhos.some(o => Math.hypot(o.x - x, o.z - z) < 5)) continue; if (c < 2) { baus.push({ x, z, bom: c === 1, nv: q.nivel + 1, est: q.est, rot: .8 }); blocos.push([x, z, .9]); c++; continue } ninhos.push({ x, z, tipo: k ? q.tab[k % 3] : q.forte, nivel: q.nivel + (k % 3 === 0 ? 1 : 0), elite: !k }); k++ } }
+  const coletas = []; for (let i = 0; i < 900 && coletas.length < 16; i++) { const x = r() * 130 - 65, z = r() * 120 - 62, g = regiao(x, z); if (g === 'vila' || anel(x, z) < 37 || !livre(x, z, 1.6)) continue; const t = { bosque: ['erva', 'erva', 'ferro'], praia: ['erva_sol', 'ouro'], picos: ['erva_fria', 'cristal', 'ferro'], queimada: ['ouro', 'ferro', 'cristal'] }[g]; coletas.push({ x, z, tipo: t[coletas.length % t.length], rot: r() * 6 }); blocos.push([x, z, .5]) }
+  blocos.push([53, -12.4, .8])
+  const base = (x, z) => Math.abs(x) < 70 && z > -70 && z < 72 && !(x < -26.6 && z < -9.5 && x > -28.4 && z > -28.4) && !(z < -26.6 && x < -9.5 && z > -28.4 && x > -28.4)
   return {
-    zona: 0, pecas, blocos, dentro: dentroMapa, inicio: [0, 0],
-    acoes: [{ t: 'descer', x: -21, z: -25.4, raio: 2.1, texto: 'Entrar na dungeon' }, { t: 'loja', x: 2.6, z: 11, raio: 2.8, texto: 'Mercado' }, { t: 'forja', x: -1.6, z: 16.6, raio: 2.7, texto: 'Ferraria' }],
-    baus: [], chefes: [],
-    ninhos: Array.from({ length: 11 }, (_, i) => { const a = [[18, 6], [22, 1], [17, 14], [24, 11], [19, -5], [25, -4], [25, 20], [18, 23], [23, -10], [25, 26], [21, 17]][i]; return { x: a[0], z: a[1], tipo: i % 3 === 2 ? 'cogumelo' : 'gosma', nivel: 1 + (i > 3 ? 1 : 0) } }),
+    zona: 0, pecas, blocos, dentro: (x, z) => base(x, z) && !agua(x, z), dentroAr: base, agua, regiao, anel, pontes, lago: LAGO, inicio: [0, 0], segredos: seg, coletas, armadilhas: [],
+    acoes: [{ t: 'descer', x: -21, z: -25.4, raio: 2.1, texto: 'Entrar na dungeon' }], baus, chefes: [], ninhos,
   }
 }
 
@@ -78,45 +90,53 @@ export function mapaDungeon(semente, andar) {
     }
   })
   const X = i => (i - N / 2) * C + C / 2, pecas = [], blocos = [], luzes = [], P = (m, x, z, rot, esc, raio = 0, y = 0, ey) => { pecas.push([m, x, y, z, rot, esc, ey]); if (raio) blocos.push([x, z, raio]) }
+  const T = temaDe(andar), KK = T.id === 'masmorra', deco = KK ? null : T.id
   const muros = ['wall', 'wall', 'wall', 'wall_cracked', 'wall_archedwindow_gated', 'wall']
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (at(i, j)) {
     const x = X(i), z = X(j), q = r()
-    P(q < .14 ? 'dungeon/floor_tile_large_rocks' : 'dungeon/floor_tile_large', x, z, Math.floor(r() * 4) * Math.PI / 2, 1)
-    if (!at(i, j - 1)) { P('dungeon/' + muros[Math.floor(r() * 6)], x, z - C / 2 - .45, 0, 1); if (r() < .3) { P('dungeon/torch_mounted', x, z - C / 2 + .05, 0, 1.2, 0, 1.9); luzes.push([x, 2.8, z - C / 2 + .5]) } else if (r() < .2) P('dungeon/' + (r() < .5 ? 'banner_red' : 'banner_patternA_blue'), x, z - C / 2 + .06, 0, .8, 0, .5) }
-    if (!at(i - 1, j)) { P('dungeon/' + muros[Math.floor(r() * 6)], x - C / 2 - .45, z, Math.PI / 2, 1); if (r() < .3) { P('dungeon/torch_mounted', x - C / 2 + .05, z, Math.PI / 2, 1.2, 0, 1.9); luzes.push([x - C / 2 + .5, 2.8, z]) } }
-    if (!at(i, j + 1)) P('item/mureta', x, z + C / 2 + .4, 0, 1)
-    if (!at(i + 1, j)) P('item/mureta', x + C / 2 + .4, z, Math.PI / 2, 1)
+    P(deco ? `${deco}/piso_${q < .62 ? 0 : q < .84 ? 1 : 2}` : q < .14 ? 'dungeon/floor_tile_large_rocks' : 'dungeon/floor_tile_large', x, z, Math.floor(r() * 4) * Math.PI / 2, 1)
+    const muro = () => deco ? `${deco}/muro_${Math.floor(r() * 3)}` : 'dungeon/' + muros[Math.floor(r() * 6)]
+    if (!at(i, j - 1)) { P(muro(), x, z - C / 2 - .45, 0, 1); if (deco) { if (r() < .3) luzes.push([x, 2.4, z - C / 2 + .6]) } else if (r() < .3) { P('dungeon/torch_mounted', x, z - C / 2 + .05, 0, 1.2, 0, 1.9); luzes.push([x, 2.8, z - C / 2 + .5]) } else if (r() < .2) P('dungeon/' + (r() < .5 ? 'banner_red' : 'banner_patternA_blue'), x, z - C / 2 + .06, 0, .8, 0, .5) }
+    if (!at(i - 1, j)) { P(muro(), x - C / 2 - .45, z, Math.PI / 2, 1); if (deco) { if (r() < .3) luzes.push([x - C / 2 + .6, 2.4, z]) } else if (r() < .3) { P('dungeon/torch_mounted', x - C / 2 + .05, z, Math.PI / 2, 1.2, 0, 1.9); luzes.push([x - C / 2 + .5, 2.8, z]) } }
+    if (!at(i, j + 1)) P(deco ? deco + '/mureta' : 'item/mureta', x, z + C / 2 + .4, 0, 1)
+    if (!at(i + 1, j)) P(deco ? deco + '/mureta' : 'item/mureta', x + C / 2 + .4, z, Math.PI / 2, 1)
   }
   const ninhos = [], baus = [], ini = salas[0], fim = salas[salas.length - 1]
-  const tab = andar < 2 ? ['gosma', 'fantasma', 'gosma'] : andar < 4 ? ['fantasma', 'gosma', 'golem', 'fantasma'] : ['fantasma', 'golem', 'golem', 'cogumelo']
+  const tab = T.tab, coletas = [], armadilhas = []; let npc = null; const quem = npcDoAndar(andar)
   salas.forEach((s, k) => {
     const canto = (a, b) => [X(s.x + a * (s.w - 1)) + (a ? 1 : -1) * .9, X(s.y + b * (s.h - 1)) + (b ? 1 : -1) * .9]
-    const dec = ['barrel_large', 'barrel_small_stack', 'crates_stacked', 'keg']
-    if (r() < .8) { const [x, z] = canto(0, 0); P('dungeon/' + dec[Math.floor(r() * 4)], x + .2, z + .2, 0, .75, 1) }
-    if (k !== salas.length - 1 && r() < .6) { const [x, z] = canto(1, 0); P('dungeon/' + dec[Math.floor(r() * 4)], x - .2, z + .2, 0, .75, 1) }
-    if (s.w > 3 && s.h > 3 && r() < .6 && s.w < 6) P('dungeon/pillar', X(s.cx) + 2, X(s.cy) + 2, 0, .7, .75)
+    const dec = deco ? null : ['barrel_large', 'barrel_small_stack', 'crates_stacked', 'keg'], D = () => deco ? `${deco}/prop_${Math.floor(r() * 3)}` : 'dungeon/' + dec[Math.floor(r() * 4)], de = deco ? .85 : .75
+    if (r() < .8) { const [x, z] = canto(0, 0); P(D(), x + .2, z + .2, deco ? .8 : 0, de, 1) }
+    if (k !== salas.length - 1 && r() < .6) { const [x, z] = canto(1, 0); P(D(), x - .2, z + .2, deco ? .8 : 0, de, 1) }
+    if (s.w > 3 && s.h > 3 && r() < .6 && s.w < 6) P(deco ? D() : 'dungeon/pillar', X(s.cx) + 2, X(s.cy) + 2, 0, deco ? .8 : .7, .85)
+    const livre = () => { for (let t = 0; t < 12; t++) { const x = X(s.x) + (r() * (s.w - 1)) * C + r() * 1.6 - .8, z = X(s.y) + (r() * (s.h - 1)) * C + r() * 1.6 - .8; if (!blocos.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + 1.3) && Math.hypot(x - X(ini.cx), z - X(ini.cy)) > 3) return [x, z] } return null }
+    const ult = k === salas.length - 1, arena = ult && chefeDo(andar)
+    if (!arena && r() < .75) { const q = livre(); if (q) { coletas.push({ x: q[0], z: q[1], tipo: T.coleta[Math.floor(r() * T.coleta.length)], rot: r() * 6 }); blocos.push([...q, .5]) } }
+    if (quem && k === Math.max(1, Math.floor(salas.length / 2)) && !npc) { const [x, z] = canto(1, 0); npc = { id: quem.id, x: x - 1, z: z + 1 }; blocos.push([npc.x, npc.z, 1.15]) }
     if (!k) return
+    if (!arena) for (let t = 0; t < 1 + (andar > 3 ? 1 : 0); t++) if (r() < .55) { const q = livre(); if (q) armadilhas.push({ x: q[0], z: q[1], r: 1.35, fase: r() * 4 }) }
     const qt = 2 + Math.floor(r() * 2) + Math.min(3, Math.floor(andar / 3)) + (k === salas.length - 1 ? (chefeDo(andar) ? -9 : 0) : 1)
     for (let e = 0; e < qt; e++) ninhos.push({ x: X(s.x) + r() * (s.w - 1) * C, z: X(s.y) + r() * (s.h - 1) * C, tipo: tab[Math.floor(r() * tab.length)], nivel: andar + 1 })
     if (k === salas.length - 1 || r() < .45) { const [x, z] = canto(0, 1); baus.push({ x: x + .4, z: z - .6, bom: k === salas.length - 1, rot: Math.PI / 4 }) }
   })
   const chefe = chefeDo(andar)
-  ninhos.push({ x: X(fim.cx), z: X(fim.cy), tipo: chefe || 'golem', nivel: andar + (chefe ? 1 : 2), elite: !chefe })
+  ninhos.push({ x: X(fim.cx), z: X(fim.cy), tipo: chefe || T.forte, nivel: andar + (chefe ? 1 : 2), elite: !chefe })
   baus.forEach(b => blocos.push([b.x, b.z, .9]))
   const px = X(fim.x + fim.w - 1), pz = X(fim.y), sx = X(ini.cx), sz = X(ini.cy)
   return {
-    zona: andar, pecas, blocos, luzes, baus, ninhos, inicio: [sx, sz + 1.2],
+    zona: andar, tema: T, pecas, blocos, luzes, baus, ninhos, coletas, armadilhas, npc, inicio: [sx, sz + 1.2],
     dentro: (x, z) => at(Math.floor(x / C + N / 2), Math.floor(z / C + N / 2)) > 0,
     acoes: [{ t: 'vila', x: X(ini.x), z: X(ini.y + ini.h - 1), raio: 1.9, texto: 'Voltar para a vila', portal: 0x5ad0ff }, { t: 'descer', x: px, z: pz, raio: 1.9, texto: 'Descer para o andar ' + (andar + 1), portal: 0xffa53a }],
   }
 }
 // Move um circulo respeitando paredes e blocos.
-export function mover(m, x, z, dx, dz, r = .45) {
-  const livre = (a, b) => m.dentro(a - r, b - r) && m.dentro(a + r, b - r) && m.dentro(a - r, b + r) && m.dentro(a + r, b + r)
+export function mover(m, x, z, dx, dz, r = .45, ar) {
+  const D = ar && m.dentroAr || m.dentro, livre = (a, b) => D(a - r, b - r) && D(a + r, b - r) && D(a - r, b + r) && D(a + r, b + r)
   let nx = x + dx, nz = z + dz
   if (!livre(nx, z)) nx = x
   if (!livre(nx, nz)) nz = z
   for (const [bx, bz, br] of m.blocos) {
+    if (ar && br < 1.05) continue
     const ex = nx - bx, ez = nz - bz, d2 = ex * ex + ez * ez, R = br + r
     if (d2 < R * R) { const d = Math.sqrt(d2) || .01, tx = bx + ex / d * R, tz = bz + ez / d * R; if (livre(tx, tz)) { nx = tx; nz = tz } else { nx = x; nz = z } }
   }

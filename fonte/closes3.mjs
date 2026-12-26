@@ -1,0 +1,5 @@
+import { chromium } from 'playwright'; import exe from './chrome.mjs'; import http from 'http'; import fs from 'fs'
+http.createServer((q,r)=>{let p=q.url.split('?')[0];p=p==='/'?'closes.html':p==='/closes.js'?'site_t_closes.js':p==='/v3.glb'?'raw/v3.glb':'site'+p;try{const d=fs.readFileSync(p);r.setHeader('content-type',p.endsWith('js')?'text/javascript':p.endsWith('html')?'text/html':'application/octet-stream');r.end(d)}catch{r.statusCode=404;r.end()}}).listen(8082)
+const b=await chromium.launch({executablePath:exe,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:1800,height:1400}});p.on('pageerror',e=>console.log(e.message));p.on('console',m=>/falta/.test(m.text())&&console.log(m.text()));await p.goto('http://localhost:8082/');await p.waitForFunction(()=>window.pronto)
+for(const a of process.argv.slice(2)){const k=a.indexOf('='),n=a.slice(0,k),c=a.slice(k+1);await p.evaluate(c);fs.writeFileSync('/tmp/v3_'+n+'.jpg',Buffer.from((await p.evaluate(()=>document.querySelector('#c').toDataURL('image/jpeg',.85))).split(',')[1],'base64'))}
+await b.close();process.exit()

@@ -1,7 +1,8 @@
 // Tela cheia, horizontal e instalacao como app.
 import { janela, fecharJanela, aviso } from './ui.js'
 const raiz = document.documentElement, pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen, CH = 'rpgcoop.tela'
-export const toque = matchMedia('(pointer:coarse)').matches || new URLSearchParams(location.search).has('toque')
+import { toque } from './cfg.js'
+export { toque }
 export const ehApp = () => matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches && !document.fullscreenElement || navigator.standalone === true
 export const cheia = () => !!(document.fullscreenElement || document.webkitFullscreenElement)
 const iphone = /iPhone|iPod/.test(navigator.userAgent) || /iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1
@@ -26,6 +27,6 @@ export async function instalar() {
   const passos = iphone ? ['Abra o jogo no Safari e toque em Compartilhar (o quadrado com a seta para cima).', 'Escolha “Adicionar à Tela de Início” e confirme.', 'Abra pelo ícone RPG Coop e vire o celular: ele abre sem a barra do navegador.']
     : toque ? ['Toque no menu ⋮ do navegador.', 'Escolha “Instalar app” ou “Adicionar à tela inicial”.', 'Abra pelo ícone RPG Coop: ele já abre na horizontal e sem barras.']
       : ['No Chrome ou no Edge, clique no ícone de instalar no canto direito da barra de endereço.', 'Confirme em “Instalar”.', 'O jogo passa a abrir em janela própria, pelo ícone RPG Coop.']
-  const d = janela(`<h2>Instalar como app</h2><ol class="passos">${passos.map(p => `<li>${p}</li>`).join('')}</ol><p class="nota">Os heróis salvos neste navegador continuam no aparelho. No iPhone, use Backup para levar o herói ao app.</p><button class="bt p c">Entendi</button>`); d.querySelector('.c').onclick = fecharJanela
+  const d = janela(`<ol class="passos">${passos.map(p => `<li>${p}</li>`).join('')}</ol><p class="nota">Os heróis salvos neste navegador continuam no aparelho. No iPhone, use Backup para levar o herói ao app.</p><button class="bt p c">Entendi</button>`, 'Instalar como app', 'media'); d.querySelector('.c').onclick = fecharJanela
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {})

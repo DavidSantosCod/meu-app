@@ -18,3 +18,10 @@ Cenários e armas: KayKit, de Kay Lousberg (CC0). Heróis: Meshy. Interface e co
 - `src/tela.js`: tela cheia, horizontal e instalação como app.
 - `recortar_folhas.py`: recorta as folhas de ícones do ChatGPT em `raw/arte/`.
 - `t_func.mjs`: teste das regras novas com dois aparelhos simulados.
+
+## Versão 3
+- `src/dados.js`: 27 habilidades por classe (HAB), formas de arma, conjuntos (SETS), receitas míticas, encantamento (`encantar`, `chance`), elementos, moradores, história, regiões e segredos.
+- `src/troca.js`: troca entre jogadores. O anfitrião (`sala.js`) só fecha quando os dois confirmam as mesmas ofertas.
+- `src/cfg.js`: ajustes do aparelho (tamanho da interface, zoom, efeitos).
+- `blender/v3.py` e `empacotar_v3.mjs`: armas, conjuntos, cenários, moradores e monstros novos. `closes4.sh 'ic=icones()'` desenha os ícones dos equipamentos.
+- Testes: `t7.mjs` (sozinho), `t8.mjs` (dupla), `t10.mjs` (troca).
