@@ -1,0 +1,5 @@
+import { chromium } from 'playwright'; import exe from './chrome.mjs'; import http from 'http'; import fs from 'fs'
+http.createServer((q,r)=>{let p=q.url.split('?')[0];p=p==='/'?'closes.html':p==='/closes.js'?'site_t_closes.js':'site'+p;try{const d=fs.readFileSync(p);r.setHeader('content-type',p.endsWith('js')?'text/javascript':p.endsWith('html')?'text/html':'application/octet-stream');r.end(d)}catch{r.statusCode=404;r.end()}}).listen(8081)
+const b=await chromium.launch({executablePath:exe,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:1800,height:1200}});p.on('pageerror',e=>console.log(e.message));await p.goto('http://localhost:8081/');await p.waitForFunction(()=>window.pronto)
+const T=process.argv[2]||'a';for(const [n,f] of [['h_frente',()=>heroi(0,.5)],['m_frente',()=>heroi(1,.5)],['m_costas',()=>heroi(1,2.7)],['bichos',()=>bichos()],['chefes',()=>chefes()]].filter(a=>!process.argv[3]||process.argv[3].includes(a[0]))){await p.evaluate(f);await p.screenshot({path:`close_${T}_${n}.png`})}
+await b.close();process.exit()

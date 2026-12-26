@@ -1,6 +1,6 @@
 // Mapas em dados puros (sem 3D): o anfitriao simula e todos desenham a partir daqui.
 // Camera olha de (+x,+z) para (-x,-z): "fundo" da tela = -x e -z.
-import { rng } from './dados.js'
+import { rng, chefeDo } from './dados.js'
 
 export function mapaVila() {
   const pecas = [], blocos = []
@@ -45,7 +45,7 @@ export function mapaVila() {
   const dentroMapa = (x, z) => Math.abs(x) < 29 && Math.abs(z) < 29 && !(x < -26.6 && z < -9.5) && !(z < -26.6 && x < -9.5)
   return {
     zona: 0, pecas, blocos, dentro: dentroMapa, inicio: [0, 0],
-    acoes: [{ t: 'descer', x: -21, z: -25.4, raio: 2.1, texto: 'Entrar na dungeon' }, { t: 'loja', x: 2.6, z: 11, raio: 2.8, texto: 'Mercado' }],
+    acoes: [{ t: 'descer', x: -21, z: -25.4, raio: 2.1, texto: 'Entrar na dungeon' }, { t: 'loja', x: 2.6, z: 11, raio: 2.8, texto: 'Mercado' }, { t: 'forja', x: -1.6, z: 16.6, raio: 2.7, texto: 'Ferraria' }],
     baus: [], chefes: [],
     ninhos: Array.from({ length: 11 }, (_, i) => { const a = [[18, 6], [22, 1], [17, 14], [24, 11], [19, -5], [25, -4], [25, 20], [18, 23], [23, -10], [25, 26], [21, 17]][i]; return { x: a[0], z: a[1], tipo: i % 3 === 2 ? 'cogumelo' : 'gosma', nivel: 1 + (i > 3 ? 1 : 0) } }),
   }
@@ -66,7 +66,7 @@ export function mapaDungeon(semente, andar) {
     visto.add(a + ',' + b); ordem.push([a, b, ordem.indexOf(base)])
   }
   ordem.forEach(([a, b, pai], k) => {
-    const w = 3 + Math.floor(r() * 3), h = 3 + Math.floor(r() * 3), x = 1 + a * 8 + Math.floor(r() * (7 - w)), y = 1 + b * 8 + Math.floor(r() * (7 - h))
+    const arena = chefeDo(andar) && k === ordem.length - 1; let w = 3 + Math.floor(r() * 3), h = 3 + Math.floor(r() * 3); if (arena) w = h = 6; const x = 1 + a * 8 + Math.floor(r() * (7 - w)), y = 1 + b * 8 + Math.floor(r() * (7 - h))
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) g[(y + j) * N + x + i] = 1
     const s = { x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1), pai, k }; salas.push(s)
     if (k) {
@@ -94,14 +94,14 @@ export function mapaDungeon(semente, andar) {
     const dec = ['barrel_large', 'barrel_small_stack', 'crates_stacked', 'keg']
     if (r() < .8) { const [x, z] = canto(0, 0); P('dungeon/' + dec[Math.floor(r() * 4)], x + .2, z + .2, 0, .75, 1) }
     if (k !== salas.length - 1 && r() < .6) { const [x, z] = canto(1, 0); P('dungeon/' + dec[Math.floor(r() * 4)], x - .2, z + .2, 0, .75, 1) }
-    if (s.w > 3 && s.h > 3 && r() < .6) P('dungeon/pillar', X(s.cx) + 2, X(s.cy) + 2, 0, .7, .75)
+    if (s.w > 3 && s.h > 3 && r() < .6 && s.w < 6) P('dungeon/pillar', X(s.cx) + 2, X(s.cy) + 2, 0, .7, .75)
     if (!k) return
-    const qt = 2 + Math.floor(r() * 2) + Math.min(3, Math.floor(andar / 3)) + (k === salas.length - 1 ? 0 : 1)
+    const qt = 2 + Math.floor(r() * 2) + Math.min(3, Math.floor(andar / 3)) + (k === salas.length - 1 ? (chefeDo(andar) ? -9 : 0) : 1)
     for (let e = 0; e < qt; e++) ninhos.push({ x: X(s.x) + r() * (s.w - 1) * C, z: X(s.y) + r() * (s.h - 1) * C, tipo: tab[Math.floor(r() * tab.length)], nivel: andar + 1 })
     if (k === salas.length - 1 || r() < .45) { const [x, z] = canto(0, 1); baus.push({ x: x + .4, z: z - .6, bom: k === salas.length - 1, rot: Math.PI / 4 }) }
   })
-  const chefe = andar % 3 === 0
-  ninhos.push({ x: X(fim.cx), z: X(fim.cy), tipo: chefe ? 'rei' : 'golem', nivel: andar + (chefe ? 1 : 2), elite: !chefe })
+  const chefe = chefeDo(andar)
+  ninhos.push({ x: X(fim.cx), z: X(fim.cy), tipo: chefe || 'golem', nivel: andar + (chefe ? 1 : 2), elite: !chefe })
   baus.forEach(b => blocos.push([b.x, b.z, .9]))
   const px = X(fim.x + fim.w - 1), pz = X(fim.y), sx = X(ini.cx), sz = X(ini.cy)
   return {

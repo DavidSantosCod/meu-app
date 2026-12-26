@@ -229,7 +229,136 @@ def mureta():
     M=Malha(); x=-2.0; r=random.Random(4)
     for i,w in enumerate((.86,.70,.92,.74,.78)): M.add(*pedra((x+w/2,0,.17+r.uniform(-.015,.02)),(w/2-.012,.36,.2),60+i,.1,.02),('#5b5e73','#63667c','#575a6e')[i%3],.04); x+=w
     M.objeto('item/mureta',sombra=.15)
-for f in(mureta,gosma,cogumelo,fantasma,golem,rei,arco,chapeu,pocao,anel): f()
+# ================= CHEFES (conceito raw/arte/chefes.png)
+def petala(M,base,fora,comp,larg,cor,queda=.0,var=.08):
+    """Folha/petala dobrada no meio, com os dois lados."""
+    b=V(base); f=V(fora).normalized(); l=f.cross(V((0,0,1)))
+    if l.length<.05: l=V((1,0,0))
+    l.normalize(); n=l.cross(f).normalized(); m=b+f*comp*.45+V((0,0,-queda*.35)); t=b+f*comp+V((0,0,-queda))
+    vs=[b-l*larg*.3,b+l*larg*.3,m+l*larg*.5,t,m-l*larg*.5,m+n*larg*.14,b+n*larg*.1]
+    fs=[(6,1,2,5),(5,2,3),(5,3,4),(0,6,5,4)]; M.add(vs,fs,cor,var); M.add([v-n*.008 for v in vs],[tuple(reversed(q)) for q in fs],cor,var)
+def pintas(M,b,C,lst,cor='#fbe3b0'):
+    for az,el,r in lst:
+        d=V((math.sin(az)*math.cos(el),-math.cos(az)*math.cos(el),math.sin(el))); x=d.cross(V((0,0,1))).normalized()*-1; u=x.cross(d)*-1
+        adesivo(M,b,elip(0,0,r,r*.9,7,az),cor,V(C)+d*3,-d,x,u,off=.012,relevo=.012,aneis=2)
+def cogu(M,c,e,incl=(0,0),seed=1):
+    R=Matrix.Rotation(incl[1],3,'Y')@Matrix.Rotation(incl[0],3,'X'); T=lambda p:([V(c)+R@(v*e) for v in p[0]],p[1])
+    M.add(*T(torno([(.13,0),(.115,.12),(.12,.26)],8,True,.02,seed)),'#f1d3a0',.05); ch=T(torno([(.10,.22),(.27,.20),(.30,.26),(.25,.37),(.15,.45),(.03,.48)],10,True,.02,seed)); M.add(*ch,'#e23a34',.07); b=arvore(ch); pintas(M,b,V(c)+R@V((0,0,.27*e)),[(0,.7,.085*e),(-1.1,.45,.07*e),(1.2,.5,.075*e),(2.4,.6,.08*e),(-2.4,.4,.07*e)])
+def matriarca():
+    P='#f0cf9b'; VERM='#e03533'; FOL='#7da32a'; M=Malha()
+    corpo=torno([(.25,.20),(.40,.30),(.47,.46),(.44,.62),(.33,.76),(.24,.84)],12,True,.015,3,lambda p,a,k:V((p.x,p.y*(1.06 if p.y<0 else .92),p.z))); M.add(*corpo,P,.04); bc=arvore(corpo)
+    for x,z,r in((-.10,.50,.05),(.10,.51,.045),(-.02,.38,.055)): adesivo(M,bc,elip(x,z,r,r,7),'#fbe6c0',off=.01,relevo=.02,aneis=2)
+    for i in range(11):
+        a=2*math.pi*(i+.5)/11; d=V((math.sin(a),-math.cos(a),0))
+        if abs(a-math.pi*0)<.3 or abs(a-2*math.pi)<.3: continue
+        petala(M,d*.36+V((0,0,.46)),d*.55+V((0,0,-.9)),.40,.30,VERM,0); 
+    for i in range(10):
+        a=2*math.pi*i/10; d=V((math.sin(a),-math.cos(a),0)); petala(M,d*.33+V((0,0,.36)),d*.6+V((0,0,-.62)),.30,.2,FOL if i%2 else '#5f8a22',0)
+    cab=torno([(.21,.76),(.30,.84),(.33,.96),(.32,1.08),(.30,1.20)],11,True,.012,5,lambda p,a,k:V((p.x,p.y-.13,p.z))); M.add(*cab,'#f6dcae',.03); b=arvore(cab)
+    for s in(-1,1): olho(M,b,s*.13,1.0,.056,.07); sobr(M,b,s*.14,1.105,.095,.034,s,'#3a1c14',rel=.04)
+    boca(M,b,0,.875,.10,.055)
+    for i in range(9):
+        a=2*math.pi*i/9; d=V((math.sin(a),-math.cos(a),0)); petala(M,d*.22+V((0,-.04,.80)),d*.85+V((0,0,-.45)),.24,.2,FOL if i%2 else '#8fb636',0)
+    # chapeu: feito reto e depois inclinado para tras, para o rosto aparecer na camera do jogo
+    Mc=M; M=Malha()
+    Z=1.10; ch=torno([(.30,Z+.02),(.66,Z-.05),(.80,Z+.0),(.80,Z+.09),(.70,Z+.23),(.52,Z+.36),(.40,Z+.42)],16,True,.012,6); M.add(*ch,VERM,.06); bh=arvore(ch)
+    baixo=torno([(.29,Z+.015),(.72,Z-.095)],16,False,fecha=False); M.add(baixo[0],[tuple(reversed(f)) for f in baixo[1]],'#d9b27c',.08)
+    pintas(M,bh,(0,0,Z+.12),[(-.55,.42,.12),(.75,.35,.12),(1.6,.5,.12),(-1.5,.45,.13),(2.5,.45,.14),(-2.6,.5,.13),(.1,.12,.07),(-1.0,.12,.08),(3.1,.1,.09)])
+    cp=torno([(.40,Z+.38),(.385,Z+.46),(.31,Z+.55),(.17,Z+.61),(.02,Z+.63)],12,True,.01,7); M.add(*cp,VERM,.06)
+    # coroa de raizes
+    for k,(f0,h) in enumerate(((0,.0),(2.1,.035))):
+        n=22; pts=[(math.sin(2*math.pi*i/n)*(.47+.025*math.sin(i*1.7+f0)),-math.cos(2*math.pi*i/n)*(.47+.025*math.sin(i*1.7+f0)),Z+.39+h+.03*math.sin(i*1.15+f0)) for i in range(n+1)]
+        varre(pts,[(.055,.055)]*(n+1),'#8a6428' if k else '#75521f',M,5,.08,0,V((0,0,1)),False)
+    for az,c in((-1.0,1),(1.05,1),(-1.9,0),(2.0,0),(3.0,1),(-.55,0),(2.6,0)): d=V((math.sin(az),-math.cos(az),.35)); petala(M,d*.47+V((0,0,Z+.24)),d,.2,.15,FOL if c else '#96ba3c',0)
+    O=(0,-3,Z+.42); jx=[(0,.13),(.085,0),(0,-.13),(-.085,0)]
+    M.add(*casco([V((x*1.25,-.52-(.03 if e else 0),Z+.42+z*1.25)) for x,z in jx for e in(0,1)]),'#ffc531',.05); M.add(*casco([V((x*.75,-.555,Z+.42+z*.75)) for x,z in jx]+[V((0,-.60,Z+.42))]),'#e02a35',.12)
+    cogu(M,(0,.02,Z+.58),.95,(.0,.0),2); cogu(M,(-.36,.0,Z+.40),.62,(0,-.28),3); cogu(M,(.36,.03,Z+.38),.55,(0,.3),4)
+    R=Matrix.Rotation(-.40,3,'X'); C=V((0,.10,1.10)); k=len(Mc.v); Mc.v+=[R@(v-C)+C+V((0,.03,.05)) for v in M.v]; Mc.f+=[[i+k for i in f] for f in M.f]; Mc.c+=M.c; Mc.g+=M.g; M=Mc
+    M.objeto('matriarca/corpo',sombra=.12)
+    for s,n in((-1,'e'),(1,'d')):
+        A=Malha(); A.add(*bola((s*.46,-.02,.64),(.17,.17,.18),1,.02,3),P,.04); A.add(*bola((s*.60,-.10,.46),(.205,.205,.215),2,.02,5),P,.04)
+        for k in range(3): A.add(*bola((s*(.53+k*.075),-.285,.41-.0*k),(.055,.055,.075),1),P,.04)
+        ch=torno([(.24,.0),(.235,.07),(.16,.16),(.03,.20)],9,True,.02,8); ch=([V((s*.50,-.02,.70))+Matrix.Rotation(s*.35,3,'Y')@v for v in ch[0]],ch[1]); A.add(*ch,VERM,.07); pintas(A,arvore(ch),(s*.50,-.02,.74),[(-.5*s,.6,.06),(.7*s,.4,.055),(2.2*s,.5,.06)])
+        for i in range(6): a=2*math.pi*i/6; d=V((math.sin(a),-math.cos(a),0)); petala(A,d*.17+V((s*.50,-.02,.70)),d*.9+V((0,0,-.45)),.17,.17,FOL,0)
+        A.objeto('matriarca/braco_'+n,(s*.38,0,.70),.1)
+        A=Malha(); A.add(*torno([(.14,.05),(.155,.10),(.15,.22),(.17,.34)],9,True,.015,4,lambda p,a,k:V((p.x+s*.22,p.y,p.z))),P,.04); A.add(*pedra((s*.22,-.05,.055),(.155,.19,.06),8+s,.3,.03),'#8a5a32',.06); A.objeto('matriarca/pe_'+n,(s*.2,0,.32))
+def colosso():
+    R0='#4e3d42'; R1='#5f474b'; R2='#6f5352'; LA='#ff7a10'; LV='#ffc21c'; M=Malha(); rg=random.Random(5)
+    def bl(A,c,t,seed,cor=R0,corte=.3,rot=(0,0,0)): A.add(*pedra(c,t,seed,corte,.07,rot),cor,.14)
+    def lava(A,c,t,seed,cor=LA): A.add(*pedra(c,t,seed,.3,.03),cor,.12,True)
+    # nucleo de lava por dentro, placas de pedra por fora
+    lava(M,(0,.0,1.12),(.36,.21,.30),1); lava(M,(0,-.19,1.02),(.14,.08,.13),2,LV)
+    for s in(-1,1): bl(M,(s*.235,-.14,1.28),(.215,.17,.155),10+s,R1,.32,(0,s*.12,0)); bl(M,(s*.27,-.08,1.0),(.135,.17,.12),13+s,R0,.32); bl(M,(s*.2,.18,1.16),(.22,.13,.29),16+s,R0,.3)
+    bl(M,(0,-.20,1.27),(.075,.13,.10),20,R2,.3); bl(M,(0,-.06,.80),(.19,.17,.14),21,R1,.32); bl(M,(0,-.1,.68),(.1,.12,.1),22,R0,.36); lava(M,(0,.0,.86),(.25,.17,.10),23)
+    for x,z in((-.13,1.13),(.13,1.13),(-.1,.9),(.1,.9)): M.add(*casco([V((x+dx,-.25+dy,z+dz)) for dx in(-.05,.05) for dy in(0,.05) for dz in(-.012,.012)]),LA,.05,True)
+    cb=pedra((0,-.16,1.56),(.215,.20,.175),24,.3,.03); M.add(*cb,R1,.12); b=arvore(cb); bl(M,(0,-.22,1.42),(.15,.14,.07),25,R0,.3); lava(M,(0,-.02,1.42),(.23,.16,.07),26)
+    for s in(-1,1): p=[(s*.04,1.545),(s*.13,1.53),(s*.165,1.61),(s*.05,1.575)]; adesivo(M,b,p if s>0 else p[::-1],LV,(0,-4,0),off=.03,aneis=2,brilho=True); sobr(M,b,s*.10,1.635,.085,.03,s,R0,(0,-4,0),.05)
+    bl(M,(0,-.27,1.68),(.09,.09,.08),27,R0,.35)
+    for s in(-1,1): # chifres
+        pts=[(s*.17,-.08,1.62),(s*.34,-.09,1.63),(s*.46,-.10,1.72),(s*.47,-.11,1.86),(s*.38,-.12,1.98)]; varre(pts,[(.115,.115),(.125,.125),(.115,.115),(.08,.08),(.01,.01)],R0,M,6,.14)
+    # chamas da cabeca
+    for x,y,h,w,c in((0,.02,.44,.12,LA),(-.12,.03,.28,.08,LA),(.13,.04,.31,.085,LA),(.03,-.05,.27,.085,LV),(-.06,-.04,.2,.06,LV)):
+        varre([(x,y,1.66),(x*1.1,y,1.66+h*.35),(x*1.0+.03,y,1.66+h*.7),(x-.02,y,1.66+h)],[(w*.8,w*.7),(w,w*.85),(w*.55,w*.5),(.006,.006)],c,M,6,.1)
+        for i in range(len(M.g)-20,len(M.g)): M.g[i]=True
+    M.objeto('colosso/corpo',sombra=.12)
+    for s,n in((-1,'e'),(1,'d')):
+        A=Malha(); bl(A,(s*.58,.02,1.38),(.205,.21,.185),30+s,R1,.34); lava(A,(s*.62,.0,1.13),(.11,.12,.18),33+s); bl(A,(s*.70,.0,1.17),(.08,.13,.10),36+s,R0,.3); bl(A,(s*.56,-.05,1.10),(.075,.12,.085),39+s,R0,.3)
+        lava(A,(s*.76,-.08,.76),(.205,.21,.215),42+s); bl(A,(s*.83,-.04,.92),(.17,.20,.125),45+s,R0,.3,(0,s*.3,0)); bl(A,(s*.66,-.10,.84),(.11,.19,.11),48+s,R1,.3); bl(A,(s*.92,-.06,.70),(.09,.2,.15),51+s,R0,.3); bl(A,(s*.76,.1,.72),(.2,.1,.2),58+s,R0,.3)
+        for k in range(3): bl(A,(s*(.64+k*.115),-.25,.63+.02*k),(.062,.10,.125),54+k+s,R2 if k==1 else R1,.28)
+        A.objeto('colosso/braco_'+n,(s*.50,.02,1.36),.1)
+        A=Malha(); lava(A,(s*.23,.0,.48),(.105,.12,.19),60+s); bl(A,(s*.20,-.07,.56),(.09,.09,.10),63+s,R0,.3); bl(A,(s*.30,-.05,.47),(.075,.11,.12),66+s,R1,.3); lava(A,(s*.27,-.03,.24),(.20,.21,.12),69+s)
+        bl(A,(s*.26,.0,.31),(.17,.17,.10),72+s,R1,.32); bl(A,(s*.22,-.12,.115),(.15,.20,.115),75+s,R1,.28); bl(A,(s*.40,-.06,.105),(.095,.19,.105),78+s,R0,.28); bl(A,(s*.28,.14,.12),(.18,.11,.12),81+s,R0,.3); A.objeto('colosso/pe_'+n,(s*.21,.0,.64),.1)
+def ceifador():
+    RX='#6a2fb0'; RE='#3f1d74'; RC='#8a45d6'; CI='#3fe6ff'; OS='#ecd3a0'; M=Malha(); O=(0,-3,0)
+    h=torno([(.30,1.22),(.36,1.33),(.375,1.47),(.33,1.62),(.21,1.75),(.07,1.81)],10,True,.015,7); M.add(*h,RX,.08); b=arvore(h)
+    varre([(0,.06,1.72),(.05,.16,1.82),(.12,.26,1.86),(.19,.30,1.80),(.17,.31,1.75)],[(.18,.16),(.12,.11),(.07,.07),(.035,.035),(.008,.008)],RX,M,6,.08)
+    ab=[(0,1.24),(.16,1.29),(.25,1.42),(.23,1.56),(.12,1.67),(0,1.73),(-.12,1.67),(-.23,1.56),(-.25,1.42),(-.16,1.29)]
+    adesivo(M,b,ab,RC,O,off=.03,aneis=3); adesivo(M,b,[(x*.8,1.47+(z-1.47)*.82) for x,z in ab],'#0d0a26',O,off=.045,aneis=3)
+    for s in(-1,1): p=[(s*.045,1.455),(s*.085,1.42),(s*.155,1.445),(s*.17,1.545),(s*.10,1.50)]; adesivo(M,b,p if s>0 else p[::-1],'#a8fbff',O,off=.065,aneis=2,brilho=True)
+    # tronco e manto rasgado
+    M.add(*torno([(.13,.60),(.22,.74),(.26,.95),(.31,1.13),(.27,1.26)],9,True,.01,3),RE,.08)
+    n=14
+    for raio0,raio1,z0,z1,cor,f in((.27,.50,1.18,.62,RX,0),(.23,.36,1.0,.42,RE,.5)):
+        V1=[];F=[]
+        for i in range(n): a=2*math.pi*(i+f)/n; V1+= [V((raio0*math.sin(a),-raio0*.85*math.cos(a),z0)),V((raio1*math.sin(a),-raio1*.85*math.cos(a),z1+(.20 if i%2 else 0)+(.05 if i%3==0 else 0)))]
+        for i in range(n):
+            j=(i+1)%n
+            if f==0 and i in(0,n-1): continue
+            F.append((2*i+1,2*j+1,2*j,2*i))
+        M.add(V1,F,cor,.1); M.add(V1,[tuple(reversed(q)) for q in F],'#2a1454',.05)
+    for s in(-1,1): petala(M,(s*.07,-.29,1.22),(s*.35,-.25,-1),.62,.17,RC,0)
+    # caveira do peito e cristal
+    cv=casco([V((x,y-.33,z+1.12)) for x,y,z in((-.085,0,.03),(.085,0,.03),(-.06,0,.095),(.06,0,.095),(-.05,-.05,.07),(.05,-.05,.07),(-.07,-.05,.0),(.07,-.05,.0),(-.035,-.04,-.075),(.035,-.04,-.075),(-.035,0,-.08),(.035,0,-.08))]); M.add(*cv,OS,.05); bv=arvore(cv)
+    for s in(-1,1): adesivo(M,bv,elip(s*.036,1.145,.022,.026,6),'#3a1c2a',O,off=.01)
+    M.add(*casco([V((0,-.36,.985)),V((.045,-.34,.90)),V((-.045,-.34,.90)),V((0,-.40,.90)),V((0,-.28,.90)),V((0,-.35,.775))]),CI,.1,True)
+    # neblina
+    cau=[(0,0,.72),(.0,.0,.56),(-.03,.02,.42),(.02,.05,.30),(.10,.08,.20),(.12,.14,.11),(.03,.2,.06),(-.08,.2,.09)]; tm=[(.20,.18),(.23,.21),(.20,.18),(.165,.15),(.12,.11),(.08,.075),(.045,.04),(.006,.006)]
+    varre(cau[:4],tm[:4],'#4f6fe0',M,8,.08,0); k=len(M.g); varre(cau[3:],tm[3:],'#59dcff',M,8,.08,0); M.g[k:]=[True]*(len(M.g)-k)
+    for s,q in((-1,.9),(1,.8)): k=len(M.g); varre([(s*.12,-.05,.50),(s*.24,-.03,.40),(s*.26,.02,.28),(s*.19,.03,.18)],[(.08,.07),(.07,.06),(.045,.04),(.006,.006)],'#59dcff',M,6,.1); M.g[k:]=[True]*(len(M.g)-k)
+    M.objeto('ceifador/corpo',sombra=.06)
+    for s,nn in((-1,'e'),(1,'d')):
+        A=Malha(); mao=V((s*.62,-.30,1.02)) if s<0 else V((.70,-.26,.98))
+        varre([(s*.24,-.02,1.17),(s*.42,-.10,1.10),mao*.92+V((0,.03,.09))],[(.10,.11),(.13,.14),(.17,.18)],RX,A,7,.08,0)
+        for i in range(6): a=2*math.pi*i/6; d=V((math.cos(a)*.9*s,math.sin(a)*.9,-1.1)); petala(A,mao*.92+V((math.cos(a)*.12*s,math.sin(a)*.12+.03,.06)),d,.34 if i%2 else .24,.17,RC if i%2 else RE,0)
+        # ombreira de osso
+        A.add(*pedra((s*.33,-.02,1.25),(.13,.15,.07),70+s,.35,.05,(0,s*.35,0)),OS,.06)
+        for dx,dy,al in((.0,-.08,.30),(.06,.04,.40),(.10,.12,.24)): varre([(s*(.36+dx),dy,1.24),(s*(.45+dx),dy,1.32),(s*(.47+dx),dy,1.32+al*.6),(s*(.42+dx),dy,1.30+al)],[(.055,.055),(.05,.05),(.032,.032),(.004,.004)],OS,A,5,.06)
+        if s<0:
+            c=mao; M2=A; cabo=[c+V((.03,0,-.70)),c+V((0,0,-.35)),c,c+V((.0,0,.35)),c+V((-.02,0,.70))]; varre(cabo,[(.032,.032),(.04,.04),(.034,.034),(.038,.038),(.042,.042)],'#6b402b',A,6,.1)
+            for dz in(-.42,.52): varre([c+V((0,0,dz)),c+V((0,0,dz+.06))],[(.055,.055)]*2,OS,A,6,.05)
+            T=c+V((-.02,0,.76)); A.add(*casco([T+V((x,y,z)) for x in(-.08,.08) for y in(-.05,.05) for z in(-.06,.07)]),'#2b2a5c',.08)
+            # lamina: arco voltado para a frente (-Y), dorso escuro e fio brilhante
+            N=9; fio=[];dor=[];mei=[]
+            for i in range(N): t=i/(N-1); y=.22-t*1.02; z=.06+.20*math.sin(t*2.2+.25)-.42*max(0,t-.45)**1.6*1.9; w=.17*(1-t)**.7*min(1,.45+t*3); dor.append(T+V((0,y,z+w*.55))); mei.append(T+V((0,y+.01,z+w*.05))); fio.append(T+V((0,y+.03*(1-t),z-w)))
+            g=.03; vs=[p+V((q*g*(1-i/(N-1)*.8),0,0)) for q in(-1,1) for i,p in enumerate(dor)]+[p+V((q*g*(1-i/(N-1)*.8),0,0)) for q in(-1,1) for i,p in enumerate(mei)]+fio
+            f1=[];f2=[]
+            for i in range(N-1): f1+= [(i,i+1,2*N+i+1,2*N+i),(N+i+1,N+i,3*N+i,3*N+i+1),(i+1,i,N+i,N+i+1)]; f2+= [(2*N+i,2*N+i+1,4*N+i+1,4*N+i),(3*N+i+1,3*N+i,4*N+i,4*N+i+1)]
+            f1+= [(0,2*N,3*N,N)]; f2+= [(2*N,4*N,3*N)]
+            A.add(vs,f1,'#37357a',.12); A.add(vs,f2,CI,.1,True)
+        A.add(*bola(mao,(.085,.085,.085),1,.03),'#5fd8f2',.06)
+        for k in(-1,0,1): varre([mao+V((k*.045,-.05,.02)),mao+V((k*.06,-.13,.0 if s>0 else -.03)),mao+V((k*.05,-.16 if s>0 else -.08,-.07))],[(.026,.026),(.024,.024),(.008,.008)],'#5fd8f2',A,5,.06)
+        A.objeto('ceifador/braco_'+nn,(s*.27,0,1.18),.05)
+for f in(mureta,gosma,cogumelo,fantasma,golem,rei,matriarca,colosso,ceifador,arco,chapeu,pocao,anel): f()
 bpy.ops.wm.save_as_mainfile(filepath='/home/claude/web/blender/monstros.blend')
 bpy.ops.export_scene.gltf(filepath='/home/claude/web/raw/monstros.glb',export_format='GLB',export_yup=True,export_apply=True,export_normals=True,export_texcoords=False,export_vertex_color='ACTIVE',export_animations=False)
 print('TRI',{o.name:sum(len(p.vertices)-2 for p in o.data.polygons) for o in bpy.data.objects})

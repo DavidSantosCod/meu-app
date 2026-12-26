@@ -1,0 +1,8 @@
+import { b, novo, foto } from './base.mjs'
+const p = await novo('PC', { viewport: { width: 960, height: 540 } })
+const ini = async (k, g) => { await p.evaluate(() => { __jogo.save.herois = []; localStorage.clear() }); await p.reload(); await p.waitForFunction(() => window.__jogo && !document.querySelector('#carga')); await p.fill('input', 'T'); if (g) await p.click('.g1'); await p.click(`.classes button:nth-child(${k + 1})`); await p.click('.ok'); await p.click('.j'); await p.waitForFunction(() => __jogo.J?.hv); await p.evaluate(() => { const J = __jogo.J; J.h.nivel = 30; J.h.hab = Object.fromEntries([...Array(9).keys()].map(i => [i, 3])); J.h.equip.arma = { id: 'x', tipo: 'arma', classe: J.h.classe, q: 3, nivel: 2, valor: 1, nome: 'x' }; __jogo.mudarZona(2); J.protegido = 9e9 }); await p.waitForTimeout(1200) }
+const vai = async (i, ts, n) => { await p.evaluate(i => { const J = __jogo.J, m = [...J.mon.values()].sort((a, b) => a.id - b.id)[3] || [...J.mon.values()][0]; if (m) { J.x = m.ax + 3; J.z = m.az + 3; J.r = Math.PI * 1.25 } J.h.atalhos = [i, null, null]; J.rec = {} }, i); await p.waitForTimeout(600); await p.evaluate(i => i < 0 ? __jogo.atacar() : __jogo.usar(0), i); for (const t of ts) { await p.waitForTimeout(t); await foto(p, n + '_' + ts.indexOf(t)) } }
+await ini(0); await vai(-1, [90, 41], 'x0_atq'); await vai(7, [100, 101], 'x1_vento'); await vai(1, [150, 151], 'x2_sismo')
+await ini(1); await vai(-1, [180, 41], 'x3_atq'); await vai(7, [130, 60], 'x4_gelo'); await vai(1, [200, 100], 'x5_expl')
+await ini(2, 1); await vai(-1, [120, 60], 'x6_atq'); await vai(7, [60, 10], 'x7_raio'); await vai(1, [500, 401], 'x8_meteo')
+await b.close(); process.exit()
