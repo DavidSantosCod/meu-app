@@ -1,7 +1,7 @@
 {
- "build": 12,
+ "build": 13,
  "file": "app.zip",
- "sha256": "d54af3d74806953fd48bcb5d6c183ee980fdc3ae77665a24a313122aee5ce689",
+ "sha256": "b210d8436f02a5732360db808db879d182d90799067685ea538ab5847f3fd740",
  "date": "2026-12-27",
- "notes": "Coro na mesma cor da letra na projeção (a cor de destaque no coro virou opção do tema); no operador o coro continua marcado."
+ "notes": "Temas: cada tema pode ter a sua transição de tela e de letra (estilo e tempo); sem escolha, vale a configuração geral."
 }

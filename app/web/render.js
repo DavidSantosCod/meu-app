@@ -81,6 +81,11 @@
     resize();
     if (window.ResizeObserver) new ResizeObserver(resize).observe(host); else window.addEventListener('resize', resize);
 
+    /** Transição em vigor: a do tema que está no ar, quando ele define uma; senão, a geral das Configurações. */
+    function transOf() {
+      var g = view && view.trans || {}, th = view && view.theme || {};
+      return { style: th.transStyle || g.style, time: th.transStyle ? th.transTime : g.time, text: th.transText || g.text, textTime: th.transText ? th.transTextTime : g.textTime };
+    }
     /** O som do vídeo (ou áudio) que está saindo abaixa junto com a imagem, em vez de cortar no fim. */
     function fadeSound(layer, seconds) {
       var players = layer.querySelectorAll('video,audio'), frame = layer.querySelector('iframe'), steps = Math.max(1, Math.round(seconds * 20)), n = 0;
@@ -95,7 +100,7 @@
     }
     /** Troca de tela (fundo ou mídia) no estilo escolhido: corte, cross fade, fade (sai e depois entra), deslizar ou zoom. */
     function swap(container, build) {
-      var t = view && view.trans || {}, style = opts.still ? 'cut' : t.style || 'cross', d = style === 'cut' ? 0 : t.time == null ? 0.6 : Number(t.time), half = d / 2;
+      var t = transOf(), style = opts.still ? 'cut' : t.style || 'cross', d = style === 'cut' ? 0 : t.time == null ? 0.6 : Number(t.time), half = d / 2;
       var ease = 's cubic-bezier(.4,0,.2,1) ';
       Array.prototype.forEach.call(container.children, function (old) {
         if (old.dataset.gone) return;
@@ -170,7 +175,7 @@
 
     function units(parent, text, cls) { var u = el('span', 'st-u' + (cls ? ' ' + cls : ''), parent); u.textContent = text; return u; }
     function setText(slide, theme) {
-      var tr = view && view.trans || {}, tStyle = opts.still ? 'cut' : tr.text || 'cross', tTime = tStyle === 'cut' ? 0 : tr.textTime == null ? 0.3 : Number(tr.textTime), outTime = tStyle === 'fade' ? tTime / 2 : tTime, wait = tStyle === 'fade' ? tTime / 2 : 0;
+      var tr = transOf(), tStyle = opts.still ? 'cut' : tr.text || 'cross', tTime = tStyle === 'cut' ? 0 : tr.textTime == null ? 0.3 : Number(tr.textTime), outTime = tStyle === 'fade' ? tTime / 2 : tTime, wait = tStyle === 'fade' ? tTime / 2 : 0;
       Array.prototype.forEach.call(texts.children, function (old) { old.style.transition = 'opacity ' + outTime + 's ease'; old.classList.add('out'); setTimeout(function () { if (old.parentNode) old.remove(); }, outTime * 1000 + 60); });
       if (!slide || !slide.text || !theme) return;
       var layer = el('div', '', texts), anim = opts.still ? 'none' : theme.anim, lower = theme.layout === 'lower';

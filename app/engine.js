@@ -16,7 +16,7 @@ const BIBLES = [
 ];
 const baseTheme = {
   bg: { type: 'anim', id: 'aurora', color: '#101116', media: '', dim: 0, loop: true },
-  font: 'Montserrat', bold: true, size: 100, color: '#ffffff', chorusColor: '#ffe9a8', chorusOn: false, align: 'center', valign: 'center',
+  font: 'Montserrat', bold: true, size: 100, color: '#ffffff', chorusColor: '#ffe9a8', chorusOn: false, transStyle: '', transTime: 0.6, transText: '', transTextTime: 0.3, align: 'center', valign: 'center',
   upper: false, shadow: true, outline: 0, outlineColor: '#000000', anim: 'rise', lineHeight: 1.22, margin: 7,
   maxLines: 0, footer: true, layout: 'full', posX: 0, posY: 0,
 };
@@ -211,6 +211,8 @@ class Engine extends EventEmitter {
     const base = defaultThemes[kind] || baseTheme, source = value && typeof value === 'object' ? value : {}, out = {};
     for (const [key, fallback] of Object.entries(base)) out[key] = typeof source[key] === typeof fallback && key !== 'bg' ? source[key] : fallback;
     out.bg = { ...base.bg, ...(source.bg && typeof source.bg === 'object' ? source.bg : {}) };
+    if (!['', 'cut', 'cross', 'fade', 'slide', 'zoom'].includes(out.transStyle)) out.transStyle = ''; if (!['', 'cut', 'cross', 'fade'].includes(out.transText)) out.transText = '';
+    out.transTime = Math.min(5, Math.max(0, out.transTime)); out.transTextTime = Math.min(5, Math.max(0, out.transTextTime));
     out.size = Math.min(260, Math.max(30, out.size)); out.margin = Math.min(25, Math.max(0, out.margin));
     return out;
   }
