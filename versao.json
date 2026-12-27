@@ -1,7 +1,7 @@
 {
- "build": 14,
+ "build": 15,
  "file": "app.zip",
- "sha256": "f5122aeea5e869d4141c5d9d427b0878afdea2dee1915f45eacc72f79ba751a4",
+ "sha256": "5b3c2e41efedaca15f28faefdb2a947608844379cb53f675172d5d26aafcee17",
  "date": "2026-12-27",
- "notes": "Painéis do operador com largura ajustável: arraste as divisórias (duplo clique volta ao padrão). Transições por tema."
+ "notes": "Mídia: renomear dentro do programa (botão ✎). Painéis com largura ajustável."
 }

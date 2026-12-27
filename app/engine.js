@@ -27,7 +27,7 @@ const defaultThemes = {
   text: { ...baseTheme, bg: { ...baseTheme.bg, id: 'midnight' }, anim: 'fade' },
 };
 const DATA_FOLDER = 'DS-Projetor dados';
-const LIBRARY = ['songs', 'hymns', 'media', 'themes', 'roteiro', 'raffle', 'bibles', 'presets', 'styles', 'cultos', 'alerts'];
+const LIBRARY = ['songs', 'hymns', 'media', 'themes', 'roteiro', 'raffle', 'bibles', 'presets', 'styles', 'cultos', 'alerts', 'names'];
 const VOICES = ['Todos', 'Homens', 'Mulheres', 'Crianças', 'Adolescentes', 'Jovens', 'Solo'];
 const DEFAULT_ALERTS = [
   { id: 'carro', name: 'Carro no estacionamento', text: 'Veículo {modelo}, placa {placa}: favor procurar o diácono no estacionamento.' },
@@ -131,7 +131,7 @@ class Engine extends EventEmitter {
     Object.assign(db, {
       songs: this.read('songs', []), hymns: this.read('hymns', []), media: this.read('media', []), themes: { ...defaultThemes, ...this.read('themes', {}) }, roteiro: this.read('roteiro', []),
       raffle: { names: '', from: 1, to: 100, source: 'names', norepeat: true, history: [], ...this.read('raffle', {}) }, bibles: this.read('bibles', []), presets: this.read('presets', []), styles: this.read('styles', {}),
-      cultos: { active: '', list: [], ...this.read('cultos', {}) }, alerts: this.read('alerts', null) || DEFAULT_ALERTS.map((x) => ({ ...x })),
+      cultos: { active: '', list: [], ...this.read('cultos', {}) }, alerts: this.read('alerts', null) || DEFAULT_ALERTS.map((x) => ({ ...x })), names: this.read('names', {}),
     });
     for (const kind of Object.keys(defaultThemes)) db.themes[kind] = this.fixTheme(db.themes[kind], kind);
     if (!Array.isArray(db.cultos.list)) db.cultos.list = [];
@@ -173,8 +173,10 @@ class Engine extends EventEmitter {
       this.watcher.on('error', () => {});
     } catch { /* sem vigia: o botão Atualizar resolve */ }
   }
-  mediaList() { const inside = new Set(this.scanned.map((m) => m.path)); return [...this.scanned, ...this.db.media.filter((m) => !inside.has(m.path))]; }
-  mediaById(id) { return this.scanned.find((m) => m.id === id) || this.db.media.find((m) => m.id === id); }
+  /** Nome dado pelo usuário dentro do programa (o arquivo no disco continua com o nome dele). */
+  named(m) { const alias = m && this.db.names && this.db.names[m.id]; return alias ? { ...m, name: alias, file: m.name } : m; }
+  mediaList() { const inside = new Set(this.scanned.map((m) => m.path)); return [...this.scanned, ...this.db.media.filter((m) => !inside.has(m.path))].map((m) => this.named(m)); }
+  mediaById(id) { return this.named(this.scanned.find((m) => m.id === id) || this.db.media.find((m) => m.id === id)); }
   setFolder(folder) {
     this.flushAll();
     const from = this.libDir, to = this.libraryDir(folder);
@@ -362,7 +364,7 @@ class Engine extends EventEmitter {
     const s = this.db.settings;
     return {
       songs: this.db.songs.map((x) => ({ id: x.id, title: x.title, artist: x.artist || '' })).sort((a, b) => a.title.localeCompare(b.title, 'pt')),
-      hymns: this.db.hymns.map((h) => ({ n: h.n, t: h.t })), media: this.mediaList().map((m) => ({ id: m.id, name: m.name, kind: m.kind, yt: m.yt, dir: m.dir || '', auto: !!m.auto, missing: !m.auto && m.kind !== 'youtube' && !fs.existsSync(m.path) })),
+      hymns: this.db.hymns.map((h) => ({ n: h.n, t: h.t })), media: this.mediaList().map((m) => ({ id: m.id, name: m.name, file: m.file || '', kind: m.kind, yt: m.yt, dir: m.dir || '', auto: !!m.auto, missing: !m.auto && m.kind !== 'youtube' && !fs.existsSync(m.path) })),
       cultos: { active: this.db.cultos.active, list: this.db.cultos.list.map((c) => ({ id: c.id, name: c.name, count: c.items.length, days: c.days || [], time: c.time || '', wall: c.wall || null })) }, presets: this.db.presets, styles: this.db.styles, alerts: this.db.alerts,
       fonts: this.fonts.families(),
       themes: this.db.themes, roteiro: this.db.roteiro, raffle: this.db.raffle, versions: this.versions(), books: Core.BK,
@@ -662,6 +664,18 @@ class Engine extends EventEmitter {
         db.cultos.list = db.cultos.list.filter((c) => c.id !== db.cultos.active);
         if (!db.cultos.list.length) db.cultos.list.push({ id: newId(), name: 'Culto de hoje', items: [] });
         db.cultos.active = db.cultos.list[0].id; db.roteiro = db.cultos.list[0].items; this.save('roteiro'); this.updateWall(); this.changed(); return { ok: true };
+      }
+      case 'media.rename': {
+        const id = str(a.id, 60), name = str(a.name, 120).trim();
+        if (!this.scanned.some((m) => m.id === id) && !db.media.some((m) => m.id === id)) return { error: 'Mídia não encontrada.' };
+        if (!db.names || typeof db.names !== 'object' || Array.isArray(db.names)) db.names = {};
+        if (name) db.names[id] = name; else delete db.names[id];
+        this.save('names');
+        // O nome novo vale também onde a mídia já estava: nos cultos e no que estiver no ar.
+        const title = this.mediaById(id).name; let touched = false;
+        for (const culto of db.cultos.list) for (const item of culto.items || []) if (item.spec && item.spec.type === 'media' && item.spec.id === id) { item.title = title; touched = true; }
+        if (touched) { this.save('cultos'); this.emit('db', 'roteiro'); }
+        this.emit('db', 'media'); this.refreshDeck(); this.changed(); return { ok: true, name: title };
       }
       case 'media.remove': db.media = db.media.filter((m) => m.id !== a.id); this.save('media'); return { ok: true };
       case 'roteiro.set': if (Array.isArray(a.items)) { db.roteiro = a.items.slice(0, 300).map((item) => ({ id: str(item.id, 20) || newId(), title: str(item.title, 200), spec: item.spec, index: Number.isInteger(item.index) ? item.index : 0 })).filter((item) => item.spec && typeof item.spec === 'object'); this.save('roteiro'); } return { ok: true };

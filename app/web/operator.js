@@ -89,7 +89,7 @@
       h = db.media.map(function (x) {
         var head = '';
         if (x.auto && x.dir !== lastDir) { lastDir = x.dir; head = '<h5 style="margin:10px 8px 4px">📁 ' + esc(x.dir || 'Pasta da igreja') + '</h5>'; } else if (!x.auto && lastDir !== false) { lastDir = false; head = '<h5 style="margin:10px 8px 4px">Outros arquivos e links</h5>'; }
-        return head + '<div class="row' + (x.missing ? ' miss' : '') + '" data-a="pick" data-spec=\'' + esc(JSON.stringify({ type: 'media', id: x.id })) + '\'><i>' + ({ image: '🖼', video: '🎬', audio: '♪', youtube: '▶' }[x.kind]) + '</i><b title="' + esc(x.name) + '">' + esc(x.name) + '</b>' + (x.kind === 'youtube' ? '<button class="g" data-a="yt-audio" data-id="' + x.id + '" title="Tocar só o som (sem ir para a projeção)">♫</button>' : '') + '<button class="g" data-a="add" title="Adicionar ao culto">＋</button>' + (x.auto ? '' : '<button class="g" data-a="media-del" data-id="' + x.id + '" title="Tirar da lista">✕</button>') + '</div>';
+        return head + '<div class="row' + (x.missing ? ' miss' : '') + '" data-a="pick" data-spec=\'' + esc(JSON.stringify({ type: 'media', id: x.id })) + '\'><i>' + ({ image: '🖼', video: '🎬', audio: '♪', youtube: '▶' }[x.kind]) + '</i><b title="' + esc(x.name) + '">' + esc(x.name) + '</b>' + (x.kind === 'youtube' ? '<button class="g" data-a="yt-audio" data-id="' + x.id + '" title="Tocar só o som (sem ir para a projeção)">♫</button>' : '') + '<button class="g" data-a="media-rename" data-id="' + x.id + '" title="Renomear (só dentro do programa)">✎</button><button class="g" data-a="add" title="Adicionar ao culto">＋</button>' + (x.auto ? '' : '<button class="g" data-a="media-del" data-id="' + x.id + '" title="Tirar da lista">✕</button>') + '</div>';
       }).join('') || '<p class="mu" style="padding:10px">Nenhuma mídia na lista.</p>';
     }
     box.innerHTML = h;
@@ -422,6 +422,12 @@
     'quick-media': function (el) { DS.cmd('media.pick', { kind: el.dataset.k, culto: $('qculto').checked }).then(function (r) { if (r.ok && r.ids && r.ids.length) quickAdded(r.ids); else if (r.ok && !local) toast('Escolher arquivos só funciona no computador da projeção.', true); }); },
     voice: function (el) { DS.cmd('voice', { v: el.dataset.v }); },
     screens: function () { loadHost().then(screensDlg); },
+    'media-rename': function (el) {
+      var m = db.media.filter(function (x) { return x.id === el.dataset.id; })[0]; if (!m) return;
+      openDlg('<h3><span>Renomear mídia</span><button class="g" data-a="close">✕</button></h3><div class="body"><label class="f"><span>Nome</span><input id="mr-name" autofocus style="flex:1" value="' + esc(m.name) + '"></label><p class="mu">O nome muda só dentro do programa (listas, culto de hoje, temas). O arquivo no computador continua como está' + (m.file ? ': <b>' + esc(m.file) + '</b>' : '') + '. Deixe vazio para voltar ao nome do arquivo.</p></div><div class="foot"><button data-a="close">Cancelar</button><button class="p" data-a="media-rename-save" data-id="' + esc(m.id) + '">Salvar</button></div>');
+      var input = $('mr-name'); input.select(); input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); actions['media-rename-save']({ dataset: { id: m.id } }); } });
+    },
+    'media-rename-save': function (el) { DS.cmd('media.rename', { id: el.dataset.id, name: $('mr-name').value }).then(function (r) { if (r.ok) { closeDlg(); toast('Agora se chama “' + r.name + '”'); loadDb().then(function () { renderPanel(); renderMid(); }); } }); },
     fonts: function () { fontsDlg(); },
     'font-google': function (el) { var name = (el.dataset.n || $('gf-name').value).trim(); if (!name) return; toast('Baixando “' + name + '”…'); DS.cmd('fonts.google', { name: name }).then(function (r) { if (r.ok) { toast('Fonte “' + r.family + '” pronta para usar'); loadDb().then(fontsDlg); } }); },
     'font-import': function () { DS.cmd('fonts.import').then(function (r) { if (r.ok && r.added && r.added.length) { toast('Fonte importada: ' + r.added.join(', ')); loadDb().then(fontsDlg); } else if (r.ok && !local) toast('Importar arquivo só funciona no computador da projeção.', true); }); },
