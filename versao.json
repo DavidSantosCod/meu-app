@@ -1,7 +1,7 @@
 {
- "build": 16,
+ "build": 17,
  "file": "app.zip",
- "sha256": "ad995c8c3e992d23d70c3a0c2b9c46cafb0549fedf7db107d34d81e7be70d09f",
+ "sha256": "39df3d58d082c9c674720cd1f68d359843a333994abb6a6ce17cc763f7bbd790",
  "date": "2026-12-27",
- "notes": "Vídeo: volume e loop antes de projetar, reiniciar, parar e pausar; caber, preencher ou esticar na hora. Cultos em botões com ícone e cor, e por semana do mês (1ª, 2ª… última). Miniaturas no culto de hoje e prévia de imagem. Renomear mídia."
+ "notes": "Bíblia: referência no topo ou no rodapé, livro inteiro ou abreviado, com ou sem a sigla da versão, e tamanho ajustável (no tema da Bíblia)."
 }
