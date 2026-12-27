@@ -1,4 +1,5 @@
 import { abertura } from './intro.js'
+import { Estilo, ESTILOS, luzDesenho } from './estilo.js'
 import * as T from 'three'
 import { CLASSES, MONSTROS, HAB, MATERIAIS, RECEITAS, TROFEUS, RARIDADES, NPCS, HISTORIA, REGIOES, SEGREDOS, COLETAS, ELEM, ORDEM_MENIR, NIVEL_MAX, ATALHOS, atributos as calc, atualizar, danoRecebido, xpPara, pontos, rank, visual, somaMat, resgatado, historiaDe, sortearMissao, sortearReceita, titulo, temaDe, nomeItem, formaDe, habDe, classeAtiva, FORMAS, provaPronta, SETS, PECAS_SET, novoHeroi, fabricar, receitasDe, fazerItem } from './dados.js'
 import { cacheMapas, mover } from './mapa.js'
@@ -14,12 +15,14 @@ import { cfg, mudar, quandoCfg, aplicar } from './cfg.js'
 document.body.classList.add(toque ? 'toque' : 'pc')
 const ativos = j => Object.values(j.b).filter(b => b.ate > j.t).map(b => b.s), atributos = (h, j = J) => calc(h, j && h === j.h ? ativos(j) : [])
 const R = new T.WebGLRenderer({ canvas: $('#tela'), antialias: true, powerPreference: 'high-performance' }); let pr = Math.min(devicePixelRatio, toque ? 1.6 : 2)
+const estilo = new Estilo(R), luzE = !!ESTILOS[cfg.estilo]?.toon; if (luzE) luzDesenho(); estilo.usar(cfg.estilo) // a luz em degraus so entra ao abrir o jogo
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.toneMapping = T.NoToneMapping
 const cena = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 220), DIR = new T.Vector3(1, .99, 1).normalize(), foco = new T.Vector3(), DIRM = new T.Vector3(1, .42, 1).normalize(); let alt = 3
 const hemi = new T.HemisphereLight('#fff8e6', '#7fae6a', 2), sol = new T.DirectionalLight('#fff0cf', 2.4), lamp = new T.PointLight('#ffb35c', 0, 17, 1.1)
 sol.castShadow = true; sol.shadow.mapSize.set(toque ? 1024 : 2048, toque ? 1024 : 2048); Object.assign(sol.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 95 }); sol.shadow.bias = -.0012; sol.shadow.normalBias = .04; cena.add(hemi, sol, sol.target, lamp)
 P.iniciar(cena, toque ? 700 : 1600); Luz.iniciar(cena, toque ? 2 : 4, toque ? 2 : 3)
 const fx = new Efeitos(cena), tam = () => { R.setPixelRatio(pr); R.setSize(innerWidth, innerHeight, false) }; addEventListener('resize', tam); tam()
+quandoCfg(() => { if (estilo.i !== (ESTILOS[cfg.estilo] ? cfg.estilo : 0)) { estilo.usar(cfg.estilo); if (!!ESTILOS[cfg.estilo]?.toon !== luzE) aviso('A luz deste estilo entra quando o jogo for aberto de novo.') } })
 quandoCfg(() => { P.cota = [.35, .7, 1][cfg.efeitos] ?? 1; sol.castShadow = !!cfg.sombras })
 let J = null, zona3d, mapaAtual, previa, mapaDe = cacheMapas()
 
@@ -341,7 +344,7 @@ function laco(a) {
   sol.target.position.set(Math.round(foco.x), 0, Math.round(foco.z)); sol.position.copy(sol.target.position).add(v3.set(20, 38, -6)); if (J) lamp.position.set(J.x + 1, 4, J.z + 1)
   // ajusta a qualidade antes de desenhar: mudar o tamanho apaga a tela
   if (bruto < 200) { media += (bruto - media) * .03; if ((tq += bruto) > 4000) { tq = 0; if (media > 26 && pr > .8) { pr = Math.max(.8, pr * .82); tam() } else if (media > 30 && sol.castShadow) sol.castShadow = false } }
-  rotulos(dt); R.render(cena, cam)
+  rotulos(dt); estilo.render(cena, cam)
 }
 addEventListener('pagehide', () => { gravar(); if (J?.convidado) J.enviar({ t: 'tchau' }) }); addEventListener('pageshow', e => { if (e.persisted && J?.convidado) sair('Você saiu da partida.') }); document.addEventListener('visibilitychange', () => { if (document.hidden) gravar() })
 window.__jogo = { get J() { return J }, save, mudarZona, atacar, usar, esquivar, pular, fx, P, R, cam, cfg, vestir, agir, abrirArvore, abrirMochila, abrirMapa, conversar: id => conversar(id, J.h, cbNpc()), premiar, darReceita, get gente() { return gente }, mapa: () => mapaAtual }

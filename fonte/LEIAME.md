@@ -55,3 +55,8 @@ Cenários e armas: KayKit, de Kay Lousberg (CC0). Heróis: Meshy. Interface e co
 - O jogo se chama **Eldoria** (`NOME` em `src/intro.js`, `site/index.html` e o manifesto em `construir.mjs`).
 - `src/intro.js`: dicas do carregamento, logo ApoloPlay em pixels e a tela de título sobre `site/ui/abertura.webp` (ilustração do GPT). `?semintro` pula a abertura; os testes pulam sozinhos.
 - `desenho(obj)` em `src/mundo3d.js` aplica o estilo desenho (sombra em degraus + contorno). Ainda não está ligado no jogo; amostra em `closes4.js` (`toon`).
+
+## Estilos visuais
+
+- Ajustes > Estilo visual: Normal, Desenho (padrão), Gibi, Contorno, Aquarela, Cores vivas, Pixel e Livro antigo. Tudo em `src/estilo.js` (`ESTILOS`): luz em degraus (troca o cálculo da luz dos materiais, entra ao abrir o jogo) e um passe de tela cheia com contorno pela profundidade, cores, retícula, lavado e pixels.
+- Para criar outro estilo, acrescente uma linha em `ESTILOS`.
