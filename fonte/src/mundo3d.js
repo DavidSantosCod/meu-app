@@ -146,6 +146,10 @@ const POSES = {
     atq: [[[0, K_([-.22, 1.25, .1], [0, 1, 0], [0, 0, 1], { L: [.22, 1.25, .1], i: -.12 })], [.38, K_([-.12, 1.26, .47], [0, 1, 0], [0, 0, 1], { L: [.12, 1.26, .47], i: .16 })], [.75, K_([-.12, 1.24, .46], [0, 1, 0], [0, 0, 1], { L: [.12, 1.24, .46], i: .12 })]]],
   },
 }
+// Pegada: m = eixo do cabo na arma que a mao principal fecha (sai pelo lado do polegar); o = ponto do cabo na arma; k2 = quanto a outra mao fecha;
+// ap = a outra mao apoia a palma nesse ponto da arma; 'palma' = mao aberta virada para cima
+const PEGA = { espada: { m: [0, 1, 0], k2: 1 }, pesada: { m: [0, 1, 0], k2: 1 }, arco: { m: [0, 1, 0], k2: .8 }, besta: { m: [0, .94, .34], o: [0, -.085, -.03], ap: [0, -.075, .25], k2: .45 }, cajado: { m: [0, 1, 0], k2: .3 }, orbe: { m: 'palma', k2: .3 } }
+for (const k in PEGA) POSES[k].pega = PEGA[k]
 POSES.espada.ergue = [[0, K_([-.36, 1.2, .2], [-.1, .9, .4], [0, 0, 1], ESC)], [.3, K_([-.24, 1.72, .06], [0, 1, .05], [0, 0, 1], { L: [.4, 1.2, .24], i: -.14 })], [.8, K_([-.24, 1.72, .06], [0, 1, .05], [0, 0, 1], { L: [.4, 1.2, .24], i: -.12 })]]; POSES.pesada.ergue = [[0, K_([-.2, 1.2, .3], [0, 1, 0], [-1, 0, 0], { Lw: -.2 })], [.3, K_([-.1, 1.62, .1], [0, 1, 0], [-1, 0, 0], { Lw: -.2, i: -.14 })], [.8, K_([-.1, 1.62, .1], [0, 1, 0], [-1, 0, 0], { Lw: -.2, i: -.14 })]]
 POSES.arco.ergue = [[0, K_([-.3, 1.2, .2], [0, 1, 0], [0, 0, 1], { L: [.3, 1.2, .3] })], [.3, K_([-.26, 1.66, .1], [0, 1, 0], [0, 0, 1], { L: [.28, 1.7, .1], i: -.14 })], [.8, K_([-.26, 1.66, .1], [0, 1, 0], [0, 0, 1], { L: [.28, 1.7, .1], i: -.14 })]]; POSES.besta.ergue = [[0, K_([-.2, 1.2, .3], [0, 1, 0], [0, 0, 1], { L: [.1, 1.2, .4] })], [.3, K_([-.18, 1.62, .15], [0, .3, -.95], [0, .95, .3], { L: [.12, 1.66, .2], i: -.14 })], [.8, K_([-.18, 1.62, .15], [0, .3, -.95], [0, .95, .3], { L: [.12, 1.66, .2], i: -.14 })]]
 POSES.orbe.ergue = [[0, K_([-.3, 1.2, .2], [0, 1, 0], [0, 0, 1], { L: [.3, 1.2, .2] })], [.3, K_([-.26, 1.72, .1], [0, 1, 0], [0, 0, 1], { L: [.26, 1.72, .1], i: -.16 })], [.8, K_([-.26, 1.72, .1], [0, 1, 0], [0, 0, 1], { L: [.26, 1.72, .1], i: -.16 })]]
@@ -161,6 +165,15 @@ export class Heroi {
     const O = this.o = {}; for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot']) O[n] = osso(g, n)
     const pos = b => b.getWorldPosition(V3()), prender = this.prender = (obj, b) => { this.raiz.add(obj); this.raiz.updateMatrixWorld(true); b.attach(obj) }
     this.br = {}; for (const s of ['Left', 'Right']) this.br[s] = [pos(O[s + 'Arm']).distanceTo(pos(O[s + 'ForeArm'])), pos(O[s + 'ForeArm']).distanceTo(pos(O[s + 'Hand']))]
+    // Maos: eixo da pegada (do mindinho ao indicador), palma e dedos, medidos no modelo parado
+    this.mao = {}; if (!npc) for (const s of ['Left', 'Right']) {
+      const H = O[s + 'Hand'], ded = ['Index', 'Middle', 'Ring', 'Pinky'].map(n => [1, 2, 3].map(k => osso(g, s + 'Hand' + n + k)).filter(Boolean)), pol = [1, 2, 3].map(k => osso(g, s + 'HandThumb' + k)).filter(Boolean); if (ded.some(d => !d.length)) continue
+      const pH = pos(H), pM = pos(ded[1][0]), a = pos(ded[0][0]).sub(pos(ded[3][0])).normalize(), f = pM.clone().sub(pH).normalize(), n = V3().crossVectors(f, a).normalize(); if (s === 'Right') n.negate()
+      const inv = b => b.getWorldQuaternion(new T.Quaternion()).invert(), iq = inv(H), m = this.mao[s] = { H, h0: H.quaternion.clone(), a: a.clone().applyQuaternion(iq), n: n.clone().applyQuaternion(iq), c: H.worldToLocal(pH.clone().lerp(pM, .8).addScaledVector(n, .04)), d: [] }
+      const junta = (b, eixo, ang) => m.d.push({ b, q0: b.quaternion.clone(), e: eixo.clone().applyQuaternion(inv(b)).normalize(), a: ang }), sg = Math.sign(V3().crossVectors(a, f).dot(n)) || 1
+      for (const d of ded) d.forEach((b, k) => junta(b, a, sg * (d.length > 2 ? [1.3, 1.5, .9][k] : [1.45, 1.8][k])))
+      if (pol.length > 1) { const t = pos(pol[pol.length - 1]).sub(pos(pol[0])).normalize(), sp = Math.sign(V3().crossVectors(f, t).dot(n)) || 1; pol.forEach((b, k) => junta(b, f, sp * (k ? .3 : .55))) }
+    }
     this.mix = new T.AnimationMixer(g); this.ac = {}; for (const c of M0.clipes) this.ac[c.name] = this.mix.clipAction(c)
     this.atual = 'parado'; this.ac.parado.play(); this.ate = 0; this.ini = 0; this.t = Math.random() * 3; this.giro = 0; this.x = this.z = this.r = 0; this.vel = 0; this.pulo = 0; this.pulod = .3; this.fl2 = 0; this.combo = 0; this.cur = null; this.capaA = .1
     if (npc) { const a = feito('npc/' + npc.id); prender(a, O.Spine2 || O.Spine1); return }
@@ -196,10 +209,20 @@ export class Heroi {
   mirar(b, filho, alvo) { b.getWorldPosition(tv); filho.getWorldPosition(tv2).sub(tv).normalize(); tv3.copy(alvo).sub(tv).normalize(); tq2.setFromUnitVectors(tv2, tv3); b.parent.getWorldQuaternion(tq); b.quaternion.premultiply(tq.clone().invert().multiply(tq2).multiply(tq)); b.updateMatrixWorld(true) }
   // Braco com cotovelo dobrando para tras e para fora: leva a mao ate o ponto sem esticar nada.
   braco(s, alvoH) {
-    const O = this.o, [a, b] = this.br[s], A = O[s + 'Arm'], F = O[s + 'ForeArm'], H = O[s + 'Hand'], alvo = tv4.copy(alvoH).applyMatrix4(this.raiz.matrixWorld); A.getWorldPosition(tv); const D = V3().subVectors(alvo, tv), L = Math.min(D.length(), (a + b) * .992), d = D.normalize(), S = tv.clone()
+    const O = this.o, [a, b] = this.br[s], A = O[s + 'Arm'], F = O[s + 'ForeArm'], H = O[s + 'Hand'], alvo = tv4.copy(alvoH).applyMatrix4(this.raiz.matrixWorld); A.updateWorldMatrix(true, true); A.getWorldPosition(tv); const D = V3().subVectors(alvo, tv), L = Math.min(D.length(), (a + b) * .992), d = D.normalize(), S = tv.clone()
     const ca = Math.max(-1, Math.min(1, (a * a + L * L - b * b) / (2 * a * L))), polo = tv5.set(s === 'Left' ? .55 : -.55, -.8, -.45).applyQuaternion(this.raiz.getWorldQuaternion(tq3)), pp = polo.addScaledVector(d, -polo.dot(d)).normalize(), E = S.clone().addScaledVector(d, a * ca).addScaledVector(pp, a * Math.sqrt(1 - ca * ca)), fim = S.addScaledVector(d, L)
     this.mirar(A, F, E); this.mirar(F, H, fim)
   }
+  // fecha os dedos: 0 = solta, 1 = punho fechado
+  dedos(s, k) { const m = this.mao[s]; if (m) for (const d of m.d) d.b.quaternion.copy(d.q0).multiply(tq.setFromAxisAngle(d.e, d.a * k)) }
+  // gira o punho ate o eixo da pegada (ou a palma) apontar para dir, sem torcer alem do que um punho aguenta
+  pegar(s, dir, palma) {
+    const m = this.mao[s]; if (!m) return; const H = m.H; H.quaternion.copy(m.h0); H.updateWorldMatrix(true, false); H.getWorldQuaternion(tq); tv.copy(palma ? m.n : m.a).applyQuaternion(tq).normalize(); tq2.setFromUnitVectors(tv, dir)
+    const ang = 2 * Math.acos(Math.min(1, Math.abs(tq2.w))); if (ang > 1.45) tq2.slerp(tq3.identity(), 1 - 1.45 / ang); H.parent.getWorldQuaternion(tq3); H.quaternion.premultiply(tq.copy(tq3).invert().multiply(tq2).multiply(tq3)); H.updateMatrixWorld(true)
+  }
+  palma(s, v) { const m = this.mao[s]; return m ? m.H.localToWorld(v.copy(m.c)) : this.o[s + 'Hand'].getWorldPosition(v) }
+  // leva a palma (nao o punho) ate um ponto do mundo e alinha a mao; duas voltas bastam
+  segurar(s, alvo, dir, palma) { const P = V3(), Wp = V3(), t = V3(); tm.copy(this.raiz.matrixWorld).invert(); for (let i = 0; i < 3; i++) { this.palma(s, P); this.o[s + 'Hand'].getWorldPosition(Wp); t.copy(alvo).sub(P).add(Wp).applyMatrix4(tm); this.braco(s, t, 1); this.pegar(s, dir, palma) } }
   tocar(n, f = .15) { if (n === this.atual) return; const a = this.ac[n]; a.reset().fadeIn(f).play(); this.ac[this.atual].fadeOut(f); this.atual = n }
   alvoPose() {
     const p = this.pose; if (this.giro && p.giro) return p.giro
@@ -225,14 +248,22 @@ export class Heroi {
     c.R.lerp(R, k); if (L) c.L.lerp(L, k); c.q.slerp(q, k); c.g += (g - c.g) * k; c.i += (i - c.i) * k; c.puxa = pu
     if (!rl) {
       this.dobra(this.o.Spine, c.g * .45, 1); this.dobra(this.o.Spine1, c.g * .35, 1); this.dobra(this.o.Spine2, c.g * .2, 1); this.dobra(this.o.Spine1, c.i * .6); this.dobra(this.o.Spine2, c.i * .4); this.dobra(this.o.Neck, -c.g * .75, 1); this.dobra(this.o.Neck, -c.i * .5)
-      const rt = tm.identity(); // o alvo da mao acompanha pulo e altura do corpo
+      // o alvo da mao acompanha pulo e altura do corpo
       const ALT = this.eixo.position.y - EIXO, rR = V3().copy(c.R); rR.y += ALT; this.braco('Right', rR)
       if (lw != null) { const lp = V3(0, lw, 0).applyQuaternion(c.q).add(rR).add(V3(.02, -.02, -.06)); this.braco('Left', lp) } else { const l = V3().copy(c.L); l.y += ALT; this.braco('Left', l) }
     }
-    tm.copy(this.raiz.matrixWorld).invert(); const S = this.pose.mao === 'L' ? 'Left' : 'Right', H = this.o[S + 'Hand'].getWorldPosition(V3()).applyMatrix4(tm), F = this.o[S + 'ForeArm'].getWorldPosition(V3()).applyMatrix4(tm), palma = H.clone().addScaledVector(H.clone().sub(F).normalize(), .1)
-    if (rl) { this.o[S + 'Hand'].getWorldQuaternion(tq); this.raiz.getWorldQuaternion(tq3).invert(); const e = this.eixo.quaternion; this.arma.quaternion.copy(e).multiply(c.q) } else this.arma.quaternion.copy(c.q)
-    this.arma.position.copy(palma); if (this.pose.flutua) { this.arma.position.y += .24 + Math.sin(this.t * 3) * .03; this.arma.rotation.set(0, this.t * 1.6, 0) }
-    if (this.escudo) { const h = this.o.LeftHand.getWorldPosition(V3()).applyMatrix4(tm), f = this.o.LeftForeArm.getWorldPosition(V3()).applyMatrix4(tm), n = V3(.62, .05, .78).normalize(); this.escudo.position.copy(f).lerp(h, .72).addScaledVector(n, .1); this.escudo.quaternion.setFromUnitVectors(V3(0, 0, 1), rl ? V3(0, 0, 1).applyQuaternion(this.eixo.quaternion) : n) }
+    // A arma fica onde a mao fecha: primeiro a mao principal gira ate o cabo, depois a arma vai para a palma e a outra mao acompanha.
+    const PG = this.pose.pega, S = this.pose.mao === 'L' ? 'Left' : 'Right', S2 = S === 'Left' ? 'Right' : 'Left', esc = this.arma.scale.x, wq = this.raiz.getWorldQuaternion(new T.Quaternion()), P = V3()
+    if (rl) this.arma.quaternion.copy(this.eixo.quaternion).multiply(c.q); else this.arma.quaternion.copy(c.q); wq.multiply(this.arma.quaternion); const noMundo = v => V3(...v).applyQuaternion(wq)
+    if (!rl && this.mao[S]) { if (PG.m === 'palma') this.pegar(S, V3(0, 1, 0), 1); else this.pegar(S, noMundo(PG.m).normalize()) } this.dedos(S, PG.m === 'palma' ? .12 : 1)
+    tm.copy(this.raiz.matrixWorld).invert(); this.palma(S, P); if (!this.mao[S]) { const F = this.o[S + 'ForeArm'].getWorldPosition(V3()); P.addScaledVector(P.clone().sub(F).normalize(), .1) }
+    this.arma.position.copy(P).applyMatrix4(tm); if (PG.o) this.arma.position.sub(V3(...PG.o).multiplyScalar(esc).applyQuaternion(this.arma.quaternion)); if (this.pose.flutua) { this.arma.position.y += .2 + Math.sin(this.t * 3) * .03; this.arma.rotation.set(0, this.t * 1.6, 0) }
+    if (!rl && this.mao[S2]) { const base = V3().copy(this.arma.position).applyMatrix4(this.raiz.matrixWorld); if (lw != null) this.segurar(S2, base.add(noMundo([0, lw, 0])), noMundo(PG.m).normalize()); else if (PG.ap) this.segurar(S2, base.add(noMundo(PG.ap).multiplyScalar(esc)).addScaledVector(noMundo([0, -1, 0]), .035), noMundo([0, 1, 0]), 1); else this.o[S2 + 'Hand'].quaternion.copy(this.mao[S2].h0) }
+    this.dedos(S2, lw != null ? 1 : PG.k2 ?? .3)
+    if (this.escudo) { // preso ao antebraco, de pe e virado para fora
+      const h = this.o.LeftHand.getWorldPosition(V3()).applyMatrix4(tm), f = this.o.LeftForeArm.getWorldPosition(V3()).applyMatrix4(tm), d = h.clone().sub(f).normalize(), n = V3(.62, .05, .78); if (rl) n.set(0, 0, 1).applyQuaternion(this.eixo.quaternion); n.addScaledVector(d, -n.dot(d)).normalize()
+      const X = V3(0, 1, 0).cross(n).normalize(), Y = V3().crossVectors(n, X); this.escudo.quaternion.setFromRotationMatrix(tm.makeBasis(X, Y, n)); this.escudo.position.copy(f).lerp(h, .7).addScaledVector(n, .075); tm.copy(this.raiz.matrixWorld).invert()
+    }
     if (this.flecha) { const v = this.ativo && !rl && c.puxa; this.flecha.visible = !!v; if (v) { this.o.RightHand.getWorldPosition(tv).applyMatrix4(tm); tv2.copy(this.arma.position).sub(tv).normalize(); this.flecha.position.copy(tv).addScaledVector(tv2, .42); this.flecha.quaternion.setFromUnitVectors(tv3.set(0, 0, 1), tv2) } }
     if (this.capa) { const al = rl ? 0 : .06 + Math.min(1.05, this.vel * .13) + Math.sin(this.t * (this.vel > .6 ? 11 : 1.7)) * (this.vel > .6 ? .06 : .025); this.capaA += (al - this.capaA) * Math.min(1, dt * 7); this.capa.quaternion.copy(this.capaQ); this.capa.rotateX(this.capaA) }
     if (this.matE) this.matE.uniforms.t.value = this.t

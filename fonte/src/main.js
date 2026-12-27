@@ -4,9 +4,10 @@ import { cacheMapas, mover } from './mapa.js'
 import { Sala } from './sala.js'
 import { abrirSala, entrarSala } from './rede.js'
 import { quandoSkin, carregar, montarZona, Heroi, Monstro, lootMesh, Efeitos, P, Luz, feito } from './mundo3d.js'
-import { $, el, aviso, feed, save, guardar, menu, mochila, arvore, conversar, missoes, mapaMundo, ajustes, spr, sprMat, janela, fecharJanela, rosto, esc, LIMITE } from './ui.js'
+import { $, el, aviso, feed, save, guardar, menu, mochila, arvore, conversar, missoes, mapaMundo, ajustes, spr, sprMat, janela, fecharJanela, quandoEditar, rosto, esc, LIMITE } from './ui.js'
 import { toque, alternar } from './tela.js'
 import { iniciarTroca, pedirTroca, trocaMsg, cancelarTroca } from './troca.js'
+import { editar, editando } from './editor.js'
 import { cfg, mudar, quandoCfg, aplicar } from './cfg.js'
 
 document.body.classList.add(toque ? 'toque' : 'pc')
@@ -192,16 +193,16 @@ function mudarZona(z) {
 const T0 = new Set(), mouse = { x: 0, y: 0, b: false }; let joy = null, atqBt = false, shift0 = 0
 const TK = { KeyE: 0, KeyR: 1, KeyT: 2, KeyC: 3, Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 }
 addEventListener('keydown', e => {
-  if (/INPUT|TEXTAREA/.test(e.target.tagName) || !J) return; if (/Space|Arrow|Tab/.test(e.code)) e.preventDefault(); if (e.repeat) return; T0.add(e.code); const ab = !$('#janela').hidden, jan = (k, f) => { if (e.code === k) { ab ? fecharJanela() : f(); return true } }
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !J || editando()) return; if (/Space|Arrow|Tab/.test(e.code)) e.preventDefault(); if (e.repeat) return; T0.add(e.code); const ab = !$('#janela').hidden, jan = (k, f) => { if (e.code === k) { ab ? fecharJanela() : f(); return true } }
   if (e.code === 'Escape') { ab ? fecharJanela() : menuJogo(); return } if (jan('KeyI', abrirMochila) || jan('KeyK', abrirArvore) || jan('KeyJ', () => missoes(null, J.h, cbNpc())) || jan('KeyM', abrirMapa) || ab) return
   if (e.code in TK) usar(TK[e.code]); if (/Shift/.test(e.code)) shift0 = performance.now(); if (e.code === 'Space') pular(); if (e.code === 'KeyQ') beber(); if (e.code === 'KeyF') agir()
 })
 addEventListener('keyup', e => { T0.delete(e.code); if (/Shift/.test(e.code) && J && performance.now() - shift0 < 190) esquivar() }); addEventListener('blur', () => { T0.clear(); mouse.b = false; atqBt = false })
 const tela = $('#tela'), dedos = new Map(); let pinca = null
 tela.addEventListener('pointerdown', e => {
-  if (!J) return; if (e.pointerType === 'mouse') { if (e.button === 2) return esquivar(); mouse.b = e.button === 0; mouse.x = e.clientX; mouse.y = e.clientY; return }
+  if (!J || editando()) return; if (e.pointerType === 'mouse') { if (e.button === 2) return esquivar(); mouse.b = e.button === 0; mouse.x = e.clientX; mouse.y = e.clientY; return }
   dedos.set(e.pointerId, [e.clientX, e.clientY]); if (dedos.size === 2) { const [a, b] = [...dedos.values()]; pinca = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: cfg.zoom }; soltaJoy(); return }
-  if (e.clientX < innerWidth * .55 && !joy) { joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, f: 0 }; const q = $('#joy'), w = q.offsetWidth; q.style.cssText = `left:${e.clientX - w / 2}px;top:${e.clientY - w / 2}px;bottom:auto;opacity:.95` }
+  if (e.clientX < innerWidth * .55 && !joy) { joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, f: 0 }; const q = $('#joy'), w = q.offsetWidth; q.style.cssText = `translate:none!important;left:${e.clientX - w / 2}px;top:${e.clientY - w / 2}px;bottom:auto;opacity:.95` }
 })
 addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; mouse.t = performance.now() } if (dedos.has(e.pointerId)) { dedos.set(e.pointerId, [e.clientX, e.clientY]); if (pinca && dedos.size === 2) { const [a, b] = [...dedos.values()]; zoom(pinca.z * pinca.d / Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1]))); return } }
@@ -261,6 +262,13 @@ function agir() {
   const j = J, a = acao; if (!a || j.morto || !$('#janela').hidden) return; if (a.t === 'bau') j.enviar({ t: 'bau', i: a.i }); else if (a.t === 'troca') pedirTroca(a.p.id, a.p.h.nome); else if (a.t === 'npc') conversar(a.q.n.id, j.h, cbNpc()); else if (a.t === 'solta') soltarNpc(a.q); else if (a.t === 'colhe') colher(a.c); else if (a.t === 'seg') mexer(a.s)
   else if (a.t === 'gal') { zona3d.raiz.remove(extras.gal); extras.gal = null; segredo('galinha', { ouro: 500, xp: 250, rec: 1 }) } else if (a.t === 'vila') mudarZona(0); else if (a.t === 'descer') { if (!j.zona && (j.h.andar || 1) > 1) escolherAndar(); else mudarZona(j.zona + 1) }
 }
+// Editor: HUD com exemplos (parceiro, chefe, itens, avisos) para dar para ver tudo o que pode mudar de lugar
+function amostraHud() {
+  const ch = $('#chefe'), ac = $('#b-acao'), g = $('#grupo'), G = [...g.children], f = $('#feed'), F = [...f.children], tx = ac.innerHTML; ch.hidden = ac.hidden = false; ch.className = ''; ch.querySelector('span').textContent = 'Rei Gosma'; ch.querySelector('i').style.width = '70%'; ac.innerHTML = (toque ? spr('botoes', 6) : '<kbd>F</kbd>') + '<span>Abrir baú</span>'
+  if (!G.length) g.append(el(`<div><img class="rosto" src="${rosto(1)}" alt=""><div><span>Parceiro 12</span><div class="barra vida"><i></i><em></em></div></div></div>`)); f.innerHTML = `<div>${sprMat('ferro')}<b>+3</b><span>Ferro</span></div><div><img src="ui/icone_moeda.webp" alt=""><b>+25</b><span>ouro</span></div>`; const av = $('#avisos'), A = [...av.children]; av.innerHTML = '<p class="fixa">Aviso de exemplo</p>'
+  return () => { ch.hidden = true; ac.hidden = !acao; ac.innerHTML = tx; g.replaceChildren(...G); f.replaceChildren(...F); av.replaceChildren(...A) }
+}
+quandoEditar(() => { const j = J, t = []; if (!j) return editar({ telas: [['Menu inicial', () => {}]], fechar: fecharJanela, amostra: () => () => {}, temHud: false }); T0.clear(); t.push(['Inventário', abrirMochila], ['Habilidades', abrirArvore], ['Missões', () => missoes(null, j.h, cbNpc())], ['Mapa', abrirMapa]); for (const n of NPCS) if (n.id !== 'capita') t.push([n.texto, () => conversar(n.id, j.h, cbNpc())]); editar({ telas: t, fechar: fecharJanela, amostra: amostraHud, temHud: true }) })
 iniciarTroca({ J: () => J, fechou: o => { for (const i of o.itens) feed(spr('botoes', 0), nomeItem(i), 1, RARIDADES[i.q].cor); if (o.ouro) feed('<img src="ui/icone_moeda.webp" alt="">', 'ouro', o.ouro, '#ffe07a'); for (const k in o.mat) if (MATERIAIS[k]) feed(sprMat(k), MATERIAIS[k].nome, o.mat[k]); aviso('Troca feita!', 1); fx.subir(J.x, J.z, '#ffd24a'); hud(); gravar() } })
 function escolherAndar() { const mx = J.h.andar, l = [...new Set([1, ...[...J.jog.values()].map(p => p.zona).filter(Boolean), ...[4, 7, 10, 13].filter(n => n < mx), ...Array.from({ length: 5 }, (_, i) => mx - i).filter(n => n > 1)])].sort((a, b) => a - b), d = janela(`<div class="corpo rol"><div class="andares">${l.map(n => { const c = [...J.jog.values()].find(p => p.zona === n); return `<button class="bt p ${c ? '' : 'amarelo'}" data-n="${n}">Andar ${n}${n % 3 ? '' : ' ★'}</button><small>${temaDe(n).nome}${c ? ' · ' + esc(c.h.nome) + ' está aqui' : ''}</small>` }).join('')}</div></div>`, 'Para qual andar?', 'media'); d.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { fecharJanela(); mudarZona(+b.dataset.n) }) }
 
@@ -306,7 +314,7 @@ function jogo(dt) {
   for (const c of colh) if (!c.m.visible && j.colh[c.k] < j.t) c.m.visible = true; if (extras.gal) galinha(dt)
   for (const l of j.loot.values()) { l.t += dt; const o = l.m.userData.o; o.rotation.y += dt * 1.8; o.position.y = l.ouro ? .02 : .1 + Math.sin(l.t * 3) * .08; const d = Math.hypot(l.x - j.x, l.z - j.z); if (!j.morto && l.t > .45 && d < (l.item ? 1.4 : 2.3) && !(l.ped > j.t)) { if (l.item && j.h.itens.length >= LIMITE) { l.ped = j.t + 4; aviso('Mochila cheia! Desmonte ou venda algum item.') } else { l.ped = j.t + 1; j.enviar({ t: 'pegar', id: l.id }) } } }
   for (let k = 0; k < ATALHOS; k++) { const i = j.h.atalhos[k], b = $('#a-h' + k), v = i == null ? 0 : Math.max(0, (j.rec[i] || 0) - j.t); b.style.setProperty('--e', (v ? v / (j.recT?.[i] || 1) * 100 : 0) + '%'); const tx = v > .1 ? Math.ceil(v) + '' : ''; if (b.children[2].textContent !== tx) b.children[2].textContent = tx } $('#a-esq').style.setProperty('--e', Math.max(0, j.espE - j.t) / (j.dE || 1) * 100 + '%'); const fo = $('#folego'); fo.style.setProperty('--p', j.fol + '%'); fo.classList.toggle('cheio', j.fol > 99.5); fo.classList.toggle('sem', !!j.semFol)
-  verAcao(); hudGrupo(); pos(); if (!j.zona) { const g = mapaAtual.regiao(j.x, j.z); if (g !== j.reg) { const novo = g !== 'vila' && !j.h.reg[g]; j.reg = g; if (novo) { j.h.reg[g] = 1; aviso(REGIOES[g].nome, 1); aviso('Região descoberta!'); ganharXp(80 * REGIOES[g].nivel) } else if (j.t > 3) aviso(REGIOES[g].nome); hud() } }
+  if (!editando()) { verAcao(); hudGrupo() } pos(); if (!j.zona) { const g = mapaAtual.regiao(j.x, j.z); if (g !== j.reg) { const novo = g !== 'vila' && !j.h.reg[g]; j.reg = g; if (novo) { j.h.reg[g] = 1; aviso(REGIOES[g].nome, 1); aviso('Região descoberta!'); ganharXp(80 * REGIOES[g].nivel) } else if (j.t > 3) aviso(REGIOES[g].nome); hud() } }
   if (gravarEm && performance.now() > gravarEm) { gravarEm = 0; gravar() }
 }
 function galinha(dt) { const g = extras.gal, j = J, u = g.userData, dx = g.position.x - j.x, dz = g.position.z - j.z, L = Math.hypot(dx, dz); let vx = 0, vz = 0; if (L < 5) { u.a = Math.atan2(dx, dz) + Math.sin(j.t * 1.7) * .9; vx = Math.sin(u.a) * 7.3; vz = Math.cos(u.a) * 7.3 } else if (Math.random() < dt) u.p = Math.random() * 6; else if (u.p && Math.sin(j.t) > .4) { u.a = u.p; vx = Math.sin(u.a) * 1.2; vz = Math.cos(u.a) * 1.2 } if (Math.hypot(g.position.x - 8, g.position.z - 9) > 15) { u.a = Math.atan2(8 - g.position.x, 9 - g.position.z); vx = Math.sin(u.a) * 6; vz = Math.cos(u.a) * 6 } const [a, b] = mover(mapaAtual, g.position.x, g.position.z, vx * dt, vz * dt, .3); g.position.set(a, vx ? Math.abs(Math.sin(j.t * 16)) * .14 : 0, b); if (vx) g.rotation.y = u.a; if (Math.random() < dt * 5) P.solta(a, .6, b, { vy: .6, cor: '#ffe27a', t: .8, s0: .3, tp: 1 }) }

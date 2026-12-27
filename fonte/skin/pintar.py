@@ -4,7 +4,7 @@ from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 from mathutils.bvhtree import BVHTree
 G,CONC,CFG,OUT=sys.argv[1:5]; cfg=json.load(open(CFG)); TX=cfg.get('tex',1024)
-bpy.ops.wm.open_mainfile(filepath='/tmp/skin1.blend'); arm=[o for o in bpy.data.objects if o.type=='ARMATURE'][0]; me=[o for o in bpy.data.objects if o.name.startswith('model')][0]; sk=bpy.data.objects['skin']; M=np.load('/tmp/skin_prep.npz')['M']
+bpy.ops.wm.open_mainfile(filepath='/tmp/skin1_'+G+'.blend'); arm=[o for o in bpy.data.objects if o.type=='ARMATURE'][0]; me=[o for o in bpy.data.objects if o.name.startswith('model')][0]; sk=bpy.data.objects['skin']; M=np.load('/tmp/skin_prep_'+G+'.npz')['M']
 img=cv2.imread(CONC)[:,:,::-1].copy(); hsv=cv2.cvtColor(img,cv2.COLOR_RGB2HSV)
 V=np.array([v.co[:] for v in sk.data.vertices]); F=[tuple(p.vertices) for p in sk.data.polygons]; nb=len(V); PL=[None]*nb
 # ---- saiote: casca propria, recortada pela barra desenhada no conceito
@@ -83,4 +83,4 @@ for k in range(len(V)):
 for p in m.polygons: p.use_smooth=True
 bpy.data.objects.remove(o); bpy.data.objects.remove(sk); mt=bpy.data.materials.new('pele'); mt.use_nodes=True; nt=mt.node_tree; im=bpy.data.images.load(bpy.path.abspath(__import__('os').path.abspath(OUT+'.png'))); tn=nt.nodes.new('ShaderNodeTexImage'); tn.image=im; nt.links.new(tn.outputs[0],nt.nodes['Principled BSDF'].inputs['Base Color']); nt.nodes['Principled BSDF'].inputs['Roughness'].default_value=1; m.materials.clear(); m.materials.append(mt)
 if not any(x.type=='ARMATURE' for x in me.modifiers): x=me.modifiers.new('a','ARMATURE'); x.object=arm
-bpy.ops.wm.save_as_mainfile(filepath='/tmp/skin2.blend'); bpy.ops.export_scene.gltf(filepath=OUT+'.glb',export_animations=False,export_image_format='WEBP',export_image_quality=88); print('ok',len(m.loop_triangles))
+bpy.ops.wm.save_as_mainfile(filepath=OUT+'.blend'); bpy.ops.export_scene.gltf(filepath=OUT+'.glb',export_animations=False,export_image_format='WEBP',export_image_quality=88); print('ok',len(m.loop_triangles))
