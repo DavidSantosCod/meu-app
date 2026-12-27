@@ -1,6 +1,12 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 10, data: '27/12/2026', titulo: 'Loja de equipamentos', itens: [
+    'Dona Clara, a armeira, chegou à vila (ao lado do mercado). Ela vende armas, armaduras e joias do seu nível e compra o que sobra na mochila.',
+    'O estoque dela muda a cada dia e quando você sobe de nível. Também dá para pagar para trazer estoque novo na hora.',
+    'O inventário agora abre mostrando o personagem em 3D, com o que ele está vestindo de verdade. O botão Pintura mostra a ilustração.',
+    'Contorno do estilo Desenho mais limpo: menos sujeira no capim e em detalhes miúdos.',
+  ] },
   { v: 9, data: '27/12/2026', titulo: 'O mundo secreto', itens: [
     'Pedaços de coração: são 8 escondidos pelo mundo. Cada 4 viram um coração inteiro, com +40 de vida e +3% de dano para sempre.',
     '3 dungeons secretas com tesouro no fundo: a Cripta do Sino, a Caverna do Eremita e o Forno Esquecido. Cada uma precisa ser descoberta.',

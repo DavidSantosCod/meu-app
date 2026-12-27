@@ -153,6 +153,7 @@ export const LOJAS = {
 export const NPCS = [
   { id: 'capita', nome: 'Capitã Helena', gen: 1, cor: '#8a2f2f', cor2: '#6a6f7a', ret: 6, x: 4.4, z: 4.8, rot: .8, banca: 'quadro', andar: 0, texto: 'Missões', fala: 'A vila perdeu gente boa para as dungeons. Traga eles de volta e eu garanto a recompensa.' },
   { id: 'mercador', nome: 'Seu Bento', gen: 0, cor: '#f2e6c8', cor2: '#8a5a32', ret: 7, x: 3, z: 11.2, rot: .8, andar: 0, texto: 'Mercado', fala: 'Poção fresquinha! Quem volta vivo ganha desconto. Mentira, mas volte vivo.' },
+  { id: 'armeira', modelo: 'mineradora', nome: 'Dona Clara, a armeira', gen: 1, cor: '#b0452f', cor2: '#5b3820', ret: 3, x: 8.6, z: 13.6, rot: .8, andar: 0, texto: 'Armas e armaduras', fala: 'Espada, elmo, bota, anel. Tudo novo, tudo do seu tamanho. O estoque muda todo dia.' },
   { id: 'ferreiro', nome: 'Bruno, o ferreiro', gen: 0, cor: '#c9a27a', cor2: '#5b3820', ret: 0, x: -1.6, z: 17.2, rot: .6, andar: 1, texto: 'Ferraria', fala: 'Fiquei três dias naquela gaiola pensando na minha bigorna. Vamos forjar!' },
   { id: 'herborista', nome: 'Flora, a herborista', gen: 1, cor: '#7dc04a', cor2: '#7a5226', ret: 1, x: 8.6, z: -3.6, rot: .8, banca: 'ervas', andar: 2, texto: 'Ervas', fala: 'As flores da dungeon são lindas e só algumas mordem.' },
   { id: 'escriba', nome: 'Mestre Aurélio', gen: 0, cor: '#6a2fb0', cor2: '#4a2470', ret: 4, x: -2.6, z: -8.8, rot: .8, banca: 'escriba', andar: 4, texto: 'Pergaminhos', fala: 'Até +3 é seguro. Depois disso, meu jovem, é entre você e a sorte.' },
@@ -160,6 +161,9 @@ export const NPCS = [
   { id: 'mineradora', nome: 'Rita, a mineradora', gen: 1, cor: '#5a6a80', cor2: '#7a4a28', ret: 3, x: -8.6, z: -1.8, rot: .8, banca: 'minerios', andar: 7, texto: 'Minérios', fala: 'Achei um veio de ouro e um Colosso. Fiquei com o ouro.' },
   { id: 'encantadora', nome: 'Lúmina, a encantadora', gen: 1, cor: '#2a4fb0', cor2: '#1a2a5a', ret: 5, x: 9.4, z: 7.4, rot: .8, banca: 'encantos', andar: 8, texto: 'Elementos', fala: 'Fogo, gelo, raio, água e luz. Qual deles combina com você?' },
 ]
+// Loja da armeira: preco de compra pelo nivel e raridade; na venda vale o mesmo preco do inventario (precoVenda). O estoque e do heroi e muda a cada dia ou nivel.
+export const precoItem = i => Math.round((40 + (i.nivel || 1) * 16) * [1, 2, 4, 8, 12, 16][i.q || 0] * (i.tipo === 'arma' ? 1.3 : 1) * (1 + (i.mais || 0) * .15) / 5) * 5
+export function estoqueLoja(h, novo) { const dia = new Date().toISOString().slice(0, 10); if (novo || !h.loja || h.loja.dia !== dia || h.loja.nv !== h.nivel) { const q = () => { const r = Math.random(); return r < .4 ? 0 : r < .8 ? 1 : r < .97 ? 2 : 3 }; h.loja = { dia, nv: h.nivel, itens: [...Object.keys(TIPOS), 'arma', 'arma'].map(t => fazerItem(t, h.classe, q(), h.nivel)) } } return h.loja.itens }
 export const npcDoAndar = a => NPCS.find(n => n.andar === a && a > 0)
 export const resgatado = (h, id) => { const n = NPCS.find(n => n.id === id); return !n.andar || !!h.npcs?.[id] }
 // ---------------- missoes. A historia vem em ordem; as avulsas sao sorteadas pela Capita.

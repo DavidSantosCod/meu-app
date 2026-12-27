@@ -19,6 +19,7 @@ export function luzDesenho() {
 const FRAG = `
 uniform sampler2D tC, tD; uniform vec2 px; uniform float uOut, uSat, uCont, uPoster, uSepia, uVin, uPontos, uPapel, uT; uniform vec3 uCor; varying vec2 vUv;
 float pd(vec2 o) { return texture2D(tD, vUv + o * px).x; }
+float bd(vec2 o) { float d = pd(o); return abs(pd(o + vec2(1., 0.)) + pd(o + vec2(-1., 0.)) - 2. * d) + abs(pd(o + vec2(0., 1.)) + pd(o + vec2(0., -1.)) - 2. * d); }
 vec3 cor(vec2 u) { return pow(texture2D(tC, u).rgb, vec3(.4545)); }
 float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
@@ -27,7 +28,11 @@ void main() {
   c = mix(vec3(l), c, uSat); c = (c - .5) * uCont + .5;
   if (uPoster > 0.) c = floor(c * uPoster + .5) / uPoster;
   if (uPontos > 0.) { vec2 q = gl_FragCoord.xy * mat2(.707, -.707, .707, .707) / 5.; float d = length(fract(q) - .5); c *= mix(1., smoothstep(.18, .34, d + l * .55), .55 * (1. - smoothstep(.25, .6, l))); }
-  if (uOut > 0.) { float d = pd(vec2(0.)); float e = abs(pd(vec2(1., 0.)) + pd(vec2(-1., 0.)) - 2. * d) + abs(pd(vec2(0., 1.)) + pd(vec2(0., -1.)) - 2. * d); float e2 = abs(pd(vec2(1., 1.)) + pd(vec2(-1., -1.)) - 2. * d) + abs(pd(vec2(1., -1.)) + pd(vec2(-1., 1.)) - 2. * d); c = mix(c, uCor, clamp(smoothstep(.00022, .0009, max(e, e2 * .7)) * uOut, 0., 1.)); }
+  if (uOut > 0.) {
+    // contorno pela profundidade. Um degrau so conta se o vizinho tambem acusar borda: linha continua fica, ponto solto (relevo miudo, folha de capim) some.
+    float e = bd(vec2(0.)), d = pd(vec2(0.)); float e2 = abs(pd(vec2(1., 1.)) + pd(vec2(-1., -1.)) - 2. * d) + abs(pd(vec2(1., -1.)) + pd(vec2(-1., 1.)) - 2. * d); e = max(e, e2 * .7);
+    float viz = max(max(bd(vec2(1., 0.)), bd(vec2(-1., 0.))), max(bd(vec2(0., 1.)), bd(vec2(0., -1.)))); e = min(e, viz * 1.6);
+    c = mix(c, uCor, clamp(smoothstep(.00034, .0012, e) * uOut, 0., 1.)); }
   if (uSepia > 0.) { float g = dot(c, vec3(.299, .587, .114)); c = mix(c, vec3(g * 1.12, g * .96, g * .72), uSepia); }
   if (uVin > 0.) { vec2 v = vUv - .5; c *= 1. - uVin * smoothstep(.25, .85, length(v) * 1.25); }
   gl_FragColor = vec4(c, 1.);
