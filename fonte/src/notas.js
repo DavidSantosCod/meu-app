@@ -1,6 +1,13 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 9, data: '27/12/2026', titulo: 'O mundo secreto', itens: [
+    'Pedaços de coração: são 8 escondidos pelo mundo. Cada 4 viram um coração inteiro, com +40 de vida e +3% de dano para sempre.',
+    '3 dungeons secretas com tesouro no fundo: a Cripta do Sino, a Caverna do Eremita e o Forno Esquecido. Cada uma precisa ser descoberta.',
+    '3 moradores escondidos: um pescador na praia, um eremita que só fala por charada e um mercador mascarado.',
+    '4 enigmas novos: a estátua faminta, o guardião da memória, os três tambores e a corrida dos marcos.',
+    'Leia a placa de rumores na praça da vila para as primeiras pistas. A lista completa fica na aba Segredos do mapa.',
+  ] },
   { v: 8, data: '27/12/2026', titulo: 'Mapa novo e mapa das dungeons', itens: [
     'O mapa do mundo foi redesenhado em pergaminho, com casas, pontes, árvores, montanhas e os nomes das regiões.',
     'Nova aba Dungeon no mapa: o andar vai sendo desenhado conforme você explora.',

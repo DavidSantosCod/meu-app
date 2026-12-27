@@ -73,3 +73,9 @@ Cenários e armas: KayKit, de Kay Lousberg (CC0). Heróis: Meshy. Interface e co
 - `site/s/m_*.mp3`: músicas (as mesmas faixas da pasta `Arquivos do Game/musicas`, do Pixabay) recodificadas a 80 kbps. `site/s/*.mp3`: efeitos dos pacotes RPG Audio e Interface Sounds do Kenney (CC0). `src/som.js` mistura os gravados com alguns sintetizados (magia, sino, portal).
 - `src/notas.js`: novidades por versão; a mais nova aparece uma vez ao abrir o jogo depois de atualizar. Para lançar: novo bloco no topo com `v` maior.
 - Retratos (`ui/rosto_*.webp`) e ícone (`icone*.png`) vieram do GPT.
+
+## Mundo secreto
+- `SECRETAS` (dados.js): dungeons secretas nas zonas 901 a 903, geradas por `mapaSecreta` (mapa.js) com a força de um andar comum e um baú de tesouro no fim.
+- `OCULTOS`: moradores escondidos (pescador, eremita, mascarado). Enigmas e conversas ficam em `mexer` e `oculto` (main.js).
+- Pedaços de coração em `h.cor`; cada 4 dão +40 de vida e +3% de dano (dados.js, `atributos`).
+- Teste: `t31.mjs` percorre todos os enigmas, os três moradores e as três dungeons secretas.

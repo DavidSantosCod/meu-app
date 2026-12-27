@@ -181,7 +181,7 @@ export class Heroi {
     }
     this.mix = new T.AnimationMixer(g); this.ac = {}; for (const c of M0.clipes) this.ac[c.name] = this.mix.clipAction(c)
     this.atual = 'parado'; this.ac.parado.play(); this.ate = 0; this.ini = 0; this.t = Math.random() * 3; this.giro = 0; this.x = this.z = this.r = 0; this.vel = 0; this.pulo = 0; this.pulod = .3; this.fl2 = 0; this.combo = 0; this.cur = null; this.capaA = .1
-    if (npc) { const a = feito('npc/' + npc.id); prender(a, O.Spine2 || O.Spine1); return }
+    if (npc) { const a = feito('npc/' + (npc.modelo || npc.id)); prender(a, O.Spine2 || O.Spine1); return }
     this.vis = vis; const f = vis.f || ['espada', 'arco', 'cajado'][classe], e = vis.e || 'base'; this.forma = f; this.pose = POSES[ESTILO[f]]; const w = this.arma = new T.Group(); w.add(feito(`arma/${modeloArma(f)}_${e}`)); w.scale.setScalar({ espadao: 1.42, varinha: .85, orbe: 1, besta: .82, cajado: .84, arcolongo: .95 }[f] || .9); this.raiz.add(w)
     if (f === 'espada') { this.escudo = feito('arma/escudo_' + e); this.raiz.add(this.escudo) }
     if (/^arco/.test(f)) { this.flecha = flechaMesh(); this.flecha.visible = false; this.raiz.add(this.flecha) }

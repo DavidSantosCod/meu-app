@@ -1,6 +1,6 @@
 // Mapas em dados puros (sem 3D): o anfitriao simula e todos desenham a partir daqui.
 // Camera olha de (+x,+z) para (-x,-z): "fundo" da tela = -x e -z.
-import { rng, chefeDo, temaDe, npcDoAndar, REGIOES, ORDEM_MENIR } from './dados.js'
+import { rng, chefeDo, temaDe, npcDoAndar, REGIOES, ORDEM_MENIR, SECRETAS } from './dados.js'
 
 export function mapaVila() {
   const pecas = [], blocos = []
@@ -73,9 +73,23 @@ export function mapaVila() {
   P('mundo/placa', 1.8, 4.2, .8, 1, .35); S('placa', 1.8, 4.2, 1.8, 'Ler o mural', { fala: 'PROCURA-SE: dez moedas antigas perdidas pela vila e arredores. Dizem que gostam de se esconder atrás das casas, nas ruínas, no trigo, na ponte e até na ilha. E quem vasculha barris e caixotes sempre acha alguma coisa.' })
   baus.push({ x: 9.4, z: -25.6, bom: false, nv: 2, est: 'bosque', rot: .3 }, { x: -24.8, z: 16.4, bom: false, nv: 3, est: 'bosque', rot: 1.2 }); blocos.push([9.4, -25.6, .8], [-24.8, 16.4, .8])
   for (let i = 0; i < 4; i++) P('vila/fence_wood_straight', 9.4 + i * 2.6, -10.2, 0, 4.4); P('vila/tent', 13.6, 18.4, -.4, 5.4, 1.5); P('dungeon/keg', 11.2, 17, 2, 1, .5);
+  // ---- mundo secreto: enigmas, moradores escondidos e entradas de dungeons secretas. vaga(): acha um lugar livre perto do ponto pedido
+  const vaga = (x, z, d = 1.6) => { for (let R = 0; R < 14; R += .7) for (let a = 0; a < 6.3; a += .5) { const u = x + Math.sin(a) * R, v = z + Math.cos(a) * R; if (base0(u, v) && livre(u, v, d) && regiao(u, v) === regiao(x, z)) return [+u.toFixed(1), +v.toFixed(1)] } return [x, z] }, base0 = (x, z) => Math.abs(x) < 66 && z > -66 && z < 62
+  const ocultos = [], entradas = {}, por = (m, q, rot, e, raio) => P(m, q[0], q[1], rot, e, raio)
+  { const q = vaga(49, 22, 3); por('dungeon/pillar_decorated', q, .4, 1.25, .8); P('dungeon/candle_triple', q[0] + 1.1, q[1] + .6, 0, 1.4); S('oferta', q[0], q[1], 2.4, 'Olhar a estátua'); P('mundo/placa', q[0] - 1.8, q[1] + 1.2, .8, 1, .35); S('placa', q[0] - 1.8, q[1] + 1.2, 1.7, 'Ler a pedra', { fala: 'Tenho fome de três coisas: do que escorre das gosmas, do que voa dos cogumelos e do que dorme na pedra à espera do ferreiro. Traga uma de cada e eu abro a mão.' }) }
+  { const c = vaga(-50, -6, 4.5), E = ['fogo', 'gelo', 'raio', 'agua']; por('dungeon/pillar_decorated', c, .78, 1.1, .8); S('memIni', c[0], c[1], 2.3, 'Tocar o guardião'); E.forEach((el, k) => { const x = c[0] + [3.4, 0, -3.4, 0][k], z = c[1] + [0, 3.4, 0, -3.4][k]; P('dungeon/column', x, z, 0, 1.15, .55); S('memCol', x, z, 1.7, 'Tocar a coluna', { k, el }) }); entradas[903] = vaga(c[0] - 6, c[1] - 5, 2.2); P('mundo/placa', c[0] + 2.4, c[1] + 2.6, .8, 1, .35); S('placa', c[0] + 2.4, c[1] + 2.6, 1.6, 'Ler a placa', { fala: 'O guardião mostra, você repete. Cinco luzes, sem errar. Quem tem boa memória encontra a porta do forno.' }) }
+  { const c = vaga(-6, 50, 3.5); [-2.6, 0, 2.6].forEach((dx, k) => { P('vila/barrel', c[0] + dx, c[1], 0, 5.4, .6); S('tambor', c[0] + dx, c[1], 1.25, 'Bater no tambor', { k }) }); P('mundo/placa', c[0] + 5, c[1] + .6, .8, 1, .35); S('placa', c[0] + 5, c[1] + .6, 1.6, 'Ler a placa', { fala: 'O primeiro tambor conta as pontes do rio. O do meio conta os baús que a vila esconde. O último conta as tochas apagadas das ruínas. Depois, peça para a concha ouvir.' }); P('mundo/menir_agua', c[0], c[1] + 3, .8, .8, .5); S('mare', c[0], c[1] + 3, 1.9, 'Chamar a maré') }
+  { const a = vaga(22, -50, 2), b = vaga(-48, -30, 2); P('mundo/placa', a[0], a[1], .8, 1.3, .4); S('corrIni', a[0], a[1], 2, 'Tocar o marco dos Picos'); P('mundo/placa', b[0], b[1], .8, 1.3, .4); S('corrFim', b[0], b[1], 2.2, 'Tocar o marco da Terra Queimada') }
+  { const q = vaga(-30, 55, 2); ocultos.push({ id: 'pescador', x: q[0], z: q[1], rot: 2.6 }); blocos.push([q[0], q[1], .6]); P('vila/bucket_water', q[0] + 1.2, q[1] + .4, 0, 6) }
+  { const q = vaga(32, -57, 2.5); ocultos.push({ id: 'eremita', x: q[0], z: q[1], rot: .6 }); blocos.push([q[0], q[1], .6]); P('vila/tent', q[0] + 2.6, q[1] - 1.6, .5, 5, 1.5); entradas[902] = vaga(q[0] - 6, q[1] + 3, 2.2) }
+  { const q = vaga(-60, 24, 2.5); ocultos.push({ id: 'mascarado', x: q[0], z: q[1], rot: 1.4 }); blocos.push([q[0], q[1], .6]); P('vila/rock_single_E', q[0] + 2.6, q[1] + 1.6, 1, 7, 1.3); P('vila/rock_single_A', q[0] + .4, q[1] + 3, 2, 7, 1.3); P('dungeon/crates_stacked', q[0] - 1.6, q[1] - 1.2, .4, .8, .9) }
+  entradas[901] = [-21.8, 18]
+  // sem ninhos de monstros em cima dos enigmas e dos moradores escondidos
+  { const calmos = [...seg.filter(s => /oferta|memIni|mare|corr/.test(s.id)), ...ocultos, ...Object.values(entradas).map(([x, z]) => ({ x, z }))]; for (let i = ninhos.length - 1; i >= 0; i--) if (calmos.some(c => Math.hypot(c.x - ninhos[i].x, c.z - ninhos[i].z) < 9)) ninhos.splice(i, 1) }
+  P('mundo/placa', 4.8, 1.4, .8, 1, .35); S('placa', 4.8, 1.4, 1.8, 'Ler os rumores', { fala: 'RUMORES DA VILA. Um velho pesca sozinho na Praia do Sol e resmunga de uma chave. Um eremita nos Picos Gelados só responde charadas. Na Terra Queimada, quatro colunas piscam para quem toca o guardião. No Bosque, uma estátua de pedra tem fome. Na praia, três tambores esperam a conta certa. E dizem que quem junta quatro pedaços de coração fica mais forte para sempre.' })
   const base = (x, z) => Math.abs(x) < 70 && z > -70 && z < 72 && !(x < -26.6 && z < -9.5 && x > -28.4 && z > -28.4) && !(z < -26.6 && x < -5.5 && z > -28.4 && x > -28.4)
   return {
-    zona: 0, pecas, blocos, dentro: (x, z) => base(x, z) && !agua(x, z), dentroAr: base, agua, regiao, anel, pontes, lago: LAGO, inicio: [0, 0], segredos: seg, moedas, coletas, armadilhas: [],
+    zona: 0, pecas, blocos, dentro: (x, z) => base(x, z) && !agua(x, z), dentroAr: base, agua, regiao, anel, pontes, lago: LAGO, inicio: [0, 0], segredos: seg, moedas, ocultos, entradas, coletas, armadilhas: [],
     brilhos, acoes: [{ t: 'descer', x: -17, z: -25.2, raio: 2.4, texto: 'Entrar na dungeon' }], baus, chefes: [], ninhos,
   }
 }
@@ -159,4 +173,6 @@ export function mover(m, x, z, dx, dz, r = .45, ar) {
   }
   return [nx, nz]
 }
-export const cacheMapas = () => { const c = new Map(); return (sem, z) => { const k = sem + ':' + z; if (!c.has(k)) c.set(k, z ? mapaDungeon(sem, z) : mapaVila()); return c.get(k) } }
+// Dungeon secreta: um andar pequeno sem descida, com um bau de tesouro no fim
+export function mapaSecreta(sem, z) { const S = SECRETAS[z], m = mapaDungeon(sem * 13 + z, S.eq), d = m.acoes[1]; if (m.npc) { m.blocos = m.blocos.filter(b => !(b[0] === m.npc.x && b[1] === m.npc.z)); m.npc = null } m.zona = z; m.secreta = z; m.nivel = S.eq; m.acoes = [{ ...m.acoes[0], texto: 'Sair para o mundo' }]; m.baus.forEach(b => { b.nv = S.eq + 1 }); m.baus.push({ x: d.x - .6, z: d.z + .8, bom: true, nv: S.eq + 3, tesouro: 1, rot: Math.PI / 4 }); m.blocos.push([d.x - .6, d.z + .8, .8]); return m }
+export const cacheMapas = () => { const c = new Map(); return (sem, z) => { const k = sem + ':' + z; if (!c.has(k)) c.set(k, z >= 900 ? mapaSecreta(sem, z) : z ? mapaDungeon(sem, z) : mapaVila()); return c.get(k) } }
