@@ -5,6 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
 const Core = require('./web/core.js');
+const { Fonts } = require('./fonts');
 
 const BIBLES = [
   { k: 'blivre', a: 'BLIVRE', n: 'Bíblia Livre' },
@@ -64,6 +65,7 @@ class Engine extends EventEmitter {
     if (!fs.existsSync(this.file('settings'))) this.flush('settings'); // guarda a senha do controle sorteada na primeira vez
     this.live = { seq: 0, mode: 'show', deck: null, index: -1, alert: '', alertStage: '', voice: '', timer: null, countdown: null, alertPos: this.db.settings.alertPos === 'top' ? 'top' : 'bottom', stageMsg: '', raffle: null, audio: null, video: { playing: false, t0: 0, pos: 0, loop: false, volume: 1 }, ppt: { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, error: '', busy: false } };
     this.host = { pick: async () => [], displays: () => [], addresses: () => [], lyrics: null };
+    this.fonts = new Fonts(() => this.libDir);
     this.ppt = null; this.bibleCache = new Map(); this.indexCache = new Map();
     this.openToday(); this.updateWall();
     setTimeout(() => this.autoBackup(), 5000).unref(); setInterval(() => this.autoBackup(), 3600 * 1000).unref();
@@ -329,13 +331,14 @@ class Engine extends EventEmitter {
 
   /* ---------- estado ---------- */
   changed() { this.live.seq++; this.emit('state'); }
-  state() { return { ...this.live, fade: this.db.settings.fade, trans: this.db.settings.trans, screens: this.db.settings.screens || {}, now: Date.now() }; }
+  state() { return { ...this.live, fade: this.db.settings.fade, trans: this.db.settings.trans, screens: this.db.settings.screens || {}, fontsRev: this.fonts.rev, now: Date.now() }; }
   summary() {
     const s = this.db.settings;
     return {
       songs: this.db.songs.map((x) => ({ id: x.id, title: x.title, artist: x.artist || '' })).sort((a, b) => a.title.localeCompare(b.title, 'pt')),
       hymns: this.db.hymns.map((h) => ({ n: h.n, t: h.t })), media: this.mediaList().map((m) => ({ id: m.id, name: m.name, kind: m.kind, yt: m.yt, dir: m.dir || '', auto: !!m.auto, missing: !m.auto && m.kind !== 'youtube' && !fs.existsSync(m.path) })),
       cultos: { active: this.db.cultos.active, list: this.db.cultos.list.map((c) => ({ id: c.id, name: c.name, count: c.items.length, days: c.days || [], time: c.time || '', wall: c.wall || null })) }, presets: this.db.presets, styles: this.db.styles, alerts: this.db.alerts,
+      fonts: this.fonts.families(),
       themes: this.db.themes, roteiro: this.db.roteiro, raffle: this.db.raffle, versions: this.versions(), books: Core.BK,
       settings: { bible: s.bible, hymnChorus: s.hymnChorus, church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port, screens: s.screens || {} },
     };
@@ -579,6 +582,17 @@ class Engine extends EventEmitter {
       case 'update.check': return this.host.update ? this.host.update() : { error: 'A atualização só funciona no aplicativo do Windows.' };
       case 'update.restart': if (this.host.restart) this.host.restart(); return { ok: true };
       case 'lyrics.import': return this.host.lyricsImport ? this.host.lyricsImport() : { error: 'A busca na internet só funciona no aplicativo do Windows.' };
+      case 'fonts.import': {
+        const files = Array.isArray(a.paths) ? a.paths.map(String) : await this.host.pick('font');
+        const added = this.fonts.importFiles(files);
+        if (added.length) { this.emit('db', 'fonts'); this.changed(); }
+        return added.length ? { ok: true, added } : files.length ? { error: 'Não consegui ler esses arquivos de fonte (use TTF, OTF, WOFF ou WOFF2).' } : { ok: true, added: [] };
+      }
+      case 'fonts.google': {
+        try { const family = await this.fonts.google(str(a.name, 60), process.env.DS_TESTE_FONTES); this.emit('db', 'fonts'); this.changed(); return { ok: true, family }; } catch (error) { return { error: error.message }; }
+      }
+      case 'fonts.remove': if (this.fonts.remove(str(a.family, 60))) { this.emit('db', 'fonts'); this.changed(); } return { ok: true };
+      case 'sites.open': return this.host.site ? (this.host.site(str(a.site, 20), str(a.q, 80)), { ok: true }) : { error: 'Abrir os sites só funciona no aplicativo do Windows.' };
       case 'lyrics.search': return this.host.lyrics ? (this.host.lyrics(str(a.q, 200), str(a.site, 20)), { ok: true }) : { error: 'A busca na internet só funciona no aplicativo do Windows.' };
       case 'preset.save': {
         const name = str(a.name, 60).trim() || 'Tema sem nome';

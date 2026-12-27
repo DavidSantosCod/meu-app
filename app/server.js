@@ -6,7 +6,7 @@ const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.bmp': 'image/bmp', '.avif': 'image/avif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mkv': 'video/x-matroska', '.mov': 'video/quicktime', '.avi': 'video/x-msvideo', '.ogv': 'video/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.flac': 'audio/flac', '.aac': 'audio/aac' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.bmp': 'image/bmp', '.avif': 'image/avif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mkv': 'video/x-matroska', '.mov': 'video/quicktime', '.avi': 'video/x-msvideo', '.ogv': 'video/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.flac': 'audio/flac', '.aac': 'audio/aac' };
 const PAGES = { '/': 'remote.html', '/controle': 'remote.html', '/operador': 'operator.html', '/tela': 'output.html', '/palco': 'stage.html' };
 
 function addresses(port) {
@@ -65,7 +65,7 @@ function start(engine, { webDir, port, pptDir }) {
         if (!local && !same(body.k || '', engine.db.settings.pin)) return json(res, 401, { error: 'Senha do controle incorreta.' });
         // Coisas que só o operador, no próprio PC, pode fazer.
         if (!local && body.name === 'settings.set') body.args = { bible: body.args && body.args.bible };
-        if (!local && /^(media\.(pick|add)|ppt\.(pick|open)|backup\.|screens\.|bible\.(import|remove)|hymns\.clear|lyrics\.|update\.|folder\.)/.test(body.name)) return json(res, 403, { error: 'Isso só dá para fazer no computador da projeção.' });
+        if (!local && /^(media\.(pick|add)|ppt\.(pick|open)|backup\.|screens\.|fonts\.|sites\.|bible\.(import|remove)|hymns\.clear|lyrics\.|update\.|folder\.)/.test(body.name)) return json(res, 403, { error: 'Isso só dá para fazer no computador da projeção.' });
         return json(res, 200, await engine.command(String(body.name), body.args || {}) || { ok: true });
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return; }
@@ -84,6 +84,8 @@ function start(engine, { webDir, port, pptDir }) {
       if (route === '/api/hymn') { const hymn = engine.db.hymns.find((h) => h.n === Number(url.searchParams.get('n'))); return hymn ? json(res, 200, { n: hymn.n, t: hymn.t, split: hymn.split || '', text: hymn.s.map((s) => (s.c ? 'Coro\n' : '') + s.x).join('\n\n') }) : json(res, 404, { error: 'Hino não encontrado.' }); }
       if (route === '/api/lyrics/search') return json(res, 200, engine.lyricSearch(url.searchParams.get('kind') === 'hymn' ? 'hymn' : 'song', url.searchParams.get('q') || ''));
       if (route === '/api/bible/search') return json(res, 200, engine.bibleSearch(url.searchParams.get('v') || engine.db.settings.bible, String(url.searchParams.get('q') || '').slice(0, 120)));
+      if (route === '/fontes.css') { res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(engine.fonts.css()); return; }
+      if (route.startsWith('/fontes/')) { let name = ''; try { name = decodeURIComponent(route.slice(8)); } catch { name = ''; } const file = engine.fonts.file(name); if (!file) { res.writeHead(404); res.end(); return; } return sendFile(req, res, file, 'max-age=604800'); }
       if (route.startsWith('/media/')) {
         const media = engine.mediaById(route.slice(7));
         if (!media) { res.writeHead(404); res.end(); return; }

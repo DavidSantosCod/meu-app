@@ -20,12 +20,18 @@
     now: function () { return Date.now() + DS.offset; },
     connect: function (onState, onDb, onPush) {
       var source = new EventSource('/api/events');
-      source.addEventListener('state', function (event) { var s = JSON.parse(event.data); DS.offset = s.now - Date.now(); DS.state = s; onState(s); });
+      source.addEventListener('state', function (event) { var s = JSON.parse(event.data); DS.offset = s.now - Date.now(); DS.state = s; DS.fonts(s.fontsRev); onState(s); });
       source.addEventListener('db', function (event) { if (onDb) onDb(JSON.parse(event.data).name); });
       source.addEventListener('push', function (event) { if (onPush) onPush(JSON.parse(event.data)); });
       source.onopen = function () { document.documentElement.classList.remove('offline'); };
       source.onerror = function () { document.documentElement.classList.add('offline'); };
       return source;
+    },
+    /** Carrega (ou recarrega) as fontes extras: baixadas do Google Fonts ou importadas. */
+    fonts: function (rev) {
+      if (!rev || rev === DS.fontsRev) return; DS.fontsRev = rev;
+      var link = document.getElementById('fontes-extra'); if (!link) { link = document.createElement('link'); link.id = 'fontes-extra'; link.rel = 'stylesheet'; document.head.appendChild(link); }
+      link.href = '/fontes.css?r=' + rev;
     },
     current: function (s) { return s && s.deck && s.deck.slides[s.index] || null; },
     next: function (s) { return s && s.deck && s.deck.slides[s.index + 1] || null; },

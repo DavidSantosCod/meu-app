@@ -247,7 +247,10 @@
       if (!timer) timer = setInterval(tick, 60);
       tick();
     }
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (view && keys.text) { var still = opts.still; opts.still = true; keys.text = null; update(view); opts.still = still; } });
+    // Quando uma fonte termina de carregar (inclusive as baixadas depois), o texto é medido de novo.
+    function refit() { if (view && keys.text) { var still = opts.still; opts.still = true; keys.text = null; update(view); opts.still = still; } }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+    if (document.fonts && document.fonts.addEventListener) { var refitTimer = null; document.fonts.addEventListener('loadingdone', function () { clearTimeout(refitTimer); refitTimer = setTimeout(refit, 150); }); }
     return { update: update, resize: resize, destroy: function () { clearInterval(timer); host.innerHTML = ''; } };
   }
   /** O que mostrar a partir do estado ao vivo; `which` = 0 para o slide atual, 1 para o próximo. */

@@ -68,4 +68,22 @@ class Updater {
     } finally { this.busy = false; }
   }
 }
-module.exports = { Updater, unzip, buildOf };
+/** Lista os arquivos de um ZIP qualquer (nome e conteúdo), sem gravar nada. Usado para abrir os pacotes baixados do Canva. */
+function zipEntries(buffer) {
+  let end = buffer.length - 22;
+  while (end >= 0 && buffer.readUInt32LE(end) !== 0x06054b50) end--;
+  if (end < 0) throw new Error('zip inválido');
+  const count = buffer.readUInt16LE(end + 10), out = [];
+  let at = buffer.readUInt32LE(end + 16);
+  for (let i = 0; i < count && i < 500; i++) {
+    if (buffer.readUInt32LE(at) !== 0x02014b50) throw new Error('zip inválido');
+    const method = buffer.readUInt16LE(at + 10), size = buffer.readUInt32LE(at + 20), nameLength = buffer.readUInt16LE(at + 28), extra = buffer.readUInt16LE(at + 30), comment = buffer.readUInt16LE(at + 32), local = buffer.readUInt32LE(at + 42);
+    const name = buffer.toString('utf8', at + 46, at + 46 + nameLength);
+    at += 46 + nameLength + extra + comment;
+    if (name.endsWith('/')) continue;
+    const start = local + 30 + buffer.readUInt16LE(local + 26) + buffer.readUInt16LE(local + 28), raw = buffer.subarray(start, start + size);
+    out.push({ name, data: method === 0 ? raw : method === 8 ? zlib.inflateRawSync(raw) : null });
+  }
+  return out;
+}
+module.exports = { Updater, unzip, zipEntries, buildOf };

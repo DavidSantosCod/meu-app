@@ -2,10 +2,10 @@
 'use strict';
 const { app, BrowserWindow, dialog, screen, Menu, powerSaveBlocker } = require('electron');
 const path = require('node:path');
-const { Engine } = require('./engine.js');
+const { Engine, IMG, VID, AUD } = require('./engine.js');
 const { start, addresses } = require('./server.js');
 const { PowerPoint } = require('./ppt.js');
-const { Updater } = require('./update.js');
+const { Updater, zipEntries } = require('./update.js');
 const fs = require('node:fs');
 
 app.setName('DS-Projetor');
@@ -100,6 +100,70 @@ function openLyrics(query, site) {
   win.loadURL(url);
 }
 
+/* ---------- Sites de vídeos e imagens grátis, Canva e Google Fonts: abrem numa janela do programa; o que for baixado ali entra na Mídia ---------- */
+const WEB = {
+  pexelsv: (q) => q ? 'https://www.pexels.com/pt-br/procurar/videos/' + encodeURIComponent(q) + '/' : 'https://www.pexels.com/pt-br/videos/',
+  pixabayv: (q) => q ? 'https://pixabay.com/pt/videos/search/' + encodeURIComponent(q) + '/' : 'https://pixabay.com/pt/videos/',
+  mixkit: (q) => q ? 'https://mixkit.co/free-stock-video/' + encodeURIComponent(q.replace(/\s+/g, '-')) + '/' : 'https://mixkit.co/free-stock-video/',
+  coverr: (q) => q ? 'https://coverr.co/s?q=' + encodeURIComponent(q) : 'https://coverr.co/',
+  pexelsi: (q) => q ? 'https://www.pexels.com/pt-br/procurar/' + encodeURIComponent(q) + '/' : 'https://www.pexels.com/pt-br/',
+  pixabayi: (q) => q ? 'https://pixabay.com/pt/images/search/' + encodeURIComponent(q) + '/' : 'https://pixabay.com/pt/',
+  unsplash: (q) => q ? 'https://unsplash.com/pt-br/s/fotografias/' + encodeURIComponent(q) : 'https://unsplash.com/pt-br',
+  canva: () => 'https://www.canva.com/',
+  gfonts: (q) => 'https://fonts.google.com/?subset=latin' + (q ? '&query=' + encodeURIComponent(q) : ''),
+};
+let siteWin = null, siteHooked = false;
+/** Onde os downloads ficam: na pasta da igreja (subpasta "Baixados"); sem pasta escolhida, em Downloads\DS-Projetor. */
+function downloadDir() {
+  const folder = engine.db.settings.folder, dir = folder ? path.join(folder, 'Baixados') : path.join(app.getPath('downloads'), 'DS-Projetor');
+  fs.mkdirSync(dir, { recursive: true }); return dir;
+}
+function freeName(dir, name) {
+  const safe = path.basename(name).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 120) || 'arquivo', ext = path.extname(safe), stem = safe.slice(0, safe.length - ext.length);
+  let file = path.join(dir, safe); for (let n = 2; fs.existsSync(file); n++) file = path.join(dir, `${stem} (${n})${ext}`);
+  return file;
+}
+/** Arquivo que chegou: entra na Mídia (e avisa o operador). ZIP do Canva é aberto e as imagens e vídeos de dentro são aproveitados. */
+async function received(file) {
+  let files = [file];
+  if (/\.zip$/i.test(file)) {
+    const dir = file.replace(/\.zip$/i, ''); files = [];
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      if (fs.statSync(file).size > 400 * 1024 * 1024) throw new Error('zip grande demais');
+      for (const entry of zipEntries(fs.readFileSync(file))) { const name = path.basename(entry.name); if (!entry.data || !(IMG.test(name) || VID.test(name) || AUD.test(name))) continue; const target = freeName(dir, name); fs.writeFileSync(target, entry.data); files.push(target); }
+      if (files.length) fs.unlinkSync(file);
+    } catch (error) { console.error(error); }
+  }
+  files = files.filter((f) => IMG.test(f) || VID.test(f) || AUD.test(f));
+  if (!files.length) return;
+  let ids = [];
+  if (engine.db.settings.folder) { if (engine.scanFolder()) engine.emit('db', 'media'); ids = files.map((f) => (engine.scanned.find((m) => m.path === f) || {}).id).filter(Boolean); }
+  else { const result = await engine.command('media.add', { paths: files }); ids = result.ids || []; }
+  engine.emit('push', { type: 'download', ids, names: files.map((f) => path.basename(f)) });
+}
+function openSite(site, query) {
+  const url = process.env.DS_TESTE_SITE || (WEB[site] || WEB.pexelsv)(String(query || '').trim());
+  if (siteWin && !siteWin.isDestroyed()) { siteWin.loadURL(url); siteWin.focus(); return; }
+  siteWin = new BrowserWindow({ width: 1280, height: 860, icon: ICON, title: 'Baixar da internet · o que você baixar aqui entra na Mídia', autoHideMenuBar: true, webPreferences: { partition: 'persist:sites', sandbox: true, contextIsolation: true, nodeIntegration: false } });
+  const win = siteWin, contents = win.webContents;
+  contents.setWindowOpenHandler(({ url: target }) => { if (/^https:/.test(target)) contents.loadURL(target); return { action: 'deny' }; });
+  contents.on('page-title-updated', (event) => event.preventDefault());
+  if (!siteHooked) {
+    siteHooked = true;
+    contents.session.on('will-download', (event, item) => {
+      const name = item.getFilename();
+      // Só mídia (e o ZIP do Canva) é guardada sozinha; qualquer outro tipo de arquivo é recusado.
+      if (!(IMG.test(name) || VID.test(name) || AUD.test(name) || /\.zip$/i.test(name))) { event.preventDefault(); engine.emit('push', { type: 'download', ids: [], names: [], refused: name }); return; }
+      const file = freeName(downloadDir(), name); item.setSavePath(file);
+      engine.emit('push', { type: 'downloading', name: path.basename(file) });
+      item.once('done', (done, state) => { if (state === 'completed') received(file).catch((error) => console.error(error)); else engine.emit('push', { type: 'download', ids: [], names: [], failed: path.basename(file) }); });
+    });
+  }
+  win.on('closed', () => { if (siteWin === win) siteWin = null; });
+  win.loadURL(url);
+}
+
 /* ---------- Google Slides: abre numa janela do programa, na tela do projetor, e passa os slides por teclas ---------- */
 let slidesWin = null;
 function openSlides(url) {
@@ -177,7 +241,7 @@ app.whenReady().then(async () => {
   if (process.platform === 'win32') { try { engine.ppt = new PowerPoint(work); } catch (error) { console.error(error); } }
   engine.host = {
     displays,
-    lyrics: openLyrics, lyricsImport: importLyrics,
+    lyrics: openLyrics, lyricsImport: importLyrics, site: openSite,
     update: () => updater ? updater.check() : { error: 'Atualização indisponível nesta execução.' }, updateInfo: () => updater ? updater.info() : { build: 0, ready: 0 },
     restart: () => { quitting = true; engine.flushAll(); app.relaunch(); app.quit(); },
     slides: openSlides, slidesKey, slidesClose: () => { if (slidesWin && !slidesWin.isDestroyed()) { const old = slidesWin; slidesWin = null; old.destroy(); } },
@@ -187,6 +251,7 @@ app.whenReady().then(async () => {
       const filters = kind === 'ppt' ? [{ name: 'Apresentações', extensions: ['pptx', 'ppt', 'pps', 'ppsx', 'pptm', 'odp'] }]
         : kind === 'image' ? [{ name: 'Imagens', extensions: IMAGES }] : kind === 'video' ? [{ name: 'Vídeos', extensions: VIDEOS }] : kind === 'audio' ? [{ name: 'Áudios', extensions: AUDIOS }]
           : [{ name: 'Imagens, vídeos e áudio', extensions: [...IMAGES, ...VIDEOS, ...AUDIOS] }];
+      if (kind === 'font') { const chosen = await dialog.showOpenDialog(operator, { title: 'Arquivos de fonte', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Fontes', extensions: ['ttf', 'otf', 'woff', 'woff2'] }] }); return chosen.canceled ? [] : chosen.filePaths; }
       if (kind === 'folder') { const chosen = await dialog.showOpenDialog(operator, { title: 'Pasta da igreja', properties: ['openDirectory', 'createDirectory'] }); return chosen.canceled ? [] : chosen.filePaths; }
       const result = await dialog.showOpenDialog(operator, { properties: kind === 'ppt' ? ['openFile'] : ['openFile', 'multiSelections'], filters });
       return result.canceled ? [] : result.filePaths;

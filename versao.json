@@ -1,7 +1,7 @@
 {
- "build": 4,
+ "build": 5,
  "file": "app.zip",
- "sha256": "a944dd11dcde26202eba7e181893c94450416c4cebd64c285b64e0e14bc78916",
+ "sha256": "bf1ddf13966421ae4f3352103ad31e0523bd6c8debfd17f9d968af2fbb80405c",
  "date": "2026-12-27",
- "notes": "Monitores: escolha o que vai para cada um (projeção, palco ou nada), projeção em mais de um monitor ao mesmo tempo, e ajuste da imagem por monitor: esticar, largura, altura, posição e canto por canto, com grade de teste."
+ "notes": "Fontes: baixar do Google Fonts ou importar arquivo (TTF, OTF, WOFF). Baixar da internet: sites de vídeos e imagens grátis e Canva numa janela do programa, com o download entrando direto na Mídia."
 }
