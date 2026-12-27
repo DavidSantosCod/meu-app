@@ -111,6 +111,16 @@
       renderPanelMarks();
     });
   }
+  /** Prévia de vídeo ou áudio só na tela do operador (não vai para a projeção). Só é refeita quando o item muda, para não reiniciar o player. */
+  var previewKey = '';
+  function mediaPreview() {
+    var m = sel && sel.type === 'media' && sel.slides[0] && sel.slides[0].media, key = m && (m.kind === 'video' || m.kind === 'audio') ? m.kind + m.id : '';
+    var box = $('mediaprev');
+    if (!box) { box = document.createElement('div'); box.id = 'mediaprev'; $('grid').parentNode.insertBefore(box, $('grid').nextSibling); }
+    $('grid').style.flex = key ? 'none' : '';
+    if (key === previewKey) return; previewKey = key;
+    box.innerHTML = key ? '<h5>Prévia <span class="mu">— toca só aqui, não vai para a projeção. Começa sem som; use o alto-falante do player se quiser ouvir.</span></h5><' + m.kind + ' controls muted preload="metadata" src="/media/' + esc(m.id) + '"></' + m.kind + '>' : '';
+  }
   var CHAPTERS = [50, 40, 27, 36, 34, 24, 21, 4, 31, 24, 22, 25, 29, 36, 10, 13, 10, 42, 150, 31, 12, 8, 66, 52, 5, 48, 12, 14, 3, 9, 1, 4, 7, 3, 3, 3, 2, 14, 4, 28, 16, 24, 21, 28, 16, 16, 13, 6, 6, 4, 4, 5, 3, 6, 4, 3, 1, 13, 5, 5, 3, 5, 1, 1, 1, 22];
   function chapters() {
     var cur = sel && sel.type === 'bible' && sel.spec.b === bibleBook ? sel.spec.c : -1, h = '';
@@ -170,6 +180,7 @@
   }
   function renderMid() {
     if (!S) return;
+    mediaPreview();
     var head = $('midhead'), grid = $('grid'), h = '';
     if (tab === 'bible' && bibleNav && db) { renderBibleNav(head, grid); return; }
     if (tab === 'ppt' && S.ppt.active) {
@@ -187,6 +198,7 @@
       return '<div class="cell' + (s.chorus ? ' ch' : '') + (live && i === S.index ? ' live' : '') + (i === mark ? ' mark' : '') + '" data-a="slide" data-i="' + i + '"><span class="n">' + esc(s.label) + '</span>' + body + '</div>';
     }).join('');
     grid.className = bible ? 'verses' : ''; grid.innerHTML = h || '<div class="empty">Este item está sem letra.</div>';
+    mediaPreview();
     var on = grid.querySelector('.cell.live'); if (on) on.scrollIntoView({ block: 'nearest' });
   }
   function renderBar() {

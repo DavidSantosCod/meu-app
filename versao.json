@@ -1,7 +1,7 @@
 {
- "build": 10,
+ "build": 11,
  "file": "app.zip",
- "sha256": "0181287438ad7549ebbf0cf37ec188170b934ca79c35538cb67f501ba3951ad4",
+ "sha256": "6d551f9679b8bcf9c60c547395b2c650f440f9f1d3e55f4af3c3da61526f8e21",
  "date": "2026-12-27",
- "notes": "Temas e tela do culto: botão para adicionar imagem ou vídeo de fundo direto do computador (e baixar da internet), sem passar pela aba Mídia."
+ "notes": "Prévia de vídeo e áudio na tela do operador (não vai para a projeção). Temas: adicionar imagem ou vídeo de fundo direto do computador."
 }
