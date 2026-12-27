@@ -25,3 +25,10 @@ Cenários e armas: KayKit, de Kay Lousberg (CC0). Heróis: Meshy. Interface e co
 - `src/cfg.js`: ajustes do aparelho (tamanho da interface, zoom, efeitos).
 - `blender/v3.py` e `empacotar_v3.mjs`: armas, conjuntos, cenários, moradores e monstros novos. `closes4.sh 'ic=icones()'` desenha os ícones dos equipamentos.
 - Testes: `t7.mjs` (sozinho), `t8.mjs` (dupla), `t10.mjs` (troca).
+
+## Skins de conjunto completo (corpo inteiro)
+1. `python3 skin/folha.py homem` desenha a folha do herói (frente, lado, costas). Mande ao GPT pedindo só a troca da roupa, na mesma pose.
+2. Salve o conceito em `skin/<nome>.png` e as medidas em `skin/<nome>.json` (veja `dragao_g_h.json`).
+3. `bash skin/faz.sh homem <nome>` esculpe o corpo, passa a pintura, põe os pesos do esqueleto e gera `skin/out_<nome>.glb` (precisa de `gcc -O3 -shared -fPIC -o skin/rast.so skin/rast.c -lm`).
+4. Reduza com `npx gltf-transform quantize`, salve em `site/m/skin_<set>_<classe>_<genero>.glb` e registre em `SKINS` (mundo3d.js). A pintura do inventário vai em `site/ui/pers_<classe>_<genero>_<set>.webp` (`skin/inv_recorta.py`) e em `PINTURAS` (ui.js).
+- `?demo=dragao` abre o jogo com um guerreiro de demonstração, sem gravar nada.

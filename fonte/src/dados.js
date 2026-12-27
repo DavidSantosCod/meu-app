@@ -187,7 +187,7 @@ export const titulo = h => { const e = especDe(h); return e < 0 ? CLASSES[h.clas
 export function conjunto(h) { const c = {}; for (const i of Object.values(h.equip)) if (i?.set) c[i.set] = (c[i.set] || 0) + 1; return c }
 export const setInteiro = h => { const s = h.equip.elmo?.set; return s && PECAS_SET.every(p => h.equip[p]?.set === s) ? s : null }
 // Resumo do visual, enviado aos outros aparelhos
-export const visual = h => { const a = h.equip.arma; return { f: formaDe(a || { classe: h.classe }), e: a?.est || 'base', q: a?.q || 0, m: a?.mais || 0, l: a?.el ? [a.el.t, a.el.n] : 0, s: setInteiro(h) || 0, c: h.equip.capa ? h.equip.capa.est || 'base' : 0 } }
+export const visual = h => { const a = h.equip.arma; return { f: formaDe(a || { classe: h.classe }), e: a?.est || 'base', q: a?.q || 0, m: a?.mais || 0, l: a?.el ? [a.el.t, a.el.n] : 0, s: h.semSkin ? 0 : setInteiro(h) || 0, c: h.equip.capa ? h.equip.capa.est || 'base' : 0 } }
 export function atributos(h, bs = []) {
   const c = CLASSES[h.classe], s = { vida: c.vida + c.porNivel * (h.nivel - 1), dano: c.dano + c.danoNivel * (h.nivel - 1), defesa: 0, crit: 8, critD: 1.8, vel: 0, velAtq: 0, recarga: 0, roubo: 0, evasao: 0, queima: 0, perfura: 0, dureza: 0, regen: 0, area: 0, folego: 0, congela: 0, elem: 0, danoP: 0, vidaP: 0, esqP: 0 }
   const soma = (o, k = 1) => { for (const e in o) s[e] = (s[e] || 0) + o[e] * k }

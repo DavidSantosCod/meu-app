@@ -13,3 +13,5 @@ window.npcs=()=>{const W=1600,H=500;R.setSize(W,H);R.setScissorTest(true);NPCS.f
 window.pronto=1
 
 window.perto=(l,ang=.25)=>{const W=1800,n=l.length,H=Math.round(W/n*1.5);R.setSize(W,H);R.setScissorTest(true);l.forEach(([g,c,v,a],i)=>{const s=new T.Scene();luz(s,'#9ccf7a');const h=new Heroi(g,c,v);s.add(h.raiz);for(let t=0;t<.6;t+=.02)h.passo(.02);if(a!=null){h.atacar(-1,1);for(let t=0;t<a;t+=.016)h.passo(.016)}const cam=new T.OrthographicCamera(-1.05,1.05,1.575,-1.575,.1,50);cam.position.set(Math.sin(ang)*10,3.5,Math.cos(ang)*10);cam.lookAt(0,1.15,0);cel(i,0,n,1,W,H,s,cam)})}
+import { skinDe, quandoSkin } from './mundo3d.js'
+window.skin=async(s,c,g)=>{if(!skinDe(s,c,g))await new Promise(r=>quandoSkin(r))}

@@ -26,6 +26,16 @@ for (const [f, g] of [['itens', [9, 3]], ['itens2', [9, 3]], ['equip', [22, 8]]]
   cen.scene.traverse(o => { if (!o.isMesh) return; const nome = nomeReal(o), g = solto(o.geometry); g.applyMatrix4(o.matrixWorld); const mt = o.material; if (!mats[mt.name]) { mt.map.colorSpace = T.SRGBColorSpace; mats[mt.name] = new T.MeshLambertMaterial({ map: mt.map, name: mt.name }) } geos[nome] = { g, m: mats[mt.name] } })
   M.herois = [h, m].map(g => { g.scene.traverse(o => { if (o.isMesh) o.material = new T.MeshLambertMaterial({ map: o.material.map }) }); const cx = new T.Box3().setFromObject(g.scene, true); prepararClipes(g); return { cena: g.scene, clipes: g.animations, esc: 2.1 / (cx.max.y - cx.min.y), y: cx.min.y } })
 }
+// ---- Skins de corpo inteiro (skin/): set completo troca o modelo todo. Chave: set_classe_genero
+export const SKINS = { dragao_0_0: 1 }
+const skins = {}; let aoSkin = () => {}; export const quandoSkin = f => { aoSkin = f }
+// textura mais nitida de longe e um pouco mais clara
+const nitido = m => { m.color.setScalar(1.18); m.map.anisotropy = 8; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', T.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -1.4 )')) }; m.customProgramCacheKey = () => 'pele' }
+const chaveSkin = (s, c, g) => `${s}_${c}_${g}`
+export function skinDe(s, c, g) { // devolve o corpo se ja carregou; senao comeca a carregar e avisa quando chegar
+  const k = chaveSkin(s, c, g); if (!SKINS[k]) return null; if (skins[k]) return skins[k].cena ? skins[k] : null; const b = M.herois[g]; skins[k] = {}
+  new GLTFLoader().loadAsync(`m/skin_${k}.glb?v=${VER}`).then(m => { m.scene.traverse(o => { if (o.isMesh) o.material = new T.MeshLambertMaterial({ map: o.material.map }) }); skins[k] = { cena: m.scene, clipes: b.clipes, esc: b.esc, y: b.y }; aoSkin(k) }).catch(() => { delete skins[k] }); return null
+}
 const nomeReal = o => (o.userData?.name || o.name).replace(/^(vila|dungeon|armas)_?\/?/, '$1/')
 function prepararClipes(g) { // mantem o corpo no lugar: quem anda e o jogo
   let hip; g.scene.traverse(o => { if (o.isBone && /Hips$/.test(o.name)) hip = o })
@@ -146,8 +156,8 @@ const suave = k => k * k * (3 - 2 * k)
 function tingir(m, cor) { const u = { value: new T.Color(cor) }; m.onBeforeCompile = s => { s.uniforms.tinta = u; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 tinta;').replace('#include <map_fragment>', '#include <map_fragment>\nfloat kt=smoothstep(.008,.03,max(diffuseColor.g,diffuseColor.b)-diffuseColor.r);float lt=dot(diffuseColor.rgb,vec3(.3,.55,.35));diffuseColor.rgb=mix(diffuseColor.rgb,tinta*clamp(lt*9.,.25,1.5),kt);') }; m.customProgramCacheKey = () => 'tinta'; m.needsUpdate = true }
 export class Heroi {
   constructor(genero, classe, vis = {}, npc) {
-    const M0 = M.herois[genero], g = this.corpo = clone(M0.cena); this.raiz = new T.Group(); this.eixo = new T.Group(); this.classe = classe; g.scale.multiplyScalar(M0.esc); g.position.y = -M0.y * M0.esc - EIXO; this.eixo.position.y = EIXO; this.eixo.add(g); this.raiz.add(this.eixo)
-    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = o.material.clone(); this.malha = o; const c = npc?.cor || TINTA[vis.s]; if (c) tingir(o.material, c) } }); this.raiz.updateMatrixWorld(true)
+    const pele = !npc && vis.s ? skinDe(vis.s, classe, genero) : null, M0 = pele || M.herois[genero], g = this.corpo = clone(M0.cena); this.raiz = new T.Group(); this.eixo = new T.Group(); this.classe = classe; g.scale.multiplyScalar(M0.esc); g.position.y = -M0.y * M0.esc - EIXO; this.eixo.position.y = EIXO; this.eixo.add(g); this.raiz.add(this.eixo)
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = o.material.clone(); if (pele) nitido(o.material); this.malha = o; const c = npc?.cor || (pele ? 0 : TINTA[vis.s]); if (c) tingir(o.material, c) } }); this.raiz.updateMatrixWorld(true)
     const O = this.o = {}; for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand']) O[n] = osso(g, n)
     const pos = b => b.getWorldPosition(V3()), prender = this.prender = (obj, b) => { this.raiz.add(obj); this.raiz.updateMatrixWorld(true); b.attach(obj) }
     this.br = {}; for (const s of ['Left', 'Right']) this.br[s] = [pos(O[s + 'Arm']).distanceTo(pos(O[s + 'ForeArm'])), pos(O[s + 'ForeArm']).distanceTo(pos(O[s + 'Hand']))]
@@ -157,7 +167,7 @@ export class Heroi {
     this.vis = vis; const f = vis.f || ['espada', 'arco', 'cajado'][classe], e = vis.e || 'base'; this.forma = f; this.pose = POSES[ESTILO[f]]; const w = this.arma = new T.Group(); w.add(feito(`arma/${f}_${e}`)); w.scale.setScalar({ varinha: .85, orbe: 1, besta: .82, cajado: .84, arcolongo: .95 }[f] || .9); this.raiz.add(w)
     if (f === 'espada') { this.escudo = feito('arma/escudo_' + e); this.raiz.add(this.escudo) }
     if (/^arco/.test(f)) { this.flecha = flechaMesh(); this.flecha.visible = false; this.raiz.add(this.flecha) }
-    if (vis.s) for (const [p, b] of [['elmo', 'Head'], ['ombro_e', 'LeftArm'], ['ombro_d', 'RightArm'], ['peito', 'Spine2'], ['saia', 'Hips'], ['luva_e', 'LeftForeArm'], ['luva_d', 'RightForeArm'], ['bota_e', 'LeftLeg'], ['bota_d', 'RightLeg']]) prender(feito(`set/${p}_${vis.s}_${classe}`), O[b] || O.Spine1)
+    this.pele = !!pele; if (pele) {} else if (vis.s) for (const [p, b] of [['elmo', 'Head'], ['ombro_e', 'LeftArm'], ['ombro_d', 'RightArm'], ['peito', 'Spine2'], ['saia', 'Hips'], ['luva_e', 'LeftForeArm'], ['luva_d', 'RightForeArm'], ['bota_e', 'LeftLeg'], ['bota_d', 'RightLeg']]) prender(feito(`set/${p}_${vis.s}_${classe}`), O[b] || O.Spine1)
     else { if (classe === 2) { const ch = feito('item/chapeu'); ch.scale.setScalar(.98); ch.position.set(pos(O.Head).x, 1.79, pos(O.Head).z - .02); ch.rotation.x = -.3; prender(ch, O.Head) } if (classe === 1 && !vis.c) { const q = peca('armas/quiver'), b = O.Spine2 || O.Spine1; q.scale.setScalar(.95); q.position.copy(pos(b)).add(V3(-.05, .08, -.3)); q.rotation.set(.1, 0, .5); prender(q, b) } }
     if (vis.c) { const c = this.capa = new T.Group(), m = feito('set/capa_' + vis.c); c.position.copy(m.position); m.position.set(0, 0, 0); c.add(m); prender(c, O.Spine2 || O.Spine1); this.capaQ = c.quaternion.clone() }
     this.encanto(vis)
@@ -469,9 +479,9 @@ const gTet = new T.TetrahedronGeometry(.13)
 let tGrad; const grad = () => { if (!tGrad) { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, '#000'); g.addColorStop(1, '#fff'); x.fillStyle = g; x.fillRect(0, 0, 4, 64); tGrad = new T.CanvasTexture(c) } return tGrad }
 // ---------------------------------------------------------------- Boneco do inventario: o heroi com tudo que esta usando
 export function boneco(tela, h) {
-  const R = new T.WebGLRenderer({ canvas: tela, alpha: true, antialias: true }), c = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 40), sol = new T.DirectionalLight('#fff', 2.2); sol.position.set(3, 5, 5); c.add(new T.HemisphereLight('#fff8e6', '#8a7a5a', 1.8), sol); cam.position.set(0, 2.6, 9); cam.lookAt(0, 1.18, 0)
+  const R = new T.WebGLRenderer({ canvas: tela, alpha: true, antialias: true }), c = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 40), sol = new T.DirectionalLight('#fff', 2.2); sol.position.set(3, 5, 5); c.add(new T.HemisphereLight('#fff8e6', '#8a7a5a', 1.8), sol); cam.position.set(0, 2.6, 9); cam.lookAt(0, 1.2, 0)
   let hv, vivo = true, giro = .35, ant = performance.now(), arr = null; const trocar = h => { if (hv) c.remove(hv.raiz); hv = new Heroi(h.genero, h.classe, visual(h)); hv.mudo = true; c.add(hv.raiz) }; trocar(h)
-  const laco = a => { if (!vivo) return; requestAnimationFrame(laco); const dt = Math.max(0, Math.min(.05, (a - ant) / 1000)); ant = a; const w = tela.clientWidth, H = tela.clientHeight; if (!w || !H) return; const p = Math.min(2, devicePixelRatio); if (tela.width !== Math.round(w * p) || tela.height !== Math.round(H * p)) { R.setPixelRatio(p); R.setSize(w, H, false); const z = 1.62, as = w / H; cam.left = -z * as; cam.right = z * as; cam.top = z; cam.bottom = -z; cam.updateProjectionMatrix() } if (arr == null) giro += dt * .35; hv.r = giro; hv.passo(dt); R.render(c, cam) }; requestAnimationFrame(laco)
+  const laco = a => { if (!vivo) return; requestAnimationFrame(laco); const dt = Math.max(0, Math.min(.05, (a - ant) / 1000)); ant = a; const w = tela.clientWidth, H = tela.clientHeight; if (!w || !H) return; const p = Math.min(2, devicePixelRatio); if (tela.width !== Math.round(w * p) || tela.height !== Math.round(H * p)) { R.setPixelRatio(p); R.setSize(w, H, false); const z = 1.5, as = w / H; cam.left = -z * as; cam.right = z * as; cam.top = z; cam.bottom = -z; cam.updateProjectionMatrix() } if (arr == null) giro += dt * .35; hv.r = giro; hv.passo(dt); R.render(c, cam) }; requestAnimationFrame(laco)
   tela.onpointerdown = e => { arr = e.clientX; tela.setPointerCapture(e.pointerId) }; tela.onpointermove = e => { if (arr != null) { giro += (e.clientX - arr) * .012; arr = e.clientX } }; tela.onpointerup = () => { arr = null }
   return { trocar, fim() { vivo = false; R.dispose(); R.forceContextLoss() } }
 }

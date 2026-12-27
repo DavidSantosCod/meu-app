@@ -13,5 +13,6 @@ await A.click('.tr>.bt'); await W(400); await B.evaluate(()=>[...document.queryS
 const f=()=>({n:__jogo.J.h.itens.map(i=>i.tipo),o:__jogo.J.h.ouro,m:__jogo.J.h.mat,ab:document.querySelector('#janela').hidden}); const a=await A.evaluate(f), c=await B.evaluate(f); ok('troca',a.o===400&&c.o===180&&a.n.join()==='elmo,capa,anel'&&c.n.join()==='arma'&&a.m.ferro===3&&c.m.ferro===2&&a.ab&&c.ab,JSON.stringify([a,c]))
 ok('gravou nos dois',await A.evaluate(()=>JSON.parse(localStorage.getItem('rpgcoop.v1')).herois.some(h=>h.ouro===400))&&await B.evaluate(()=>JSON.parse(localStorage.getItem('rpgcoop.v1')).herois.some(h=>h.ouro===180)))
 // cancelar nao mexe em nada; pedir pelo retrato
+await W(1500)
 await B.evaluate(()=>document.querySelector('#grupo>div').click()); await ate(A,()=>!!document.querySelector('#pedido')); await A.click('#pedido .s'); await ate(B,()=>!!document.querySelector('.trc')); await A.click('.tm .slot'); await W(300); await A.keyboard.press('Escape'); ok('cancelar fecha dos dois',await ate(B,()=>!document.querySelector('.trc'))&&(await A.evaluate(()=>__jogo.J.h.itens.length))===3)
 await b.close(); process.exit()

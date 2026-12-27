@@ -1,9 +1,9 @@
 import * as T from 'three'
-import { CLASSES, MONSTROS, HAB, MATERIAIS, RECEITAS, TROFEUS, RARIDADES, NPCS, HISTORIA, REGIOES, SEGREDOS, COLETAS, ELEM, ORDEM_MENIR, NIVEL_MAX, ATALHOS, atributos as calc, atualizar, danoRecebido, xpPara, pontos, rank, visual, somaMat, resgatado, historiaDe, sortearMissao, sortearReceita, titulo, temaDe, nomeItem, formaDe } from './dados.js'
+import { CLASSES, MONSTROS, HAB, MATERIAIS, RECEITAS, TROFEUS, RARIDADES, NPCS, HISTORIA, REGIOES, SEGREDOS, COLETAS, ELEM, ORDEM_MENIR, NIVEL_MAX, ATALHOS, atributos as calc, atualizar, danoRecebido, xpPara, pontos, rank, visual, somaMat, resgatado, historiaDe, sortearMissao, sortearReceita, titulo, temaDe, nomeItem, formaDe, SETS, PECAS_SET, novoHeroi, fabricar, receitasDe, fazerItem } from './dados.js'
 import { cacheMapas, mover } from './mapa.js'
 import { Sala } from './sala.js'
 import { abrirSala, entrarSala } from './rede.js'
-import { carregar, montarZona, Heroi, Monstro, lootMesh, Efeitos, P, Luz, feito } from './mundo3d.js'
+import { quandoSkin, carregar, montarZona, Heroi, Monstro, lootMesh, Efeitos, P, Luz, feito } from './mundo3d.js'
 import { $, el, aviso, feed, save, guardar, menu, mochila, arvore, conversar, missoes, mapaMundo, ajustes, spr, sprMat, janela, fecharJanela, rosto, esc, LIMITE } from './ui.js'
 import { toque, alternar } from './tela.js'
 import { iniciarTroca, pedirTroca, trocaMsg, cancelarTroca } from './troca.js'
@@ -178,7 +178,10 @@ function colher(c) { const j = J; j.trava = .7; j.hv.r = j.r = Math.atan2(c.x - 
 function soltarNpc(q) { const j = J, h = j.h, n = q.n; h.npcs[n.id] = 1; fx.explosao(q.x, q.z, 2.4, '#ffd24a'); fx.estilhaco(q.x, 1, q.z, '#8a93a3', 14, 4); zona3d.raiz.remove(q.preso); q.preso = null; aviso(`${n.nome} está livre!`, 1); const d = janela(`<div class="fala">${spr('npcs', n.ret)}<p><b>${n.nome}</b>${n.fala}</p></div><p class="nota">Agora você encontra ${n.gen ? 'ela' : 'ele'} na vila: ${n.texto.toLowerCase()}.</p><button class="bt p c">Até a vila!</button>`, 'Resgate', 'media'); d.querySelector('.c').onclick = fecharJanela; progresso('npc', n.id); ganharXp(60 + 40 * n.andar); fx.espera(2.5, () => { if (gente.includes(q)) { fx.subir(q.x, q.z, '#8fe0ff'); zona3d.raiz.remove(q.raiz); gente = gente.filter(o => o !== q) } }); sujou() }
 
 const chaveVis = h => h.genero + '' + h.classe + JSON.stringify(visual(h))
-function vestir() { const j = J, k = chaveVis(j.h); if (j.hv && j.gv === k) return; const a = j.hv; if (a) cena.remove(a.raiz); j.hv = new Heroi(j.h.genero, j.h.classe, visual(j.h)); j.gv = k; j.hv.x = j.x; j.hv.z = j.z; j.hv.r = j.r; cena.add(j.hv.raiz); if (a && j.hv.vis.s && !a.vis.s) { aviso('Conjunto completo!', 1); fx.subir(j.x, j.z, j.hv.cs || '#ffd24a'); fx.onda(j.x, j.z, 6, j.hv.cs || '#ffd24a', .8) } j.visN = 1 }
+function vestir() { const j = J, k = chaveVis(j.h); if (j.hv && j.gv === k) return; const a = j.hv; if (a) cena.remove(a.raiz); j.hv = new Heroi(j.h.genero, j.h.classe, visual(j.h)); j.gv = k; j.hv.x = j.x; j.hv.z = j.z; j.hv.r = j.r; cena.add(j.hv.raiz); if (a && j.hv.vis.s && !a.vis.s) { aviso('Conjunto completo!', 1); brilhoSet(j.x, j.z) } j.visN = 1 }
+// Troca de skin: clarao dourado que cobre o heroi enquanto o corpo muda
+function brilhoSet(x, z) { fx.pilarLuz(x, z, 1.5, 'luz', 1); fx.subir(x, z, '#ffd24a'); fx.clarao(x, 1.2, z, '#ffe9a0', 6, .5); fx.onda(x, z, 6, '#ffd24a', .8); fx.espera(.2, () => fx.onda(x, z, 4, '#fff0b0', .6)); P.jorro(x, 1, z, 50, 5, { cor: ['#ffd24a', '#fff2b0', '#ffffff'], t: 1.1, s0: .45, tp: 1, g: 3, vy: 3 }); Luz.clarao(x, 1.8, z, '#ffd24a', 70, 1) }
+quandoSkin(() => { if (previa) mostrarPrevia(); if (!J) return; if (J.hv && J.hv.vis.s && !J.hv.pele) { J.gv = 0; vestir() } for (const p of J.jog.values()) if (p.hv?.vis.s && !p.hv.pele) p.g = 0 })
 function mudarZona(z) {
   const j = J, volta = j.zona && !z; j.golpes = []; j.pocas = []; j.rol = j.pulo = null; j.vistoChefe = 0; j.luta = false; for (const c of [j.mon, j.loot]) { for (const o of c.values()) cena.remove(o.raiz || o.m); c.clear() } for (const p of j.jog.values()) if (p.hv) { cena.remove(p.hv.raiz); p.hv = null }
   irZona(z, j.sem); j.zona = z; j.baus = []; const i = mapaAtual.inicio; j.x = volta ? -20 : i[0]; j.z = volta ? -21 : i[1]; if (volta && j.morto === false && j.protegido > j.t) { j.x = i[0]; j.z = i[1] } j.chao = [j.x, j.z]; j.reg = null
@@ -331,4 +334,7 @@ function laco(a) {
 }
 addEventListener('pagehide', () => { gravar(); if (J?.convidado) J.enviar({ t: 'tchau' }) }); addEventListener('pageshow', e => { if (e.persisted && J?.convidado) sair('Você saiu da partida.') }); document.addEventListener('visibilitychange', () => { if (document.hidden) gravar() })
 window.__jogo = { get J() { return J }, save, mudarZona, atacar, usar, esquivar, pular, fx, P, R, cam, cfg, vestir, agir, abrirArvore, abrirMochila, abrirMapa, conversar: id => conversar(id, J.h, cbNpc()), premiar, darReceita, get gente() { return gente }, mapa: () => mapaAtual }
-save.ler(); aplicar(); await carregar(p => $('#carga i').style.width = p * 100 + '%'); abrirMenu(); requestAnimationFrame(laco); $('#carga').style.opacity = 0; setTimeout(() => $('#carga').remove(), 500)
+save.ler(); aplicar()
+// ?demo=dragao: guerreiro de demonstracao com o conjunto completo. Nada e gravado neste aparelho.
+const demo = new URLSearchParams(location.search).get('demo'); if (SETS[demo]) { const h = novoHeroi('Demo', 0, 0); Object.assign(h, { nivel: 30, andar: 13, ouro: 5000, pocoes: 9 }); for (const p of PECAS_SET) h.equip[p] = SETS[demo].receita ? fabricar(h, receitasDe(0).find(r => r.tipo === p && r.est === demo)) : { ...fazerItem(p, 0, 4, 25, { est: demo }), set: demo }; h.equip.arma = SETS[demo].receita ? fabricar(h, receitasDe(0).find(r => r.tipo === 'arma')) : fazerItem('arma', 0, 4, 25, { est: demo }); save.herois = [h]; save.atual = 0; save.gravar = () => {} }
+ await carregar(p => $('#carga i').style.width = p * 100 + '%'); abrirMenu(); requestAnimationFrame(laco); $('#carga').style.opacity = 0; setTimeout(() => $('#carga').remove(), 500)
