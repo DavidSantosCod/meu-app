@@ -13,19 +13,27 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let updater = null;
-let engine, port, operator = null, output = null, stage = null, outputKey = '', stageKey = '', quitting = false;
+let engine, port, operator = null, quitting = false;
 const base = () => `http://127.0.0.1:${port}`;
 const ICON = path.join(__dirname, 'icon.ico');
 
 function displays() {
   const primary = screen.getPrimaryDisplay().id;
-  return screen.getAllDisplays().map((d, i) => ({ id: d.id, primary: d.id === primary, label: `Tela ${i + 1}${d.id === primary ? ' (principal)' : ''} · ${d.size.width}×${d.size.height}`, bounds: d.bounds }));
+  // A tela onde está a janela do operador nunca recebe projeção em tela cheia: ela ficaria por cima do programa.
+  let own = null; try { if (operator && !operator.isDestroyed()) own = screen.getDisplayMatching(operator.getBounds()).id; } catch { own = null; }
+  return screen.getAllDisplays().map((d, i) => ({ id: d.id, primary: d.id === primary, operator: d.id === own, label: `Monitor ${i + 1}${d.id === primary ? ' (principal)' : ''} · ${d.size.width}×${d.size.height}`, bounds: d.bounds }));
 }
-/** Tela escolhida; sem escolha, a primeira que não é a principal (pulando as já usadas). */
-function pickDisplay(wanted, taken) {
-  const all = displays();
-  return all.find((d) => d.id === wanted) || all.find((d) => !d.primary && !taken.includes(d.id)) || null;
+/** O que vai para cada monitor: o que o usuário escolheu; sem escolha, a primeira tela livre vira projeção e a seguinte, palco. */
+function plan() {
+  const settings = engine.db.settings, conf = settings.screens || {}, role = (d) => (conf[d.id] || {}).role || 'auto';
+  const usable = displays().filter((d) => !d.operator && role(d) !== 'none');
+  let outs = usable.filter((d) => role(d) === 'out'), stages = usable.filter((d) => role(d) === 'stage');
+  const free = usable.filter((d) => role(d) === 'auto' && !d.primary);
+  if (!outs.length && free.length) outs = [free.shift()];
+  if (!stages.length && free.length) stages = [free.shift()];
+  return { outs, stages };
 }
+function pickDisplay() { return plan().outs[0] || null; }
 
 function createOperator() {
   operator = new BrowserWindow({ width: 1500, height: 900, minWidth: 1100, minHeight: 680, backgroundColor: '#161616', icon: ICON, title: 'DS-Projetor', autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') } });
@@ -96,7 +104,7 @@ function openLyrics(query, site) {
 let slidesWin = null;
 function openSlides(url) {
   if (slidesWin && !slidesWin.isDestroyed()) { const old = slidesWin; slidesWin = null; old.destroy(); }
-  const display = engine.db.settings.sim ? null : pickDisplay(engine.db.settings.output.display, []);
+  const display = engine.db.settings.sim ? null : pickDisplay();
   slidesWin = new BrowserWindow(display ? { ...display.bounds, frame: false, fullscreen: true, backgroundColor: '#000000', skipTaskbar: true, title: 'Google Slides', webPreferences: { partition: 'persist:slides', sandbox: true } } : { width: 960, height: 540, backgroundColor: '#000000', title: 'Google Slides', autoHideMenuBar: true, webPreferences: { partition: 'persist:slides', sandbox: true } });
   const win = slidesWin;
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -115,50 +123,51 @@ function simBounds(width, height, slot) {
   const area = screen.getPrimaryDisplay().workArea;
   return { width, height, x: area.x + area.width - width - 16, y: area.y + area.height - height - 16 - slot * (height + 40) };
 }
+/** Janelas abertas: chave "out:<id>", "stage:<id>", "out:janela" ou "stage:janela" → { win, sig }. */
+const wins = new Map();
+function openScreen(key, kind, display) {
+  const full = !!display, settings = engine.db.settings;
+  let win;
+  if (kind === 'out') {
+    // Projeção: janela sem moldura por cima de tudo (inclusive do PowerPoint), que não rouba o foco.
+    win = new BrowserWindow(full
+      ? { ...display.bounds, frame: false, transparent: true, backgroundColor: '#00000000', alwaysOnTop: true, focusable: false, skipTaskbar: true, resizable: false, hasShadow: false, show: false, title: 'Projeção', webPreferences: { backgroundThrottling: false, sandbox: true } }
+      : { ...simBounds(640, 360, 0), alwaysOnTop: true, backgroundColor: '#000000', icon: ICON, title: 'Simulação da projeção', autoHideMenuBar: true, show: false, webPreferences: { backgroundThrottling: false, sandbox: true } });
+    if (full) { win.setAlwaysOnTop(true, 'screen-saver'); win.setIgnoreMouseEvents(true); }
+    win.loadURL(base() + '/tela?local=1&tela=' + (full ? display.id : 'janela') + (full ? '&clear=1' : '') + (key === firstOut() ? '' : '&mudo=1'));
+    win.webContents.once('did-finish-load', () => syncOutput());
+  } else {
+    win = new BrowserWindow(full
+      ? { ...display.bounds, frame: false, backgroundColor: '#000000', skipTaskbar: true, focusable: false, show: false, title: 'Palco', webPreferences: { backgroundThrottling: false, sandbox: true } }
+      : { ...simBounds(560, 315, 1), alwaysOnTop: true, backgroundColor: '#000000', icon: ICON, title: 'Simulação do palco', autoHideMenuBar: true, show: false, webPreferences: { backgroundThrottling: false, sandbox: true } });
+    win.loadURL(base() + '/palco');
+    win.once('ready-to-show', () => win.showInactive());
+  }
+  // Fechar a janela de simulação no X desliga a projeção (ou o palco).
+  win.on('closed', () => { const cur = wins.get(key); if (!cur || cur.win !== win) return; wins.delete(key); if (!quitting && !full && settings[kind === 'out' ? 'output' : 'stage'].on) engine.command('settings.set', { [kind === 'out' ? 'output' : 'stage']: { on: false, display: null } }); });
+  return win;
+}
+let wantedKeys = [];
+function firstOut() { return wantedKeys.find((k) => k.startsWith('out:')) || ''; }
 function applyScreens() {
-  const settings = engine.db.settings;
-  // Projeção: janela sem moldura por cima de tudo (inclusive do PowerPoint), que não rouba o foco.
-  const outDisplay = settings.output.on && !settings.sim ? pickDisplay(settings.output.display, []) : null;
-  const wantOut = settings.output.on ? (outDisplay ? 'd' + outDisplay.id + JSON.stringify(outDisplay.bounds) : 'janela') : '';
-  if (wantOut !== outputKey) {
-    if (output) { const old = output; output = null; old.destroy(); }
-    outputKey = wantOut;
-    if (wantOut) {
-      const full = !!outDisplay;
-      output = new BrowserWindow(full
-        ? { ...outDisplay.bounds, frame: false, transparent: true, backgroundColor: '#00000000', alwaysOnTop: true, focusable: false, skipTaskbar: true, resizable: false, hasShadow: false, show: false, title: 'Projeção', webPreferences: { backgroundThrottling: false, sandbox: true } }
-        : { ...simBounds(640, 360, 0), alwaysOnTop: true, backgroundColor: '#000000', icon: ICON, title: 'Simulação da projeção', autoHideMenuBar: true, show: false, webPreferences: { backgroundThrottling: false, sandbox: true } });
-      const win = output;
-      if (full) { win.setAlwaysOnTop(true, 'screen-saver'); win.setIgnoreMouseEvents(true); }
-      win.loadURL(base() + '/tela?local=1' + (full ? '&clear=1' : ''));
-      win.on('closed', () => { if (output === win && !quitting) { output = null; outputKey = ''; if (engine.db.settings.output.on) engine.command('settings.set', { output: { on: false, display: engine.db.settings.output.display } }); } });
-      win.webContents.once('did-finish-load', () => syncOutput());
-    }
-  }
-  const stageDisplay = settings.stage.on && !settings.sim ? pickDisplay(settings.stage.display, outDisplay ? [outDisplay.id] : []) : null;
-  const wantStage = settings.stage.on ? (stageDisplay && (!outDisplay || stageDisplay.id !== outDisplay.id) ? 'd' + stageDisplay.id + JSON.stringify(stageDisplay.bounds) : 'janela') : '';
-  if (wantStage !== stageKey) {
-    if (stage) { const old = stage; stage = null; old.destroy(); }
-    stageKey = wantStage;
-    if (wantStage) {
-      const full = wantStage !== 'janela';
-      stage = new BrowserWindow(full
-        ? { ...stageDisplay.bounds, frame: false, backgroundColor: '#000000', skipTaskbar: true, focusable: false, show: false, title: 'Palco', webPreferences: { backgroundThrottling: false, sandbox: true } }
-        : { ...simBounds(560, 315, 1), alwaysOnTop: true, backgroundColor: '#000000', icon: ICON, title: 'Simulação do palco', autoHideMenuBar: true, show: false, webPreferences: { backgroundThrottling: false, sandbox: true } });
-      const win = stage;
-      win.loadURL(base() + '/palco');
-      win.once('ready-to-show', () => win.showInactive());
-      win.on('closed', () => { if (stage === win && !quitting) { stage = null; stageKey = ''; if (engine.db.settings.stage.on) engine.command('settings.set', { stage: { on: false, display: engine.db.settings.stage.display } }); } });
-    }
-  }
+  const settings = engine.db.settings, { outs, stages } = settings.sim ? { outs: [], stages: [] } : plan();
+  const want = new Map();
+  if (settings.output.on) { if (outs.length) outs.forEach((d) => want.set('out:' + d.id, { kind: 'out', display: d })); else want.set('out:janela', { kind: 'out', display: null }); }
+  if (settings.stage.on) { if (stages.length) stages.forEach((d) => want.set('stage:' + d.id, { kind: 'stage', display: d })); else want.set('stage:janela', { kind: 'stage', display: null }); }
+  wantedKeys = [...want.keys()];
+  const sig = (key, w) => key + (w.display ? JSON.stringify(w.display.bounds) : '') + (key === firstOut() ? 'som' : '');
+  for (const [key, cur] of [...wins]) if (!want.has(key) || cur.sig !== sig(key, want.get(key))) { wins.delete(key); cur.win.destroy(); }
+  for (const [key, w] of want) if (!wins.has(key)) wins.set(key, { sig: sig(key, w), win: openScreen(key, w.kind, w.display) });
   syncOutput();
 }
-/** "Esconder" tira a janela da frente: o que estiver atrás (o PowerPoint) aparece exatamente onde estava. */
+/** "Esconder" tira as janelas de projeção da frente: o que estiver atrás (o PowerPoint) aparece exatamente onde estava. */
 function syncOutput() {
-  if (!output || output.isDestroyed() || output.webContents.isLoading()) return;
-  const hidden = engine.live.mode === 'hide' && !engine.live.raffle && outputKey !== 'janela';
-  if (hidden && output.isVisible()) output.hide();
-  if (!hidden && !output.isVisible()) { output.showInactive(); if (outputKey !== 'janela') output.setAlwaysOnTop(true, 'screen-saver'); }
+  for (const [key, { win }] of wins) {
+    if (!key.startsWith('out:') || win.isDestroyed() || win.webContents.isLoading()) continue;
+    const full = key !== 'out:janela', hidden = engine.live.mode === 'hide' && !engine.live.raffle && full;
+    if (hidden && win.isVisible()) win.hide();
+    if (!hidden && !win.isVisible()) { win.showInactive(); if (full) win.setAlwaysOnTop(true, 'screen-saver'); }
+  }
 }
 
 app.whenReady().then(async () => {
@@ -187,6 +196,11 @@ app.whenReady().then(async () => {
   // Como no Holyrics: ao abrir, a projeção já começa ligada (quando há um projetor ou a simulação está ativa).
   if (engine.db.settings.autoStart !== false && !engine.db.settings.output.on && (engine.db.settings.sim || screen.getAllDisplays().length > 1)) { engine.db.settings.output.on = true; engine.save('settings'); }
   createOperator();
+  // Escolha de tela das versões antigas vira a escolha por monitor.
+  { const s = engine.db.settings; s.screens = s.screens || {}; let moved = false;
+    for (const [key, role] of [['output', 'out'], ['stage', 'stage']]) if (s[key].display != null) { if (!s.screens[s[key].display]) s.screens[s[key].display] = { role, stretch: false, geo: null }; s[key].display = null; moved = true; }
+    if (moved) engine.save('settings'); }
+  let movedTimer = null; operator.on('moved', () => { clearTimeout(movedTimer); movedTimer = setTimeout(applyScreens, 800); });
   engine.on('screens', applyScreens);
   engine.on('state', syncOutput);
   screen.on('display-added', applyScreens); screen.on('display-removed', applyScreens); screen.on('display-metrics-changed', applyScreens);

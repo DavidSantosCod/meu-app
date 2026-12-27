@@ -10,7 +10,10 @@
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 html.clear,html.clear body{background:transparent}
-#host{position:fixed;inset:0}
+#host{position:fixed;left:0;top:0;width:100vw;height:100vh;transform-origin:0 0;overflow:hidden}
+#grade{position:absolute;inset:0;display:none;z-index:99;pointer-events:none;background:linear-gradient(#fff,#fff) 50% 0/2px 100% no-repeat,linear-gradient(#fff,#fff) 0 50%/100% 2px no-repeat,repeating-linear-gradient(0deg,rgba(255,255,255,.35) 0 1px,transparent 1px 10%),repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 1px,transparent 1px 10%),rgba(10,40,70,.85);border:6px solid #ffd400;box-sizing:border-box;color:#fff;font:700 4vmin system-ui,sans-serif;align-items:center;justify-content:center;text-shadow:0 2px 8px #000}
+#grade.on{display:flex}#grade i{position:absolute;width:9vmin;height:9vmin;border:6px solid #ff3b30;box-sizing:border-box}
+#grade i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}#grade i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}#grade i:nth-child(3){right:0;bottom:0;border-left:0;border-top:0}#grade i:nth-child(4){left:0;bottom:0;border-right:0;border-top:0}
 #tap{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.7);color:#fff;font:600 22px system-ui,sans-serif;text-align:center;padding:24px;cursor:pointer}
 html.offline #off{display:block}
 #off{display:none;position:fixed;right:12px;bottom:10px;color:#ff8d8d;font:600 14px system-ui,sans-serif;opacity:.8}
@@ -26,8 +29,24 @@ html.offline #off{display:block}
 (function () {
   var local = DS.params.get('local') === '1', clear = DS.params.get('clear') === '1';
   if (clear) document.documentElement.classList.add('clear');
-  var stage = Stage(document.getElementById('host'), { audio: local, clear: clear });
-  DS.connect(function (state) { stage.update(Stage.view(state, 0)); });
+  var host = document.getElementById('host'), tela = DS.params.get('tela') || '', geoKey = '';
+  var stage = Stage(host, { audio: local && DS.params.get('mudo') !== '1', clear: clear });
+  var grade = document.createElement('div'); grade.id = 'grade'; grade.innerHTML = '<i></i><i></i><i></i><i></i><span>Ajuste da projeção</span>'; host.appendChild(grade);
+  /** Ajuste da imagem neste monitor: esticar, largura, altura, posição e os quatro cantos (correção de trapézio). */
+  function geometry(conf) {
+    var W = window.innerWidth, H = window.innerHeight, g = conf && conf.geo, stretch = !!(conf && conf.stretch);
+    var key = JSON.stringify([W, H, g, stretch]); if (key === geoKey) return; geoKey = key;
+    // Esticar: a imagem 16:9 é deformada até ocupar a tela inteira, em vez de sobrar faixa preta.
+    var sw = W, sh = stretch ? W * 9 / 16 : H;
+    host.style.width = sw + 'px'; host.style.height = sh + 'px';
+    if (!g && !stretch) { host.style.transform = ''; return; }
+    g = g || { w: 100, h: 100, x: 0, y: 0, c: [[0, 0], [0, 0], [0, 0], [0, 0]] };
+    var w = W * g.w / 100, h = H * g.h / 100, x0 = (W - w) / 2 + W * g.x / 100, y0 = (H - h) / 2 + H * g.y / 100;
+    var base = [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]], dst = base.map(function (p, i) { var c = g.c[i] || [0, 0]; return [p[0] + W * c[0] / 100, p[1] + H * c[1] / 100]; });
+    host.style.transform = DS.pin(sw, sh, dst);
+  }
+  var lastConf = null; window.addEventListener('resize', function () { geoKey = ''; geometry(lastConf); });
+  DS.connect(function (state) { lastConf = tela && state.screens ? state.screens[tela] : null; geometry(lastConf); grade.className = tela && state.geoTest === tela ? 'on' : ''; stage.update(Stage.view(state, 0)); });
   if (!local) {
     // Em TVs e celulares: um toque coloca em tela cheia e mantém a tela acesa.
     var tap = document.getElementById('tap');

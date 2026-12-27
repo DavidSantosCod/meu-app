@@ -56,7 +56,7 @@ class Engine extends EventEmitter {
     super();
     this.dataDir = dataDir; this.appDir = appDir;
     fs.mkdirSync(dataDir, { recursive: true });
-    this.db = { settings: { port: 8090, pin: String(crypto.randomInt(1000, 10000)), bible: 'blivre', hymnChorus: true, church: '', sim: false, folder: '', uiTheme: 'dark', autoStart: true, autoUpdate: true, fade: 0.6, pptTheme: '', alertPos: 'bottom', bible2: '', trans: { style: 'cross', time: 0.6, text: 'cross', textTime: 0.3 }, output: { on: false, display: null }, stage: { on: false, display: null }, stageNext: true, stageNextLines: 1, ...this.read('settings', {}) } };
+    this.db = { settings: { port: 8090, pin: String(crypto.randomInt(1000, 10000)), bible: 'blivre', hymnChorus: true, church: '', sim: false, folder: '', uiTheme: 'dark', autoStart: true, autoUpdate: true, fade: 0.6, pptTheme: '', alertPos: 'bottom', bible2: '', trans: { style: 'cross', time: 0.6, text: 'cross', textTime: 0.3 }, output: { on: false, display: null }, stage: { on: false, display: null }, stageNext: true, stageNextLines: 1, screens: {}, ...this.read('settings', {}) } };
     this.scanned = []; this.saveTimers = {};
     this.db.settings.trans = { style: 'cross', time: 0.6, text: 'cross', textTime: 0.3, ...(this.db.settings.trans && typeof this.db.settings.trans === 'object' ? this.db.settings.trans : {}) };
     this.libDir = this.libraryDir(this.db.settings.folder);
@@ -329,7 +329,7 @@ class Engine extends EventEmitter {
 
   /* ---------- estado ---------- */
   changed() { this.live.seq++; this.emit('state'); }
-  state() { return { ...this.live, fade: this.db.settings.fade, trans: this.db.settings.trans, now: Date.now() }; }
+  state() { return { ...this.live, fade: this.db.settings.fade, trans: this.db.settings.trans, screens: this.db.settings.screens || {}, now: Date.now() }; }
   summary() {
     const s = this.db.settings;
     return {
@@ -337,7 +337,7 @@ class Engine extends EventEmitter {
       hymns: this.db.hymns.map((h) => ({ n: h.n, t: h.t })), media: this.mediaList().map((m) => ({ id: m.id, name: m.name, kind: m.kind, yt: m.yt, dir: m.dir || '', auto: !!m.auto, missing: !m.auto && m.kind !== 'youtube' && !fs.existsSync(m.path) })),
       cultos: { active: this.db.cultos.active, list: this.db.cultos.list.map((c) => ({ id: c.id, name: c.name, count: c.items.length, days: c.days || [], time: c.time || '', wall: c.wall || null })) }, presets: this.db.presets, styles: this.db.styles, alerts: this.db.alerts,
       themes: this.db.themes, roteiro: this.db.roteiro, raffle: this.db.raffle, versions: this.versions(), books: Core.BK,
-      settings: { bible: s.bible, hymnChorus: s.hymnChorus, church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port },
+      settings: { bible: s.bible, hymnChorus: s.hymnChorus, church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port, screens: s.screens || {} },
     };
   }
   /** Só para o operador (no próprio PC): senha do controle, telas e endereços. */
@@ -641,6 +641,21 @@ class Engine extends EventEmitter {
         return this.command('deck.open', { spec: item.spec, index: item.index || 0 });
       }
       case 'theme.set': if (defaultThemes[a.kind]) { db.themes[a.kind] = this.fixTheme(a.theme, a.kind); this.save('themes'); this.updateWall(); this.changed(); this.refreshDeck(); } return { ok: true };
+      case 'screens.set': {
+        // Cada monitor (ou a janela de simulação, "janela"): o que vai para ele e o ajuste da imagem.
+        const id = str(a.id, 30); if (!/^(janela|-?\d+)$/.test(id)) return { error: 'Tela inválida.' };
+        const all = this.db.settings.screens || (this.db.settings.screens = {}), cur = all[id] || { role: 'auto', stretch: false, geo: null };
+        if (['auto', 'none', 'out', 'stage'].includes(a.role)) cur.role = a.role;
+        if (typeof a.stretch === 'boolean') cur.stretch = a.stretch;
+        if (a.geo === null) cur.geo = null;
+        else if (a.geo && typeof a.geo === 'object') {
+          const lim = (v, min, max, d) => { v = Number(v); return Number.isFinite(v) ? Math.round(Math.max(min, Math.min(max, v)) * 100) / 100 : d; };
+          const c = Array.isArray(a.geo.c) ? a.geo.c : [];
+          cur.geo = { w: lim(a.geo.w, 10, 200, 100), h: lim(a.geo.h, 10, 200, 100), x: lim(a.geo.x, -100, 100, 0), y: lim(a.geo.y, -100, 100, 0), c: [0, 1, 2, 3].map((i) => [lim((c[i] || [])[0], -60, 60, 0), lim((c[i] || [])[1], -60, 60, 0)]) };
+        }
+        all[id] = cur; this.save('settings'); if (a.role) this.emit('screens'); this.changed(); return { ok: true };
+      }
+      case 'screens.test': live.geoTest = /^(janela|-?\d+)$/.test(str(a.id, 30)) ? str(a.id, 30) : ''; this.changed(); return { ok: true };
       case 'settings.set': {
         const s = db.settings, v = a || {};
         if (typeof v.bible === 'string' && this.versions().some((x) => x.k === v.bible)) {

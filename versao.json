@@ -1,7 +1,7 @@
 {
- "build": 3,
+ "build": 4,
  "file": "app.zip",
- "sha256": "cf46abaa34913c684f5f0aab3702a4ae0093f5822a2bfc8e4f3f9fac98fc1019",
+ "sha256": "a944dd11dcde26202eba7e181893c94450416c4cebd64c285b64e0e14bc78916",
  "date": "2026-12-27",
- "notes": "Arrastar arquivos para a janela, busca por trecho da letra, duas versões da Bíblia lado a lado, vários versículos num slide, cronômetro no palco, contagem regressiva na projeção, quem canta por slide, cópia de segurança diária e importação de vários arquivos de música."
+ "notes": "Monitores: escolha o que vai para cada um (projeção, palco ou nada), projeção em mais de um monitor ao mesmo tempo, e ajuste da imagem por monitor: esticar, largura, altura, posição e canto por canto, com grade de teste."
 }

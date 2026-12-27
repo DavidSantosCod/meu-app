@@ -264,7 +264,7 @@
     Promise.all([loadHost(), loadDb()]).then(function () {
       var s = db.settings, ds = host.displays, list = function (cur) { return opt('', 'Automática (a tela que não é a principal)', cur == null ? '' : cur) + ds.map(function (d) { return opt(d.id, d.label, cur); }).join(''); };
       openDlg('<h3><span>Configurações</span><button class="g" data-a="close">✕</button></h3><div class="body"><h5>Pasta da igreja</h5><p class="mu" style="line-height:1.55">Uma pasta só para tudo: as imagens e vídeos que estiverem nela aparecem na aba Mídia sem copiar nada, e as letras, a Harpa, os temas e os cultos ficam salvos dentro dela (subpasta “DS-Projetor dados”). Bom para manter num pendrive, no OneDrive ou numa pasta de rede.</p><p class="u" style="font:600 13px ui-monospace,Consolas,monospace;word-break:break-all;margin:6px 0">' + esc(host.folder || 'Nenhuma pasta escolhida (dados em ' + host.dataDir + ')') + '</p><div style="display:flex;gap:8px"><button class="p" data-a="folder-pick">Escolher pasta…</button>' + (host.folder ? '<button data-a="folder-off">Parar de usar</button>' : '') + '</div><h5>Telas</h5>' + (ds.length ? '' : '<p class="mu">As telas aparecem aqui quando o programa roda no Windows.</p>') +
-        '<label class="f"><span>Projeção</span><select id="c-out">' + list(s.output.display) + '</select></label><label class="f"><span>Palco (retorno)</span><select id="c-stage">' + list(s.stage.display) + '</select></label><p class="mu">Com uma tela só, a projeção abre numa janela para você testar. O palco também pode ir para um celular ou TV pela rede (veja “Celular e telas”).</p>' +
+        '<div class="tools"><button class="p" data-a="screens">🖥 Monitores e ajuste da projeção</button></div><p class="mu">Escolha o que vai para cada monitor (projeção, palco ou nada) e ajuste tamanho, posição e cantos da imagem. Com uma tela só, a projeção abre numa janela para você testar. O palco também pode ir para um celular ou TV pela rede (veja “Celular e telas”).</p>' +
         '<h5>Opções</h5><label class="f"><input type="checkbox" id="c-auto"' + (s.autoStart !== false ? ' checked' : '') + '> Ao abrir o programa, já começar projetando</label><label class="f"><input type="checkbox" id="c-chorus"' + (s.hymnChorus ? ' checked' : '') + '> Na Harpa, repetir o coro depois de cada estrofe</label><label class="f"><input type="checkbox" id="c-next"' + (s.stageNext ? ' checked' : '') + '> No palco, mostrar a prévia da próxima letra</label><label class="f"><span>Prévia no palco</span><select id="c-nextlines">' + opt(1, 'Só o início (1 linha)', s.stageNextLines) + opt(2, 'As 2 primeiras linhas', s.stageNextLines) + opt(0, 'A estrofe inteira', s.stageNextLines) + '</select></label><h5>Transições</h5><label class="f"><span>Troca de tela</span><select id="c-tstyle">' + [['cut', 'Corte seco'], ['cross', 'Cross fade (uma dissolve na outra)'], ['fade', 'Fade (apaga e depois acende)'], ['slide', 'Deslizar'], ['zoom', 'Zoom']].map(function (x) { return opt(x[0], x[1], s.trans.style); }).join('') + '</select><input id="c-ttime" type="number" min="0" max="5" step="0.1" value="' + s.trans.time + '" style="flex:0 0 70px" title="Tempo em segundos"><span class="mu">s</span></label><label class="f"><span>Troca de letra</span><select id="c-xstyle">' + [['cut', 'Corte seco'], ['cross', 'Cross fade'], ['fade', 'Fade (sai e depois entra)']].map(function (x) { return opt(x[0], x[1], s.trans.text); }).join('') + '</select><input id="c-xtime" type="number" min="0" max="5" step="0.1" value="' + s.trans.textTime + '" style="flex:0 0 70px" title="Tempo em segundos"><span class="mu">s</span></label><p class="mu">Troca de tela vale para fundos, imagens, vídeos e a tela do culto. A animação de entrada da letra continua vindo do tema.</p><label class="f"><span>Tirar/voltar letra</span><span style="flex:1" class="mu">Fade</span><input id="c-fade" type="number" min="0" max="5" step="0.1" value="' + s.fade + '" style="flex:0 0 70px"><span class="mu">s · tecla C</span></label><label class="f"><span>Senha do controle</span><input id="c-pin" inputmode="numeric" maxlength="8" value="' + esc(host.pin) + '" style="max-width:140px"></label>' +
         '<h5>Atualização</h5><p class="mu">Versão em uso: <b>' + (host.update ? host.update.build : 0) + '</b>' + (host.update && host.update.ready > host.update.build ? ' · versão ' + host.update.ready + ' baixada, vale ao reiniciar' : '') + '</p><label class="f"><input type="checkbox" id="c-update"' + (s.autoUpdate !== false ? ' checked' : '') + '> Procurar e baixar atualizações sozinho pela internet</label><div style="display:flex;gap:8px"><button data-a="update-check">Procurar atualização agora</button></div><h5>Cópia de segurança</h5><p class="mu" style="line-height:1.5">O programa faz sozinho uma cópia por dia (músicas, Harpa, temas, cultos e avisos) e guarda as 7 últimas em:<br><span class="u" style="font:600 12.5px ui-monospace,Consolas,monospace;word-break:break-all">' + esc(host.backupDir || '') + '</span></p><div class="tools" style="display:flex;gap:8px;flex-wrap:wrap"><button data-a="backup-now">Fazer cópia agora</button><button data-a="backup-out">Salvar cópia em outro lugar</button><button data-a="backup-in">Restaurar de uma cópia</button></div></div><div class="foot"><button data-a="close">Cancelar</button><button class="p" data-a="config-save">Salvar</button></div>', true);
     });
@@ -403,6 +403,13 @@
     'update-restart': function () { if (confirm('Reiniciar o programa agora para usar a versão nova? A projeção fecha por alguns segundos.')) DS.cmd('update.restart'); },
     'quick-media': function (el) { DS.cmd('media.pick', { kind: el.dataset.k, culto: $('qculto').checked }).then(function (r) { if (r.ok && r.ids && r.ids.length) quickAdded(r.ids); else if (r.ok && !local) toast('Escolher arquivos só funciona no computador da projeção.', true); }); },
     voice: function (el) { DS.cmd('voice', { v: el.dataset.v }); },
+    screens: function () { loadHost().then(screensDlg); },
+    'screen-geo': function (el) { geoDlg(el.dataset.id, el.dataset.label); },
+    'geo-corner': function (el) { geoState.corner = +el.dataset.c; geoPaint(); },
+    'geo-reset': function () { geoState.geo = geoBlank(); geoSend(); geoPaint(); },
+    'geo-test': function () { geoState.test = !geoState.test; DS.cmd('screens.test', { id: geoState.test ? geoState.id : '' }); geoPaint(); },
+    'geo-nudge': function (el) { geoNudge(+el.dataset.x, +el.dataset.y, lastClick && lastClick.shiftKey ? 1 : 0.1); },
+    'geo-back': function () { DS.cmd('screens.test', { id: '' }); loadDb().then(function () { loadHost().then(screensDlg); }); },
     'timer-go': function () { renderStageBox.minutes = Number($('tmin').value) || 40; renderStageBox.label = $('tlabel').value; document.activeElement && document.activeElement.blur(); DS.cmd('timer', { minutes: renderStageBox.minutes, label: renderStageBox.label }); },
     'timer-stop': function () { DS.cmd('timer', { do: 'stop' }); },
     'count-go': function (el) { var until = el.dataset.k === 'until' ? $('cuntil').value : ''; DS.cmd('countdown', { minutes: el.dataset.k === 'until' ? 0 : Number($('cmin').value) || 5, until: until, text: $('ctext').value }).then(function (r) { if (r.ok) toast('Contagem no ar'); }); },
@@ -478,7 +485,7 @@
     rot: function (el) { var item = db.roteiro.find(function (x) { return x.id === el.dataset.id; }); if (!item) return; if (item.spec.type === 'ppt') { tab = 'ppt'; renderTabs(); renderPanel(); } else select(item.spec, item.spec.type === 'bible' ? item.index : -1); },
     'rot-del': function (el) { DS.cmd('roteiro.set', { items: db.roteiro.filter(function (x) { return x.id !== el.dataset.id; }) }); },
     'rot-clear': function () { if (confirm('Esvaziar o culto?')) DS.cmd('roteiro.set', { items: [] }); },
-    'config-save': function () { var num = function (v) { return v === '' ? null : Number(v); }; DS.cmd('settings.set', { output: { on: db.settings.output.on, display: num($('c-out').value) }, stage: { on: db.settings.stage.on, display: num($('c-stage').value) }, hymnChorus: $('c-chorus').checked, autoStart: $('c-auto').checked, autoUpdate: $('c-update').checked, fade: Number($('c-fade').value) || 0, trans: { style: $('c-tstyle').value, time: Number($('c-ttime').value) || 0, text: $('c-xstyle').value, textTime: Number($('c-xtime').value) || 0 }, stageNext: $('c-next').checked, stageNextLines: Number($('c-nextlines').value), pin: $('c-pin').value.trim() }).then(function (r) { if (r.ok) { if (!/^\d{4,8}$/.test($('c-pin').value.trim())) toast('A senha precisa ter de 4 a 8 números; mantive a anterior.', true); else toast('Configurações salvas'); closeDlg(); } }); },
+    'config-save': function () { var num = function (v) { return v === '' ? null : Number(v); }; DS.cmd('settings.set', { hymnChorus: $('c-chorus').checked, autoStart: $('c-auto').checked, autoUpdate: $('c-update').checked, fade: Number($('c-fade').value) || 0, trans: { style: $('c-tstyle').value, time: Number($('c-ttime').value) || 0, text: $('c-xstyle').value, textTime: Number($('c-xtime').value) || 0 }, stageNext: $('c-next').checked, stageNextLines: Number($('c-nextlines').value), pin: $('c-pin').value.trim() }).then(function (r) { if (r.ok) { if (!/^\d{4,8}$/.test($('c-pin').value.trim())) toast('A senha precisa ter de 4 a 8 números; mantive a anterior.', true); else toast('Configurações salvas'); closeDlg(); } }); },
     'backup-out': function () { DS.cmd('backup.export').then(function (r) { if (!r.ok) return; var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(r.data)], { type: 'application/json' })); a.download = 'ds-projetor-copia.json'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); }); },
     'backup-in': function () { pickFile('.json', function (text) { DS.cmd('backup.import', { text: text }).then(function (r) { if (r.ok) toast('Cópia restaurada'); }); }); },
   };
@@ -555,6 +562,65 @@
   });
 
   setInterval(function () { var b = $('tbtn'); if (!b || !S || !S.timer) return; var left = Math.round((S.timer.end - DS.now()) / 1000), abs = Math.abs(left); b.textContent = '⏱ ' + (left < 0 ? '+' : '') + Math.floor(abs / 60) + ':' + ('0' + abs % 60).slice(-2); b.style.background = left < 0 ? '#b3261e' : ''; }, 500);
+
+  /* ---------- monitores: o que vai para cada um e o ajuste da imagem ---------- */
+  function screenConf(id) { return (db.settings.screens || {})[id] || { role: 'auto', stretch: false, geo: null }; }
+  function screensDlg() {
+    var ds = host.displays || [], auto = { out: null, stage: null }, free = ds.filter(function (d) { return !d.operator && !d.primary && screenConf(d.id).role === 'auto'; });
+    if (!ds.some(function (d) { return !d.operator && screenConf(d.id).role === 'out'; })) auto.out = free.shift();
+    if (!ds.some(function (d) { return !d.operator && screenConf(d.id).role === 'stage'; })) auto.stage = free.shift();
+    var rows = ds.map(function (d) {
+      var c = screenConf(d.id), now = d.operator ? 'Tela do operador' : c.role === 'out' || auto.out === d ? 'Projeção' : c.role === 'stage' || auto.stage === d ? 'Palco' : 'Nada';
+      return '<div class="scr' + (d.operator ? ' own' : '') + '"><div class="mon" style="aspect-ratio:' + d.bounds.width + '/' + d.bounds.height + '"><b>' + esc(d.label.replace(/^Monitor (\d+).*/, '$1')) + '</b><span>' + now + '</span></div><div class="opt"><b>' + esc(d.label) + '</b>' +
+        (d.operator ? '<p class="mu">É onde está esta janela. Para projetar nele, arraste o programa para outro monitor.</p>' :
+          '<label class="f"><span>O que vai</span><select data-scr-role="' + d.id + '">' + opt('auto', 'Automático (agora: ' + now.toLowerCase() + ')', c.role) + opt('out', 'Projeção', c.role) + opt('stage', 'Palco (retorno)', c.role) + opt('none', 'Nada', c.role) + '</select></label>' +
+          '<label class="f"><input type="checkbox" data-scr-stretch="' + d.id + '"' + (c.stretch ? ' checked' : '') + '> Esticar a imagem para ocupar a tela toda (sem faixas pretas)</label>' +
+          '<button data-a="screen-geo" data-id="' + d.id + '" data-label="' + esc(d.label) + '">📐 Posição, tamanho e cantos' + (c.geo ? ' · ajustado' : '') + '</button>') + '</div></div>';
+    }).join('');
+    var j = screenConf('janela');
+    openDlg('<h3><span>Monitores</span><button class="g" data-a="close">✕</button></h3><div class="body">' + (ds.length ? rows : '<p class="mu">A lista de monitores só aparece no aplicativo do Windows.</p>') +
+      '<div class="scr"><div class="mon" style="aspect-ratio:16/9;border-style:dashed"><b>▣</b><span>Simulação</span></div><div class="opt"><b>Janela de simulação</b><p class="mu">Aparece quando não há monitor para a projeção. Serve para treinar o ajuste.</p><button data-a="screen-geo" data-id="janela" data-label="Janela de simulação">📐 Posição, tamanho e cantos' + (j.geo ? ' · ajustado' : '') + '</button></div></div>' +
+      '<p class="mu">Dá para mandar a projeção para mais de um monitor ao mesmo tempo (ex.: projetor e TV), cada um com o seu ajuste. O som sai só pelo primeiro.</p></div>');
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.dataset.scrRole) DS.cmd('screens.set', { id: t.dataset.scrRole, role: t.value }).then(function () { loadDb().then(function () { loadHost().then(screensDlg); }); });
+    if (t.dataset.scrStretch) DS.cmd('screens.set', { id: t.dataset.scrStretch, stretch: t.checked }).then(loadDb);
+  });
+  var geoState = null, CORNERS = ['↖ Cima esquerda', '↗ Cima direita', '↘ Baixo direita', '↙ Baixo esquerda'];
+  function geoBlank() { return { w: 100, h: 100, x: 0, y: 0, c: [[0, 0], [0, 0], [0, 0], [0, 0]] }; }
+  function geoSend() { clearTimeout(geoSend.t); geoSend.t = setTimeout(function () { var g = geoState.geo, blank = JSON.stringify(g) === JSON.stringify(geoBlank()); DS.cmd('screens.set', { id: geoState.id, geo: blank ? null : g }); }, 40); }
+  function geoNudge(dx, dy, step) { var g = geoState.geo, k = geoState.corner; if (k < 0) { g.x = Math.round((g.x + dx * step) * 100) / 100; g.y = Math.round((g.y + dy * step) * 100) / 100; } else { g.c[k][0] = Math.round((g.c[k][0] + dx * step) * 100) / 100; g.c[k][1] = Math.round((g.c[k][1] + dy * step) * 100) / 100; } geoSend(); geoPaint(); }
+  function geoPaint() {
+    var g = geoState.geo, box = $('geo'); if (!box) return;
+    var num = function (id, label, v, min, max) { return '<label class="f"><span>' + label + '</span><input type="range" data-geo="' + id + '" min="' + min + '" max="' + max + '" step="0.1" value="' + v + '"><input type="number" data-geo="' + id + '" min="' + min + '" max="' + max + '" step="0.1" value="' + v + '" style="flex:0 0 76px"><span class="mu">%</span></label>'; };
+    // Miniatura: a tela em cinza e, por cima, o contorno da imagem ajustada.
+    var P = [[0, 0], [1, 0], [1, 1], [0, 1]].map(function (p, i) { var w = g.w / 100, h = g.h / 100; return [((1 - w) / 2 + g.x / 100 + p[0] * w + g.c[i][0] / 100) * 160 + 40, ((1 - h) / 2 + g.y / 100 + p[1] * h + g.c[i][1] / 100) * 90 + 30]; });
+    var svg = '<svg viewBox="0 0 240 150" style="width:240px;flex:none"><rect x="40" y="30" width="160" height="90" fill="#000" stroke="#777"/><polygon points="' + P.map(function (p) { return p.join(','); }).join(' ') + '" fill="rgba(80,160,255,.35)" stroke="#6ab0ff" stroke-width="1.5"/>' + P.map(function (p, i) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (geoState.corner === i ? 6 : 4) + '" fill="' + (geoState.corner === i ? '#ffd400' : '#fff') + '" data-a="geo-corner" data-c="' + i + '" style="cursor:pointer"/>'; }).join('') + '</svg>';
+    var k = geoState.corner, cur = k < 0 ? [g.x, g.y] : g.c[k];
+    box.innerHTML = '<div style="display:flex;gap:14px;align-items:center">' + svg + '<div style="flex:1;min-width:0">' + num('w', 'Largura', g.w, 10, 200) + num('h', 'Altura', g.h, 10, 200) + num('x', 'Horizontal', g.x, -100, 100) + num('y', 'Vertical', g.y, -100, 100) + '</div></div>' +
+      '<h5>Canto por canto</h5><div class="voices"><button data-a="geo-corner" data-c="-1" class="' + (k < 0 ? 'on' : '') + '">✥ Imagem inteira</button>' + CORNERS.map(function (name, i) { return '<button data-a="geo-corner" data-c="' + i + '" class="' + (k === i ? 'on' : '') + '">' + name + '</button>'; }).join('') + '</div>' +
+      '<div style="display:flex;gap:14px;align-items:center;margin-top:10px"><div class="pad"><button data-a="geo-nudge" data-x="0" data-y="-1" style="grid-area:u">▲</button><button data-a="geo-nudge" data-x="-1" data-y="0" style="grid-area:l">◀</button><button data-a="geo-nudge" data-x="1" data-y="0" style="grid-area:r">▶</button><button data-a="geo-nudge" data-x="0" data-y="1" style="grid-area:d">▼</button></div><div style="flex:1"><b>' + (k < 0 ? 'Imagem inteira' : CORNERS[k]) + '</b>: ' + cur[0].toFixed(1) + '% na horizontal, ' + cur[1].toFixed(1) + '% na vertical<p class="mu" style="margin:4px 0 0">Escolha um canto e mova com os botões ou com as setas do teclado. Com Shift anda de 1 em 1; sem Shift, de 0,1 em 0,1.</p></div></div>' +
+      '<div class="tools" style="display:flex;gap:8px;margin-top:12px"><button data-a="geo-test" class="' + (geoState.test ? 'on' : '') + '">▦ Grade de teste nesta tela</button><button data-a="geo-reset">Zerar ajuste</button><span style="flex:1"></span><button class="p" data-a="geo-back">Pronto</button></div>';
+  }
+  function geoDlg(id, label) {
+    var c = screenConf(id); geoState = { id: String(id), geo: c.geo ? JSON.parse(JSON.stringify(c.geo)) : geoBlank(), corner: -1, test: true };
+    DS.cmd('screens.test', { id: geoState.id });
+    var d = openDlg('<h3><span>Ajuste · ' + esc(label) + '</span><button class="g" data-a="geo-back">✕</button></h3><div class="body" id="geo"></div>');
+    d.close = function () { DS.cmd('screens.test', { id: '' }); geoState = null; loadDb(); };
+    geoPaint();
+  }
+  document.addEventListener('input', function (e) {
+    var key = e.target.dataset && e.target.dataset.geo; if (!key || !geoState) return;
+    var v = Number(e.target.value); if (!isFinite(v)) return; geoState.geo[key] = v; geoSend();
+    Array.prototype.forEach.call(document.querySelectorAll('[data-geo="' + key + '"]'), function (n) { if (n !== e.target) n.value = v; });
+    var poly = document.querySelector('#geo svg'); if (poly && e.target.type === 'range') { clearTimeout(geoPaint.t); geoPaint.t = setTimeout(function () { if (document.activeElement && document.activeElement.type !== 'number') geoPaint(); }, 250); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!geoState || !$('geo') || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'range') return;
+    var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return;
+    e.preventDefault(); e.stopImmediatePropagation(); if (e.target.blur && e.target.type === 'range') e.target.blur(); geoNudge(d[0], d[1], e.shiftKey ? 1 : 0.1);
+  }, true);
 
   /* ---------- arrastar e soltar arquivos na janela ---------- */
   var MEDIA_EXT = /\.(png|apng|jpe?g|jfif|gif|webp|bmp|avif|svg|ico|mp4|webm|mkv|mov|m4v|avi|ogv|mp3|wav|ogg|m4a|flac|aac)$/i;
