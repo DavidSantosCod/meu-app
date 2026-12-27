@@ -123,3 +123,6 @@ html.light #modal{background:rgba(40,40,45,.45)}
 .voices{display:flex;flex-wrap:wrap;gap:4px}.voices button{flex:1 1 30%;padding:6px 4px;font-size:12.5px}.voices button.on{box-shadow:none;color:#fff}
 #quick{height:42px;display:flex;align-items:center;gap:6px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line);overflow:hidden}
 #quick b{font-size:11px;letter-spacing:.14em;color:var(--mute);margin-right:4px}#quick button{padding:5px 11px;font-size:13px}#quick input[type=text]{flex:0 1 300px;min-width:120px;padding:5px 9px}#quick .sp{flex:1}#quick label{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;white-space:nowrap}
+.row.lyr b{white-space:normal}.row.lyr b span{display:block;font-weight:400;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .vtag{position:absolute;left:34px;top:3px;font-size:10px;font-weight:800;color:#fff;border-radius:99px;padding:1px 7px;text-transform:uppercase}
+html.dropping body:after{content:"Solte aqui: imagens, vídeos, áudios, letras (TXT/JSON) ou apresentação";position:fixed;inset:14px;border:3px dashed var(--ring);border-radius:18px;background:rgba(20,20,22,.82);color:#fff;font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:50;pointer-events:none}

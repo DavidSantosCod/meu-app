@@ -67,3 +67,7 @@
 .st-black.on{opacity:1}
 .st-foot,.st-lower{transition:translate .3s ease}
 .st.alb .st-foot,.st.alb .st-lower{translate:0 -92px}
+.st-count{display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;text-shadow:0 6px 30px rgba(0,0,0,.6)}
+.st-count.on{display:flex}
+.st-count .ct{font-size:84px;font-weight:600;letter-spacing:.02em;opacity:.95;padding:0 120px}
+.st-count .cn{font-size:330px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:.02em}

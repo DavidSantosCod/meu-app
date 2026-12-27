@@ -28,7 +28,7 @@ function pickDisplay(wanted, taken) {
 }
 
 function createOperator() {
-  operator = new BrowserWindow({ width: 1500, height: 900, minWidth: 1100, minHeight: 680, backgroundColor: '#161616', icon: ICON, title: 'DS-Projetor', autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  operator = new BrowserWindow({ width: 1500, height: 900, minWidth: 1100, minHeight: 680, backgroundColor: '#161616', icon: ICON, title: 'DS-Projetor', autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') } });
   operator.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   operator.webContents.on('will-navigate', (event, url) => { if (!url.startsWith(base())) event.preventDefault(); });
   operator.loadURL(base() + '/operador');

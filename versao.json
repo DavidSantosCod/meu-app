@@ -1,7 +1,7 @@
 {
- "build": 2,
+ "build": 3,
  "file": "app.zip",
- "sha256": "ffa30db46ca3f78c90a0cf24bb08540b29798dc23f08ee9098a23c8f3c0e2c9d",
+ "sha256": "cf46abaa34913c684f5f0aab3702a4ae0093f5822a2bfc8e4f3f9fac98fc1019",
  "date": "2026-12-27",
- "notes": "Primeira versão publicada, com atualização automática"
+ "notes": "Arrastar arquivos para a janela, busca por trecho da letra, duas versões da Bíblia lado a lado, vários versículos num slide, cronômetro no palco, contagem regressiva na projeção, quem canta por slide, cópia de segurança diária e importação de vários arquivos de música."
 }

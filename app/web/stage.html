@@ -11,6 +11,9 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:Montserrat
 #top{position:fixed;left:0;right:0;top:0;height:9vh;display:flex;align-items:center;gap:2vw;padding:0 2vw;background:#11131c;border-bottom:.3vh solid #252838;font-size:3.6vh}
 #title{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#b9c0ff;font-weight:600}
 #voice{display:none;font-weight:800;font-size:5.4vh;line-height:1.1;padding:.7vh 2.6vw;border-radius:99px;color:#fff;text-transform:uppercase;letter-spacing:.06em}
+#timer{display:none;font-weight:800;font-variant-numeric:tabular-nums;font-size:5.4vh;line-height:1.1;padding:.7vh 2vw;border-radius:1.2vh;background:#1f6b3a;color:#fff}
+#timer.warn{background:#b98300}#timer.over{background:#b3261e;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.45}}
 #pos{color:#8b90a8;font-variant-numeric:tabular-nums}
 #clock{font-weight:700;font-variant-numeric:tabular-nums;font-size:4.6vh}
 #now{position:fixed;left:2vw;right:2vw;top:11vh;height:56vh;display:flex;align-items:center;justify-content:center;text-align:center}
@@ -31,7 +34,7 @@ html.offline #clock{color:#ff7b7b}
 </style>
 </head>
 <body>
-<div id="top"><div id="title"></div><div id="voice"></div><div id="pos"></div><div id="clock"></div></div>
+<div id="top"><div id="title"></div><div id="voice"></div><div id="timer"></div><div id="pos"></div><div id="clock"></div></div>
 <div id="now"><div></div></div>
 <div id="badge"></div>
 <div id="nextlabel">A SEGUIR</div>
@@ -59,7 +62,7 @@ html.offline #clock{color:#ff7b7b}
     $('title').textContent = ppt ? 'Apresentação: ' + s.ppt.file : deck ? deck.title : '';
     $('pos').textContent = ppt ? s.ppt.slide + ' / ' + s.ppt.total : deck && deck.slides.length > 1 ? (s.index + 1) + ' / ' + deck.slides.length : '';
     var raffle = s.raffle && DS.now() >= s.raffle.t0 + s.raffle.dur;
-    put(now, nowText, s.raffle ? (raffle ? 'Sorteado: ' + s.raffle.winner : 'Sorteando…') : ppt ? 'Slide ' + s.ppt.slide + ' de ' + s.ppt.total : line(slide), 0.15);
+    put(now, nowText, s.countdown ? s.countdown.text + '\n(contagem na tela)' : s.raffle ? (raffle ? 'Sorteado: ' + s.raffle.winner : 'Sorteando…') : ppt ? 'Slide ' + s.ppt.slide + ' de ' + s.ppt.total : line(slide), 0.15);
     now.classList.toggle('chorus', !!(slide && slide.chorus) && !ppt);
     now.classList.toggle('dim', !ppt && (s.mode === 'black' || s.mode === 'hide' || s.mode === 'clear'));
     var badge = $('badge'), label = ppt ? '' : { black: 'TELA PRETA', clear: 'SEM LETRA', hide: 'ESCONDIDO' }[s.mode] || '';
@@ -74,6 +77,14 @@ html.offline #clock{color:#ff7b7b}
   function settings() { DS.get('/api/db').then(function (db) { showNext = db.settings.stageNext !== false; nextLines = db.settings.stageNextLines == null ? 1 : db.settings.stageNextLines; document.documentElement.classList.toggle('shortnext', nextLines > 0); if (last) draw(last); }); }
   DS.connect(draw, function (name) { if (name === 'settings') settings(); });
   settings();
+  function clock() {
+    var tm = last && last.timer, box = $('timer');
+    if (!tm) { box.style.display = 'none'; return; }
+    var left = Math.round((tm.end - DS.now()) / 1000), abs = Math.abs(left), text = (left < 0 ? '+' : '') + Math.floor(abs / 60) + ':' + ('0' + abs % 60).slice(-2);
+    box.textContent = (tm.label ? tm.label + ' ' : '') + text; box.style.display = 'block';
+    box.className = left < 0 ? 'over' : left <= Math.max(60, tm.total * 0.15) ? 'warn' : '';
+  }
+  setInterval(clock, 250);
   setInterval(function () { var d = new Date(DS.now()); $('clock').textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); if (last && last.raffle) draw(last); }, 1000);
   addEventListener('resize', function () { if (last) draw(last); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (last) draw(last); });

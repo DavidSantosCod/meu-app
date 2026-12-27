@@ -72,7 +72,8 @@
   function Stage(host, opts) {
     opts = opts || {};
     host.classList.add('st-host'); if (opts.clear) host.classList.add('clear');
-    var st = el('div', 'st', host), bgs = el('div', 'st-bgs', st), medias = el('div', 'st-medias', st), texts = el('div', 'st-texts', st), raffleEl = el('div', 'st-raffle', st), alertEl = el('div', 'st-alert', st), black = el('div', 'st-black', st);
+    var st = el('div', 'st', host), bgs = el('div', 'st-bgs', st), medias = el('div', 'st-medias', st), texts = el('div', 'st-texts', st), countEl = el('div', 'st-count', st), raffleEl = el('div', 'st-raffle', st), alertEl = el('div', 'st-alert', st), black = el('div', 'st-black', st);
+    var countText = el('div', 'ct', countEl), countTime = el('div', 'cn', countEl);
     var alertSpan = el('span', '', alertEl), raffleTitle = el('h2', '', raffleEl), raffleName = el('div', 'name', raffleEl), raffleSub = el('div', 'sub', raffleEl);
     var keys = { bg: null, media: null, text: null, raffle: null }, view = null, video = null, tube = null, timer = null;
 
@@ -161,7 +162,7 @@
       if (!slide || !slide.text || !theme) return;
       var layer = el('div', '', texts), anim = opts.still ? 'none' : theme.anim, lower = theme.layout === 'lower';
       if (tStyle !== 'cut' && tTime > 0) { layer.style.opacity = '0'; layer.style.transition = 'opacity ' + (tTime - wait) + 's ease ' + wait + 's'; requestAnimationFrame(function () { requestAnimationFrame(function () { layer.style.opacity = '1'; }); }); }
-      var color = slide.chorus ? theme.chorusColor : theme.color, items = [], box, txt, boxW, boxH, max = theme.size;
+      var color = slide.chorus ? theme.chorusColor : theme.color, items = [], box, txt, txt2 = null, boxW, boxH, max = theme.size;
       if (lower) {
         box = el('div', 'st-lower' + (anim === 'none' ? '' : ' in'), layer); box.style.setProperty('--st-accent', theme.chorusColor);
         if (theme.footer && slide.footer) el('div', 'st-ref', box).textContent = slide.footer;
@@ -170,6 +171,7 @@
         var mx = W * theme.margin / 100, my = H * theme.margin / 100, footH = theme.footer && slide.footer ? Math.max(34, Math.min(50, theme.size * 0.42)) * 1.9 : 0;
         box = css(el('div', 'st-box', layer), { transform: 'translate(' + (W * (theme.posX || 0) / 100) + 'px,' + (H * (theme.posY || 0) / 100) + 'px)', left: mx + 'px', right: mx + 'px', top: my + 'px', bottom: (my + footH) + 'px', justifyContent: theme.valign === 'top' ? 'flex-start' : theme.valign === 'bottom' ? 'flex-end' : 'center' });
         txt = el('div', 'st-txt', box); boxW = W - mx * 2; boxH = H - my * 2 - footH;
+        if (slide.text2) { box.style.flexDirection = 'row'; box.style.alignItems = theme.valign === 'top' ? 'flex-start' : theme.valign === 'bottom' ? 'flex-end' : 'center'; box.style.gap = '70px'; txt2 = el('div', 'st-txt', box); boxW = (boxW - 70) / 2; txt.style.flex = txt2.style.flex = '0 0 calc(50% - 35px)'; txt.style.minWidth = txt2.style.minWidth = '0'; anim = anim === 'none' ? 'none' : 'fade'; }
         if (footH) css(el('div', 'st-foot', layer), { bottom: my + 'px', fontSize: footH / 1.9 + 'px', color: theme.chorusColor, fontFamily: '"' + theme.font + '",system-ui,sans-serif', textShadow: '0 2px 10px rgba(0,0,0,.6)' }).textContent = slide.footer;
       }
       css(txt, { fontFamily: '"' + theme.font + '",system-ui,sans-serif', fontWeight: theme.bold ? '700' : '500', color: color, textAlign: lower ? 'left' : theme.align, lineHeight: String(theme.lineHeight), textTransform: theme.upper ? 'uppercase' : 'none', textShadow: theme.shadow ? '0 4px 18px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.65)' : 'none' });
@@ -184,6 +186,11 @@
           });
         } else if (anim === 'rise' || anim === 'mask') { var inner = el('span', '', row); inner.style.display = 'block'; inner.textContent = line || ' '; items.push(inner); } else row.textContent = line || ' ';
       });
+      if (txt2) {
+        // Segunda versão: mesmo estilo, na coluna da direita, com o mesmo tamanho de letra das duas.
+        txt2.style.cssText = txt.style.cssText; txt2.textContent = slide.text2; txt2.style.borderLeft = '3px solid ' + theme.chorusColor; txt2.style.paddingLeft = '50px'; txt.style.boxSizing = txt2.style.boxSizing = 'border-box'; txt.style.textAlign = txt2.style.textAlign = 'left';
+        var size = Math.min(fit(txt, boxW, boxH, max, 22), fit(txt2, boxW, boxH, max, 22)); txt.style.fontSize = txt2.style.fontSize = size + 'px'; items = [txt, txt2];
+      } else
       fit(txt, boxW, boxH, max, 22);
       var name = { fade: 'st-a-fade', zoom: 'st-a-zoom', rise: 'st-a-rise', mask: 'st-a-mask', words: 'st-a-rise', blur: 'st-a-blur', letters: 'st-a-fall' }[anim];
       if (!name) return;
@@ -194,6 +201,8 @@
 
     function tick() {
       syncVideo();
+      var cd = view && view.countdown;
+      if (cd) { var left = Math.max(0, Math.ceil((cd.end - (window.DS ? DS.now() : Date.now())) / 1000)), hh = Math.floor(left / 3600), mm = Math.floor(left % 3600 / 60), ss = left % 60, shown = (hh ? hh + ':' + ('0' + mm).slice(-2) : ('0' + mm).slice(-2)) + ':' + ('0' + ss).slice(-2); if (countTime.textContent !== shown) countTime.textContent = shown; }
       var r = view && view.raffle;
       if (!r) return;
       var elapsed = (window.DS ? DS.now() : Date.now()) - r.t0;
@@ -220,13 +229,15 @@
       if (mediaKey !== keys.media) { keys.media = mediaKey; setMedia(media); }
       var showText = !hidden && slide && !media;
       // Tirar e voltar a letra é um fade suave, sem refazer a animação de entrada.
-      texts.style.transition = 'opacity ' + (view.fade == null ? 0.6 : view.fade) + 's ease'; texts.style.opacity = mode === 'clear' ? '0' : '1';
-      var textKey = showText ? JSON.stringify([view.key, slide.text, slide.footer, slide.chorus, theme && [theme.font, theme.bold, theme.size, theme.color, theme.chorusColor, theme.align, theme.valign, theme.upper, theme.shadow, theme.outline, theme.outlineColor, theme.anim, theme.lineHeight, theme.margin, theme.footer, theme.layout, theme.posX, theme.posY]]) : '';
+      texts.style.transition = 'opacity ' + (view.fade == null ? 0.6 : view.fade) + 's ease'; texts.style.opacity = mode === 'clear' || view.countdown ? '0' : '1';
+      var textKey = showText ? JSON.stringify([view.key, slide.text, slide.text2, slide.footer, slide.chorus, theme && [theme.font, theme.bold, theme.size, theme.color, theme.chorusColor, theme.align, theme.valign, theme.upper, theme.shadow, theme.outline, theme.outlineColor, theme.anim, theme.lineHeight, theme.margin, theme.footer, theme.layout, theme.posX, theme.posY]]) : '';
       if (textKey !== keys.text) { keys.text = textKey; setText(showText ? slide : null, theme); }
       black.classList.toggle('on', mode === 'black');
       var alert = hidden ? '' : view.alert || '';
       if (alertSpan.textContent !== alert) { alertSpan.textContent = alert; alertEl.classList.toggle('short', alert.length < 60); }
       alertEl.classList.toggle('on', !!alert && mode !== 'black'); alertEl.classList.toggle('bottom', view.alertPos !== 'top'); st.classList.toggle('alb', !!alert && mode !== 'black' && view.alertPos !== 'top');
+      var cdOn = !!view.countdown && !hidden && mode !== 'black';
+      countEl.classList.toggle('on', cdOn); if (cdOn && countText.textContent !== view.countdown.text) countText.textContent = view.countdown.text;
       var raffle = view.raffle, raffleKey = raffle ? raffle.id : '';
       if (raffleKey !== keys.raffle) {
         keys.raffle = raffleKey; raffleEl.classList.remove('won'); raffleEl.classList.toggle('on', !!raffle);
@@ -243,7 +254,7 @@
   Stage.view = function (state, which) {
     var deck = state.deck, index = state.index + (which || 0), slide = deck && deck.slides[index] || null, theme = slide && slide.theme || deck && deck.theme, wall = !slide && !which && state.wall;
     if (wall) { slide = { text: wall.text || ' ', label: '' }; theme = wall.theme; }
-    return { mode: which ? 'show' : state.mode, slide: slide, theme: theme, key: wall ? 'tela-do-culto' : deck ? deck.id + '#' + index : '', fade: state.fade, trans: state.trans, alertPos: state.alertPos, alert: which ? '' : state.alert, raffle: which ? null : state.raffle, video: state.video, overPpt: state.ppt && state.ppt.active };
+    return { mode: which ? 'show' : state.mode, slide: slide, theme: theme, key: wall ? 'tela-do-culto' : deck ? deck.id + '#' + index : '', fade: state.fade, trans: state.trans, countdown: which ? null : state.countdown, alertPos: state.alertPos, alert: which ? '' : state.alert, raffle: which ? null : state.raffle, video: state.video, overPpt: state.ppt && state.ppt.active };
   };
   Stage.fit = fit; Stage.swatch = swatch; Stage.BACKGROUNDS = BACKGROUNDS; Stage.ANIMS = ANIMS; Stage.FONTS = FONTS;
   window.Stage = Stage;
