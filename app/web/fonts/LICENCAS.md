@@ -1,0 +1,45 @@
+# Licenças das fontes
+
+Arquivos obtidos dos pacotes `@fontsource` (npm).
+
+- DM Sans — OFL-1.1
+- Inter — OFL-1.1
+- Montserrat — OFL-1.1
+- Poppins — OFL-1.1
+- Nunito Sans — OFL-1.1
+- Lora — OFL-1.1
+- Playfair Display — OFL-1.1
+- Cormorant Garamond — OFL-1.1
+- Libre Baskerville — OFL-1.1
+- Roboto Slab — Apache-2.0
+- Oswald — OFL-1.1
+- Bebas Neue — OFL-1.1
+- Archivo Black — OFL-1.1
+- Barlow Condensed — OFL-1.1
+- Bodoni Moda — OFL-1.1
+- Cabin — OFL-1.1
+- Cinzel — OFL-1.1
+- Dancing Script — OFL-1.1
+- DM Serif Display — OFL-1.1
+- EB Garamond — OFL-1.1
+- Fira Sans — OFL-1.1
+- Fjalla One — OFL-1.1
+- Fraunces — OFL-1.1
+- Great Vibes — OFL-1.1
+- Josefin Sans — OFL-1.1
+- League Spartan — OFL-1.1
+- Libre Caslon Display — OFL-1.1
+- Manrope — OFL-1.1
+- Merriweather — OFL-1.1
+- Montserrat Alternates — OFL-1.1
+- Newsreader — OFL-1.1
+- Outfit — OFL-1.1
+- Pacifico — OFL-1.1
+- Quicksand — OFL-1.1
+- Raleway — OFL-1.1
+- Righteous — OFL-1.1
+- Rubik — OFL-1.1
+- Sora — OFL-1.1
+- Space Grotesk — OFL-1.1
+- Teko — OFL-1.1
+- Work Sans — OFL-1.1

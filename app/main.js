@@ -1,0 +1,209 @@
+/* DS-Projetor: janelas do Windows (operador, projeção, palco) em volta do motor e do servidor local. */
+'use strict';
+const { app, BrowserWindow, dialog, screen, Menu, powerSaveBlocker } = require('electron');
+const path = require('node:path');
+const { Engine } = require('./engine.js');
+const { start, addresses } = require('./server.js');
+const { PowerPoint } = require('./ppt.js');
+const { Updater } = require('./update.js');
+const fs = require('node:fs');
+
+app.setName('DS-Projetor');
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+if (!app.requestSingleInstanceLock()) app.quit();
+
+let updater = null;
+let engine, port, operator = null, output = null, stage = null, outputKey = '', stageKey = '', quitting = false;
+const base = () => `http://127.0.0.1:${port}`;
+const ICON = path.join(__dirname, 'icon.ico');
+
+function displays() {
+  const primary = screen.getPrimaryDisplay().id;
+  return screen.getAllDisplays().map((d, i) => ({ id: d.id, primary: d.id === primary, label: `Tela ${i + 1}${d.id === primary ? ' (principal)' : ''} · ${d.size.width}×${d.size.height}`, bounds: d.bounds }));
+}
+/** Tela escolhida; sem escolha, a primeira que não é a principal (pulando as já usadas). */
+function pickDisplay(wanted, taken) {
+  const all = displays();
+  return all.find((d) => d.id === wanted) || all.find((d) => !d.primary && !taken.includes(d.id)) || null;
+}
+
+function createOperator() {
+  operator = new BrowserWindow({ width: 1500, height: 900, minWidth: 1100, minHeight: 680, backgroundColor: '#161616', icon: ICON, title: 'DS-Projetor', autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  operator.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  operator.webContents.on('will-navigate', (event, url) => { if (!url.startsWith(base())) event.preventDefault(); });
+  operator.loadURL(base() + '/operador');
+  // A janela abriu: a versão em uso está boa (ver boot.js).
+  operator.webContents.once('did-finish-load', () => { const boot = global.dsBoot; if (boot && boot.flag) { try { fs.unlinkSync(boot.flag); } catch { /* já removido */ } } });
+  operator.on('closed', () => { operator = null; quitting = true; app.quit(); });
+}
+
+/* ---------- busca de letras: abre o site numa janela e traz a letra da página que a pessoa escolheu ---------- */
+const SITES = {
+  letras: (q) => 'https://www.letras.mus.br/?q=' + encodeURIComponent(q),
+  vagalume: (q) => 'https://www.vagalume.com.br/search?q=' + encodeURIComponent(q),
+  cifraclub: (q) => 'https://www.cifraclub.com.br/?q=' + encodeURIComponent(q),
+  google: (q) => 'https://www.google.com/search?q=' + encodeURIComponent('letra ' + q),
+};
+const IMPORT_MARK = '[[ds-projetor-importar]]';
+const BUTTON = `(() => { if (window.top !== window || document.getElementById('ds-projetor-btn')) return; const b = document.createElement('button'); b.id = 'ds-projetor-btn'; b.textContent = '⬇ Usar esta letra no DS-Projetor'; b.style.cssText = 'position:fixed;z-index:2147483647;right:18px;bottom:18px;padding:14px 20px;border:0;border-radius:12px;background:#5464f0;color:#fff;font:700 16px system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.45);cursor:pointer'; b.onclick = () => { document.title = ${JSON.stringify(IMPORT_MARK)} + Date.now(); }; document.documentElement.appendChild(b); })()`;
+const EXTRACT = String.raw`(() => {
+  const clean = (t) => String(t || '').replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  const textOf = (node) => { const c = node.cloneNode(true); c.querySelectorAll('script,style,button,svg,ins,iframe').forEach((x) => x.remove()); c.querySelectorAll('br').forEach((x) => x.replaceWith('\n')); c.querySelectorAll('p,div').forEach((x) => x.append('\n\n')); return clean(c.textContent); };
+  const selected = clean(String(getSelection()));
+  let text = selected.length > 40 ? selected : '';
+  if (!text) for (const q of ['.lyric-original', '.cnt-letra', '#lyrics', '.letra-l', '.letra', '[data-lyrics-container]', '.lyrics']) { const nodes = document.querySelectorAll(q); if (nodes.length) { text = Array.from(nodes).map(textOf).join('\n\n'); if (text.length > 40) break; text = ''; } }
+  if (!text) { let best = null, score = 0; document.querySelectorAll('div,article,section,pre').forEach((n) => { const br = n.querySelectorAll(':scope > br, :scope > p, :scope > p > br').length; if (br > score && n.textContent.length < 8000) { score = br; best = n; } }); if (best && score >= 6) text = textOf(best); }
+  const meta = (p) => { const m = document.querySelector('meta[property="' + p + '"]'); return m ? m.content : ''; };
+  const h1 = document.querySelector('h1'), h2 = document.querySelector('h2');
+  const parts = (meta('og:title') || document.title).split(/\s+[-|–]\s+/).map((x) => x.trim()).filter((x) => x && !/letras\.mus|vagalume|cifra club|google/i.test(x));
+  let title = clean(h1 && h1.textContent) || parts[0] || '', artist = parts.find((x) => x.toLowerCase() !== title.toLowerCase()) || '';
+  if (artist.length > 80) artist = '';
+  return { title: title.split(/\s+[-|–]\s+/)[0].replace(/\s*\(letra\)\s*$/i, '').slice(0, 150), artist: artist.slice(0, 100), text: text.slice(0, 20000) };
+})()`;
+let lyricsWin = null;
+/** Lê a letra da página que está aberta na janela de busca e manda para o editor de músicas. */
+async function importLyrics() {
+  if (!lyricsWin || lyricsWin.isDestroyed()) return { error: 'Abra primeiro a busca e entre na página da música.' };
+  try {
+    const found = await lyricsWin.webContents.executeJavaScript(EXTRACT, true);
+    if (found && found.text) { engine.emit('push', { type: 'lyrics', title: String(found.title || ''), artist: String(found.artist || ''), text: String(found.text) }); if (operator) operator.focus(); return { ok: true }; }
+  } catch { /* a página trocou no meio */ }
+  return { error: 'Não achei a letra nesta página. Entre na página da música; se não funcionar, selecione a letra com o mouse e tente de novo.' };
+}
+function openLyrics(query, site) {
+  const url = process.env.DS_TESTE_LETRA || (SITES[site] || SITES.letras)(query);
+  if (lyricsWin && !lyricsWin.isDestroyed()) { lyricsWin.loadURL(url); lyricsWin.focus(); return; }
+  lyricsWin = new BrowserWindow({ width: 1100, height: 820, icon: ICON, title: 'Buscar letra', autoHideMenuBar: true, parent: operator || undefined, webPreferences: { partition: 'persist:letras', sandbox: true, contextIsolation: true, nodeIntegration: false } });
+  const win = lyricsWin, contents = win.webContents;
+  contents.setWindowOpenHandler(({ url: target }) => { if (/^https:/.test(target)) contents.loadURL(target); return { action: 'deny' }; });
+  let lastTitle = '';
+  contents.on('page-title-updated', (event, title) => {
+    if (!title.startsWith(IMPORT_MARK)) { lastTitle = title; return; }
+    event.preventDefault();
+    contents.executeJavaScript('document.title = ' + JSON.stringify(lastTitle), true).catch(() => {});
+    importLyrics();
+  });
+  // Coloca o botão assim que a página aparece e de novo a cada 2 segundos: páginas com muita propaganda demoram a "terminar de carregar".
+  const addButton = () => { if (!win.isDestroyed()) contents.executeJavaScript(BUTTON, true).catch(() => {}); };
+  contents.on('dom-ready', addButton); contents.on('did-finish-load', addButton); contents.on('did-navigate-in-page', addButton);
+  const timer = setInterval(addButton, 2000);
+  win.on('closed', () => clearInterval(timer));
+  win.on('closed', () => { if (lyricsWin === win) lyricsWin = null; });
+  win.loadURL(url);
+}
+
+/* ---------- Google Slides: abre numa janela do programa, na tela do projetor, e passa os slides por teclas ---------- */
+let slidesWin = null;
+function openSlides(url) {
+  if (slidesWin && !slidesWin.isDestroyed()) { const old = slidesWin; slidesWin = null; old.destroy(); }
+  const display = engine.db.settings.sim ? null : pickDisplay(engine.db.settings.output.display, []);
+  slidesWin = new BrowserWindow(display ? { ...display.bounds, frame: false, fullscreen: true, backgroundColor: '#000000', skipTaskbar: true, title: 'Google Slides', webPreferences: { partition: 'persist:slides', sandbox: true } } : { width: 960, height: 540, backgroundColor: '#000000', title: 'Google Slides', autoHideMenuBar: true, webPreferences: { partition: 'persist:slides', sandbox: true } });
+  const win = slidesWin;
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.on('closed', () => { if (slidesWin === win) { slidesWin = null; if (!quitting && engine.live.ppt.kind === 'web') { engine.resetPpt(); engine.changed(); } } });
+  win.loadURL(url);
+  win.showInactive(); if (operator) operator.focus();
+}
+function slidesKey(action) {
+  if (!slidesWin || slidesWin.isDestroyed()) return;
+  const keyCode = action === 'prev' ? 'Left' : 'Right';
+  slidesWin.webContents.sendInputEvent({ type: 'keyDown', keyCode }); slidesWin.webContents.sendInputEvent({ type: 'keyUp', keyCode });
+}
+
+/** As janelas de simulação ficam pequenas, no canto de baixo à direita e sempre à frente, para dar para ver enquanto se opera. */
+function simBounds(width, height, slot) {
+  const area = screen.getPrimaryDisplay().workArea;
+  return { width, height, x: area.x + area.width - width - 16, y: area.y + area.height - height - 16 - slot * (height + 40) };
+}
+function applyScreens() {
+  const settings = engine.db.settings;
+  // Projeção: janela sem moldura por cima de tudo (inclusive do PowerPoint), que não rouba o foco.
+  const outDisplay = settings.output.on && !settings.sim ? pickDisplay(settings.output.display, []) : null;
+  const wantOut = settings.output.on ? (outDisplay ? 'd' + outDisplay.id + JSON.stringify(outDisplay.bounds) : 'janela') : '';
+  if (wantOut !== outputKey) {
+    if (output) { const old = output; output = null; old.destroy(); }
+    outputKey = wantOut;
+    if (wantOut) {
+      const full = !!outDisplay;
+      output = new BrowserWindow(full
+        ? { ...outDisplay.bounds, frame: false, transparent: true, backgroundColor: '#00000000', alwaysOnTop: true, focusable: false, skipTaskbar: true, resizable: false, hasShadow: false, show: false, title: 'Projeção', webPreferences: { backgroundThrottling: false, sandbox: true } }
+        : { ...simBounds(640, 360, 0), alwaysOnTop: true, backgroundColor: '#000000', icon: ICON, title: 'Simulação da projeção', autoHideMenuBar: true, show: false, webPreferences: { backgroundThrottling: false, sandbox: true } });
+      const win = output;
+      if (full) { win.setAlwaysOnTop(true, 'screen-saver'); win.setIgnoreMouseEvents(true); }
+      win.loadURL(base() + '/tela?local=1' + (full ? '&clear=1' : ''));
+      win.on('closed', () => { if (output === win && !quitting) { output = null; outputKey = ''; if (engine.db.settings.output.on) engine.command('settings.set', { output: { on: false, display: engine.db.settings.output.display } }); } });
+      win.webContents.once('did-finish-load', () => syncOutput());
+    }
+  }
+  const stageDisplay = settings.stage.on && !settings.sim ? pickDisplay(settings.stage.display, outDisplay ? [outDisplay.id] : []) : null;
+  const wantStage = settings.stage.on ? (stageDisplay && (!outDisplay || stageDisplay.id !== outDisplay.id) ? 'd' + stageDisplay.id + JSON.stringify(stageDisplay.bounds) : 'janela') : '';
+  if (wantStage !== stageKey) {
+    if (stage) { const old = stage; stage = null; old.destroy(); }
+    stageKey = wantStage;
+    if (wantStage) {
+      const full = wantStage !== 'janela';
+      stage = new BrowserWindow(full
+        ? { ...stageDisplay.bounds, frame: false, backgroundColor: '#000000', skipTaskbar: true, focusable: false, show: false, title: 'Palco', webPreferences: { backgroundThrottling: false, sandbox: true } }
+        : { ...simBounds(560, 315, 1), alwaysOnTop: true, backgroundColor: '#000000', icon: ICON, title: 'Simulação do palco', autoHideMenuBar: true, show: false, webPreferences: { backgroundThrottling: false, sandbox: true } });
+      const win = stage;
+      win.loadURL(base() + '/palco');
+      win.once('ready-to-show', () => win.showInactive());
+      win.on('closed', () => { if (stage === win && !quitting) { stage = null; stageKey = ''; if (engine.db.settings.stage.on) engine.command('settings.set', { stage: { on: false, display: engine.db.settings.stage.display } }); } });
+    }
+  }
+  syncOutput();
+}
+/** "Esconder" tira a janela da frente: o que estiver atrás (o PowerPoint) aparece exatamente onde estava. */
+function syncOutput() {
+  if (!output || output.isDestroyed() || output.webContents.isLoading()) return;
+  const hidden = engine.live.mode === 'hide' && !engine.live.raffle && outputKey !== 'janela';
+  if (hidden && output.isVisible()) output.hide();
+  if (!hidden && !output.isVisible()) { output.showInactive(); if (outputKey !== 'janela') output.setAlwaysOnTop(true, 'screen-saver'); }
+}
+
+app.whenReady().then(async () => {
+  Menu.setApplicationMenu(null);
+  engine = new Engine({ dataDir: path.join(app.getPath('userData'), 'dados'), appDir: __dirname });
+  const work = path.join(app.getPath('temp'), 'ds-projetor');
+  if (process.platform === 'win32') { try { engine.ppt = new PowerPoint(work); } catch (error) { console.error(error); } }
+  engine.host = {
+    displays,
+    lyrics: openLyrics, lyricsImport: importLyrics,
+    update: () => updater ? updater.check() : { error: 'Atualização indisponível nesta execução.' }, updateInfo: () => updater ? updater.info() : { build: 0, ready: 0 },
+    restart: () => { quitting = true; engine.flushAll(); app.relaunch(); app.quit(); },
+    slides: openSlides, slidesKey, slidesClose: () => { if (slidesWin && !slidesWin.isDestroyed()) { const old = slidesWin; slidesWin = null; old.destroy(); } },
+    addresses: () => addresses(port),
+    pick: async (kind) => {
+      const IMAGES = ['png', 'apng', 'jpg', 'jpeg', 'jfif', 'gif', 'webp', 'bmp', 'avif', 'svg', 'ico'], VIDEOS = ['mp4', 'webm', 'mkv', 'mov', 'm4v', 'avi', 'ogv'], AUDIOS = ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac'];
+      const filters = kind === 'ppt' ? [{ name: 'Apresentações', extensions: ['pptx', 'ppt', 'pps', 'ppsx', 'pptm', 'odp'] }]
+        : kind === 'image' ? [{ name: 'Imagens', extensions: IMAGES }] : kind === 'video' ? [{ name: 'Vídeos', extensions: VIDEOS }] : kind === 'audio' ? [{ name: 'Áudios', extensions: AUDIOS }]
+          : [{ name: 'Imagens, vídeos e áudio', extensions: [...IMAGES, ...VIDEOS, ...AUDIOS] }];
+      if (kind === 'folder') { const chosen = await dialog.showOpenDialog(operator, { title: 'Pasta da igreja', properties: ['openDirectory', 'createDirectory'] }); return chosen.canceled ? [] : chosen.filePaths; }
+      const result = await dialog.showOpenDialog(operator, { properties: kind === 'ppt' ? ['openFile'] : ['openFile', 'multiSelections'], filters });
+      return result.canceled ? [] : result.filePaths;
+    },
+  };
+  try { ({ port } = await start(engine, { webDir: path.join(__dirname, 'web'), port: engine.db.settings.port, pptDir: engine.ppt ? engine.ppt.dir : null })); } catch (error) { dialog.showErrorBox('DS-Projetor', 'Não consegui abrir a porta de rede: ' + error.message); app.quit(); return; }
+  // Como no Holyrics: ao abrir, a projeção já começa ligada (quando há um projetor ou a simulação está ativa).
+  if (engine.db.settings.autoStart !== false && !engine.db.settings.output.on && (engine.db.settings.sim || screen.getAllDisplays().length > 1)) { engine.db.settings.output.on = true; engine.save('settings'); }
+  createOperator();
+  engine.on('screens', applyScreens);
+  engine.on('state', syncOutput);
+  screen.on('display-added', applyScreens); screen.on('display-removed', applyScreens); screen.on('display-metrics-changed', applyScreens);
+  applyScreens();
+  powerSaveBlocker.start('prevent-display-sleep');
+  // Atualização pela internet: confere pouco depois de abrir e a cada 6 horas.
+  updater = new Updater({ appDir: __dirname, updatesDir: (global.dsBoot && global.dsBoot.updates) || path.join(app.getPath('userData'), 'atualizacoes'), onReady: (build, notes) => engine.emit('push', { type: 'update', build, notes }) });
+  const autoCheck = () => { if (engine.db.settings.autoUpdate !== false) updater.check().catch(() => {}); };
+  setTimeout(autoCheck, 8000); setInterval(autoCheck, 6 * 3600 * 1000);
+  // Acompanha o PowerPoint quando alguém troca o slide por lá (passador de slides, teclado).
+  setInterval(async () => {
+    const ppt = engine.live.ppt;
+    if (!engine.ppt || !ppt.active || ppt.busy || ppt.kind !== 'powerpoint') return;
+    try { const s = await engine.ppt.call('status'); if (!!s.running !== ppt.active || (s.slide || 0) !== ppt.slide || (s.total || 0) !== ppt.total) { Object.assign(ppt, { active: !!s.running, slide: s.slide || 0, total: s.total || 0 }); engine.changed(); } } catch { /* tenta de novo na próxima volta */ }
+  }, 1500);
+  app.on('second-instance', () => { if (operator) { if (operator.isMinimized()) operator.restore(); operator.focus(); } });
+});
+app.on('web-contents-created', (_event, contents) => contents.setWindowOpenHandler(() => ({ action: 'deny' })));
+app.on('before-quit', () => { quitting = true; if (engine) { engine.flushAll(); if (engine.ppt) engine.ppt.stop(); } });
+app.on('window-all-closed', () => app.quit());

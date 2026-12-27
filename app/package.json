@@ -1,0 +1,1 @@
+{"name": "ds-projetor", "productName": "DS-Projetor", "version": "1.0.0", "description": "Projeção para igreja: letras, Harpa, Bíblia, PowerPoint, sorteio, palco e controle pelo celular.", "main": "boot.js", "private": true}

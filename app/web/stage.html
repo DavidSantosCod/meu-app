@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DS-Projetor · Palco</title>
+<link rel="stylesheet" href="/fonts.css">
+<style>
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:Montserrat,system-ui,sans-serif;overflow:hidden}
+#top{position:fixed;left:0;right:0;top:0;height:9vh;display:flex;align-items:center;gap:2vw;padding:0 2vw;background:#11131c;border-bottom:.3vh solid #252838;font-size:3.6vh}
+#title{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#b9c0ff;font-weight:600}
+#voice{display:none;font-weight:800;font-size:5.4vh;line-height:1.1;padding:.7vh 2.6vw;border-radius:99px;color:#fff;text-transform:uppercase;letter-spacing:.06em}
+#pos{color:#8b90a8;font-variant-numeric:tabular-nums}
+#clock{font-weight:700;font-variant-numeric:tabular-nums;font-size:4.6vh}
+#now{position:fixed;left:2vw;right:2vw;top:11vh;height:56vh;display:flex;align-items:center;justify-content:center;text-align:center}
+#next{position:fixed;left:2vw;right:2vw;top:70vh;height:27vh;display:flex;align-items:center;justify-content:center;text-align:center;border-top:.3vh dashed #3a3e55;color:#ffd978}
+#now>div,#next>div{width:100%;white-space:pre-wrap;font-weight:700;line-height:1.18;overflow-wrap:break-word}
+#next>div{font-weight:600}
+#nextlabel{position:fixed;left:2vw;top:68.2vh;font-size:2.2vh;background:#000;padding:0 1vw;color:#8b90a8;letter-spacing:.2em}
+#now.chorus>div{color:#ffe9a8}
+#now.dim>div{color:#6d7189}
+#badge{position:fixed;right:2vw;top:11.5vh;font-size:2.6vh;padding:.6vh 1.4vw;border-radius:99px;background:#b3261e;font-weight:700;display:none}
+#alert{position:fixed;left:0;right:0;background:#b3261e;color:#fff;font-weight:800;font-size:5vh;text-align:center;padding:1.4vh 2vw;display:none;z-index:4}
+#alert.top{top:9vh}#alert.bottom{bottom:0}
+html.altop #now{top:21vh;height:46vh}html.altop #badge{top:21.5vh}
+#msg{position:fixed;left:0;right:0;bottom:0;background:#ffcf5c;color:#1a1400;font-weight:800;font-size:6vh;text-align:center;padding:1.6vh 2vw;display:none}
+html.shortnext #now{height:66vh}html.shortnext #next{top:80vh;height:17vh}html.shortnext #nextlabel{top:78.2vh}html.shortnext.altop #now{top:21vh;height:56vh}
+html.nonext #next,html.nonext #nextlabel{display:none} html.nonext #now{height:84vh}
+html.offline #clock{color:#ff7b7b}
+</style>
+</head>
+<body>
+<div id="top"><div id="title"></div><div id="voice"></div><div id="pos"></div><div id="clock"></div></div>
+<div id="now"><div></div></div>
+<div id="badge"></div>
+<div id="nextlabel">A SEGUIR</div>
+<div id="next"><div></div></div>
+<div id="alert"></div>
+<div id="msg"></div>
+<script src="/client.js"></script>
+<script src="/render.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var now = $('now'), nowText = now.firstChild, next = $('next'), nextText = next.firstChild, last = null, showNext = true, nextLines = 1;
+  /** Só o começo da próxima letra: as primeiras linhas, e linha comprida cortada numa palavra. */
+  function head(text) {
+    if (!nextLines || !text) return text;
+    var all = text.split('\n'), lines = all.slice(0, nextLines).map(function (l) { if (l.length <= 64) return l; var cut = l.slice(0, 64); return cut.slice(0, Math.max(30, cut.lastIndexOf(' '))) + '…'; });
+    var out = lines.join('\n'); return all.length > nextLines && !/…$/.test(out) ? out + ' …' : out;
+  }
+  function put(box, node, text, max) { node.textContent = text; Stage.fit(node, box.clientWidth, box.clientHeight, Math.round(innerHeight * max), 14); }
+  function line(slide) { return !slide ? '' : slide.media ? '[' + slide.label + '] ' + slide.media.name : (slide.footer ? slide.footer.split('  ·')[0] + '\n' : '') + slide.text; }
+  function draw(s) {
+    last = s;
+    document.documentElement.classList.toggle('altop', !!s.alertStage && s.alertPos === 'top');
+    var slide = DS.current(s), following = DS.next(s), deck = s.deck, ppt = s.ppt && s.ppt.active && s.mode === 'hide';
+    $('title').textContent = ppt ? 'Apresentação: ' + s.ppt.file : deck ? deck.title : '';
+    $('pos').textContent = ppt ? s.ppt.slide + ' / ' + s.ppt.total : deck && deck.slides.length > 1 ? (s.index + 1) + ' / ' + deck.slides.length : '';
+    var raffle = s.raffle && DS.now() >= s.raffle.t0 + s.raffle.dur;
+    put(now, nowText, s.raffle ? (raffle ? 'Sorteado: ' + s.raffle.winner : 'Sorteando…') : ppt ? 'Slide ' + s.ppt.slide + ' de ' + s.ppt.total : line(slide), 0.15);
+    now.classList.toggle('chorus', !!(slide && slide.chorus) && !ppt);
+    now.classList.toggle('dim', !ppt && (s.mode === 'black' || s.mode === 'hide' || s.mode === 'clear'));
+    var badge = $('badge'), label = ppt ? '' : { black: 'TELA PRETA', clear: 'SEM LETRA', hide: 'ESCONDIDO' }[s.mode] || '';
+    badge.textContent = label; badge.style.display = label ? 'block' : 'none';
+    document.documentElement.classList.toggle('nonext', !showNext);
+    if (showNext) put(next, nextText, ppt || s.raffle ? '' : following ? (following.media ? line(following) : (following.footer ? following.footer.split('  ·')[0] + '\n' : '') + head(following.text)) : deck && slide ? '— fim —' : '', 0.075);
+    var al = $('alert'); al.textContent = s.alertStage || ''; al.className = s.alertPos === 'top' ? 'top' : 'bottom'; al.style.display = s.alertStage ? 'block' : 'none';
+    var vc = $('voice'), colors = { Todos: '#2e7d4f', Homens: '#2f6fb5', Mulheres: '#b5457f', 'Crianças': '#c98a1e', Adolescentes: '#7a55b8', Jovens: '#c2552d', Solo: '#b3261e' };
+    vc.textContent = s.voice || ''; vc.style.display = s.voice ? 'block' : 'none'; vc.style.background = colors[s.voice] || '#444';
+    var msg = $('msg'); msg.textContent = s.stageMsg || ''; msg.style.bottom = s.alertStage && s.alertPos !== 'top' ? '9vh' : '0'; msg.style.display = s.stageMsg ? 'block' : 'none';
+  }
+  function settings() { DS.get('/api/db').then(function (db) { showNext = db.settings.stageNext !== false; nextLines = db.settings.stageNextLines == null ? 1 : db.settings.stageNextLines; document.documentElement.classList.toggle('shortnext', nextLines > 0); if (last) draw(last); }); }
+  DS.connect(draw, function (name) { if (name === 'settings') settings(); });
+  settings();
+  setInterval(function () { var d = new Date(DS.now()); $('clock').textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); if (last && last.raffle) draw(last); }, 1000);
+  addEventListener('resize', function () { if (last) draw(last); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (last) draw(last); });
+  document.addEventListener('click', function () { if (document.documentElement.requestFullscreen && !document.fullscreenElement) { var p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(function () {}); } if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {}); });
+})();
+</script>
+</body>
+</html>

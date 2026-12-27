@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DS-Projetor · Tela</title>
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/render.css">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
+html.clear,html.clear body{background:transparent}
+#host{position:fixed;inset:0}
+#tap{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.7);color:#fff;font:600 22px system-ui,sans-serif;text-align:center;padding:24px;cursor:pointer}
+html.offline #off{display:block}
+#off{display:none;position:fixed;right:12px;bottom:10px;color:#ff8d8d;font:600 14px system-ui,sans-serif;opacity:.8}
+</style>
+</head>
+<body>
+<div id="host"></div>
+<div id="tap">Toque para entrar em tela cheia</div>
+<div id="off">sem ligação com o computador</div>
+<script src="/client.js"></script>
+<script src="/render.js"></script>
+<script>
+(function () {
+  var local = DS.params.get('local') === '1', clear = DS.params.get('clear') === '1';
+  if (clear) document.documentElement.classList.add('clear');
+  var stage = Stage(document.getElementById('host'), { audio: local, clear: clear });
+  DS.connect(function (state) { stage.update(Stage.view(state, 0)); });
+  if (!local) {
+    // Em TVs e celulares: um toque coloca em tela cheia e mantém a tela acesa.
+    var tap = document.getElementById('tap');
+    if (document.documentElement.requestFullscreen && !document.fullscreenElement) tap.style.display = 'flex';
+    tap.onclick = function () { tap.style.display = 'none'; var p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(function () {}); if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {}); };
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {}); });
+  }
+})();
+</script>
+</body>
+</html>

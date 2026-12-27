@@ -1,0 +1,702 @@
+/* Motor do DS-Projetor: biblioteca, estado ao vivo e comandos. Não depende do Electron, para poder testar só com Node. */
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { EventEmitter } = require('node:events');
+const Core = require('./web/core.js');
+
+const BIBLES = [
+  { k: 'blivre', a: 'BLIVRE', n: 'Bíblia Livre' },
+  { k: 'onbv', a: 'ONBV', n: 'Nova Bíblia Viva' },
+  { k: 'bpm', a: 'BPM', n: 'Bíblia Portuguesa Mundial' },
+  { k: 'bdl', a: 'BDL', n: 'Bíblia Desbloqueada Literal' },
+  { k: 'arc1911', a: 'ARC 1911', n: 'Almeida Revista e Corrigida, 1911' },
+];
+const baseTheme = {
+  bg: { type: 'anim', id: 'aurora', color: '#101116', media: '', dim: 0, loop: true },
+  font: 'Montserrat', bold: true, size: 100, color: '#ffffff', chorusColor: '#ffe9a8', align: 'center', valign: 'center',
+  upper: false, shadow: true, outline: 0, outlineColor: '#000000', anim: 'rise', lineHeight: 1.22, margin: 7,
+  maxLines: 0, footer: true, layout: 'full', posX: 0, posY: 0,
+};
+const defaultThemes = {
+  song: { ...baseTheme },
+  hymn: { ...baseTheme, bg: { ...baseTheme.bg, id: 'gold' }, anim: 'fade', font: 'Lora' },
+  bible: { ...baseTheme, bg: { ...baseTheme.bg, id: 'ocean' }, anim: 'fade', font: 'Lora', size: 88, chorusColor: '#ffffff' },
+  text: { ...baseTheme, bg: { ...baseTheme.bg, id: 'midnight' }, anim: 'fade' },
+};
+const DATA_FOLDER = 'DS-Projetor dados';
+const LIBRARY = ['songs', 'hymns', 'media', 'themes', 'roteiro', 'raffle', 'bibles', 'presets', 'styles', 'cultos', 'alerts'];
+const VOICES = ['Todos', 'Homens', 'Mulheres', 'Crianças', 'Adolescentes', 'Jovens', 'Solo'];
+const DEFAULT_ALERTS = [
+  { id: 'carro', name: 'Carro no estacionamento', text: 'Veículo {modelo}, placa {placa}: favor procurar o diácono no estacionamento.' },
+  { id: 'farol', name: 'Farol aceso', text: 'Veículo {modelo}, placa {placa}, está com o farol aceso.' },
+  { id: 'crianca', name: 'Criança', text: 'Responsáveis pela criança {nome}: favor comparecer ao {local}.' },
+  { id: 'pessoa', name: 'Chamar pessoa', text: '{nome}, favor comparecer à {local}.' },
+  { id: 'celular', name: 'Celulares', text: 'Por favor, deixe o celular no silencioso.' },
+];
+const IMG = /\.(png|apng|jpe?g|jfif|gif|webp|bmp|avif|svg|ico)$/i, VID = /\.(mp4|webm|mkv|mov|m4v|avi|ogv)$/i, AUD = /\.(mp3|wav|ogg|m4a|flac|aac)$/i;
+const newId = () => crypto.randomBytes(6).toString('hex');
+const str = (v, max = 200000) => String(v == null ? '' : v).slice(0, max);
+
+/** Aceita links de vídeo, de música (music.youtube.com), curtos (youtu.be), shorts, ao vivo e playlists. */
+function parseYoutube(text) {
+  let url; try { url = new URL(/^https?:/i.test(text.trim()) ? text.trim() : 'https://' + text.trim()); } catch { return null; }
+  const host = url.hostname.replace(/^(www|m|music)\./, '');
+  let v = '';
+  const list = (url.searchParams.get('list') || '').replace(/[^\w-]/g, '');
+  if (host === 'youtu.be') v = url.pathname.slice(1);
+  else if (host === 'youtube.com' || host === 'youtube-nocookie.com') { const m = /^\/(?:shorts|embed|live|v)\/([\w-]{6,})/.exec(url.pathname); v = m ? m[1] : url.searchParams.get('v') || ''; } else return null;
+  v = /^[\w-]{6,20}$/.test(v) ? v : '';
+  return v || list ? { v, list } : null;
+}
+
+class Engine extends EventEmitter {
+  constructor({ dataDir, appDir }) {
+    super();
+    this.dataDir = dataDir; this.appDir = appDir;
+    fs.mkdirSync(dataDir, { recursive: true });
+    this.db = { settings: { port: 8090, pin: String(crypto.randomInt(1000, 10000)), bible: 'blivre', hymnChorus: true, church: '', sim: false, folder: '', uiTheme: 'dark', autoStart: true, autoUpdate: true, fade: 0.6, pptTheme: '', alertPos: 'bottom', trans: { style: 'cross', time: 0.6, text: 'cross', textTime: 0.3 }, output: { on: false, display: null }, stage: { on: false, display: null }, stageNext: true, stageNextLines: 1, ...this.read('settings', {}) } };
+    this.scanned = []; this.saveTimers = {};
+    this.db.settings.trans = { style: 'cross', time: 0.6, text: 'cross', textTime: 0.3, ...(this.db.settings.trans && typeof this.db.settings.trans === 'object' ? this.db.settings.trans : {}) };
+    this.libDir = this.libraryDir(this.db.settings.folder);
+    this.loadLibrary(); this.scanFolder(); this.watchFolder();
+    if (!fs.existsSync(this.file('settings'))) this.flush('settings'); // guarda a senha do controle sorteada na primeira vez
+    this.live = { seq: 0, mode: 'show', deck: null, index: -1, alert: '', alertStage: '', voice: '', alertPos: this.db.settings.alertPos === 'top' ? 'top' : 'bottom', stageMsg: '', raffle: null, audio: null, video: { playing: false, t0: 0, pos: 0, loop: false, volume: 1 }, ppt: { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, error: '', busy: false } };
+    this.host = { pick: async () => [], displays: () => [], addresses: () => [], lyrics: null };
+    this.ppt = null; this.bibleCache = new Map(); this.indexCache = new Map();
+    this.openToday(); this.updateWall();
+    // Quando chega o dia e o horário de outro culto, troca sozinho para ele.
+    setInterval(() => { if (this.openToday()) { this.save('roteiro'); this.updateWall(); this.changed(); } }, 30000).unref();
+  }
+  activeCulto() { return this.db.cultos.list.find((c) => c.id === this.db.cultos.active); }
+  /** Abre o culto marcado para o dia e o horário de agora. No mesmo dia pode haver mais de um: vale o que começou por último (ou começa em até 1 hora). */
+  openToday() {
+    const now = new Date(), minutes = now.getHours() * 60 + now.getMinutes();
+    const start = (c) => { const m = /^(\d{1,2}):(\d{2})$/.exec(c.time || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : 0; };
+    const today = this.db.cultos.list.filter((c) => Array.isArray(c.days) && c.days.includes(now.getDay())).sort((x, y) => start(x) - start(y));
+    if (!today.length) { this.autoPick = ''; return false; }
+    const culto = today.filter((c) => start(c) <= minutes + 60).pop() || today[0];
+    if (culto.id === this.autoPick) return false; // já trocou para este; respeita a escolha manual depois disso
+    this.autoPick = culto.id;
+    if (culto.id === this.db.cultos.active) return false;
+    this.db.cultos.active = culto.id; this.db.roteiro = culto.items; return true;
+  }
+  /** Tela padrão do culto: o fundo (e o título, se houver) que fica projetado quando não há letra no ar. */
+  updateWall() {
+    const culto = this.activeCulto(), wall = culto && culto.wall;
+    this.live.wall = wall && wall.bg && wall.bg.type !== 'none' ? { text: wall.text || '', theme: { ...this.db.themes.text, bg: wall.bg, anim: 'fade' } } : null;
+  }
+  fixWall(value) {
+    const v = value && typeof value === 'object' ? value : {}, bg = v.bg && typeof v.bg === 'object' ? v.bg : {};
+    return { text: str(v.text, 300).trim(), bg: { type: ['anim', 'color', 'image', 'video', 'none'].includes(bg.type) ? bg.type : 'none', id: str(bg.id, 20) || 'aurora', color: /^#[0-9a-f]{6}$/i.test(bg.color) ? bg.color : '#101116', media: str(bg.media, 40), dim: Math.min(0.9, Math.max(0, Number(bg.dim) || 0)), loop: bg.loop !== false } };
+  }
+
+  /* ---------- arquivos ---------- */
+  /** Com a pasta da igreja escolhida, a biblioteca (letras, harpa, temas, cultos) mora dentro dela; senão, nos dados do programa. */
+  libraryDir(folder) {
+    if (folder) { try { const dir = path.join(folder, DATA_FOLDER); fs.mkdirSync(dir, { recursive: true }); return dir; } catch { /* pasta fora do ar (pendrive, rede): usa os dados locais */ } }
+    return this.dataDir;
+  }
+  loadLibrary() {
+    fs.mkdirSync(path.join(this.libDir, 'bibles'), { recursive: true });
+    const db = this.db;
+    Object.assign(db, {
+      songs: this.read('songs', []), hymns: this.read('hymns', []), media: this.read('media', []), themes: { ...defaultThemes, ...this.read('themes', {}) }, roteiro: this.read('roteiro', []),
+      raffle: { names: '', from: 1, to: 100, source: 'names', norepeat: true, history: [], ...this.read('raffle', {}) }, bibles: this.read('bibles', []), presets: this.read('presets', []), styles: this.read('styles', {}),
+      cultos: { active: '', list: [], ...this.read('cultos', {}) }, alerts: this.read('alerts', null) || DEFAULT_ALERTS.map((x) => ({ ...x })),
+    });
+    for (const kind of Object.keys(defaultThemes)) db.themes[kind] = this.fixTheme(db.themes[kind], kind);
+    if (!Array.isArray(db.cultos.list)) db.cultos.list = [];
+    if (!db.cultos.list.length) { const first = { id: newId(), name: 'Culto de hoje', items: db.roteiro }; db.cultos.list.push(first); db.cultos.active = first.id; }
+    const active = db.cultos.list.find((c) => c.id === db.cultos.active) || db.cultos.list[0];
+    db.cultos.active = active.id; db.roteiro = Array.isArray(active.items) ? active.items : (active.items = []);
+    this.bibleCache && this.bibleCache.clear(); this.indexCache && this.indexCache.clear();
+  }
+  /** Lista as imagens, vídeos e áudios da pasta da igreja, sem copiar nada: o arquivo é usado de onde está. */
+  scanFolder() {
+    const root = this.db.settings.folder, found = [];
+    const walk = (dir, depth) => {
+      let entries; try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      for (const entry of entries) {
+        if (found.length >= 5000 || entry.name.startsWith('.') || entry.name === DATA_FOLDER) continue;
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) { if (depth < 5) walk(full, depth + 1); continue; }
+        const kind = IMG.test(entry.name) ? 'image' : VID.test(entry.name) ? 'video' : AUD.test(entry.name) ? 'audio' : null;
+        if (!kind) continue;
+        const rel = path.relative(root, full);
+        found.push({ id: 'f' + crypto.createHash('md5').update(rel.toLowerCase()).digest('hex').slice(0, 11), name: entry.name, path: full, kind, dir: path.dirname(rel) === '.' ? '' : path.dirname(rel).split(path.sep).join(' / '), auto: true });
+      }
+    };
+    if (root) walk(root, 0);
+    found.sort((x, y) => (x.dir + '/' + x.name).localeCompare(y.dir + '/' + y.name, 'pt', { numeric: true }));
+    const changed = found.length !== this.scanned.length || found.some((m, i) => m.id !== this.scanned[i].id);
+    this.scanned = found;
+    return changed;
+  }
+  watchFolder() {
+    if (this.watcher) { try { this.watcher.close(); } catch { /* já fechado */ } this.watcher = null; }
+    const root = this.db.settings.folder;
+    if (!root) return;
+    try {
+      this.watcher = fs.watch(root, { recursive: true }, (_event, name) => {
+        if (name && String(name).split(/[\\/]/)[0] === DATA_FOLDER) return;
+        clearTimeout(this.scanTimer); this.scanTimer = setTimeout(() => { if (this.scanFolder()) this.emit('db', 'media'); }, 1500);
+      });
+      this.watcher.on('error', () => {});
+    } catch { /* sem vigia: o botão Atualizar resolve */ }
+  }
+  mediaList() { const inside = new Set(this.scanned.map((m) => m.path)); return [...this.scanned, ...this.db.media.filter((m) => !inside.has(m.path))]; }
+  mediaById(id) { return this.scanned.find((m) => m.id === id) || this.db.media.find((m) => m.id === id); }
+  setFolder(folder) {
+    this.flushAll();
+    const from = this.libDir, to = this.libraryDir(folder);
+    if (folder && to === this.dataDir) return { error: 'Não consegui usar essa pasta. Confira se ela existe e se dá para gravar nela.' };
+    let moved = 0;
+    const existing = fs.existsSync(path.join(to, 'songs.json')) || fs.existsSync(path.join(to, 'hymns.json')) || fs.existsSync(path.join(to, 'cultos.json'));
+    if (from !== to && !existing) {
+      // Muda os arquivos de lugar em vez de copiar, para não ficar com duas bibliotecas.
+      const move = (name) => { const a = path.join(from, name), b = path.join(to, name); if (!fs.existsSync(a) || fs.existsSync(b)) return; fs.mkdirSync(path.dirname(b), { recursive: true }); try { fs.renameSync(a, b); } catch { fs.copyFileSync(a, b); fs.unlinkSync(a); } moved++; };
+      for (const name of LIBRARY) move(name + '.json');
+      try { for (const name of fs.readdirSync(path.join(from, 'bibles'))) move(path.join('bibles', name)); } catch { /* sem versões importadas */ }
+    }
+    this.db.settings.folder = folder; this.flush('settings');
+    this.libDir = to; this.loadLibrary(); this.scanFolder(); this.watchFolder(); this.openToday(); this.updateWall();
+    this.live.deck = null; this.live.index = -1; this.changed();
+    for (const name of [...LIBRARY, 'settings']) this.emit('db', name);
+    return { ok: true, existing, moved };
+  }
+  file(name) { return path.join(LIBRARY.includes(name) ? this.libDir : this.dataDir, name + '.json'); }
+  read(name, fallback) { try { return JSON.parse(fs.readFileSync(this.file(name), 'utf8')); } catch { return fallback; } }
+  save(name) {
+    if (name === 'roteiro') { const active = this.db.cultos.list.find((c) => c.id === this.db.cultos.active); if (active) active.items = this.db.roteiro; this.save('cultos'); }
+    clearTimeout(this.saveTimers[name]);
+    this.saveTimers[name] = setTimeout(() => this.flush(name), 300);
+    this.emit('db', name);
+  }
+  flush(name) {
+    clearTimeout(this.saveTimers[name]); delete this.saveTimers[name];
+    const target = this.file(name), temp = target + '.tmp';
+    try { fs.writeFileSync(temp, JSON.stringify(this.db[name])); fs.renameSync(temp, target); } catch (error) { console.error('Falha ao salvar', name, error.message); }
+  }
+  flushAll() { for (const name of Object.keys(this.saveTimers)) this.flush(name); }
+  fixTheme(value, kind) {
+    const base = defaultThemes[kind] || baseTheme, source = value && typeof value === 'object' ? value : {}, out = {};
+    for (const [key, fallback] of Object.entries(base)) out[key] = typeof source[key] === typeof fallback && key !== 'bg' ? source[key] : fallback;
+    out.bg = { ...base.bg, ...(source.bg && typeof source.bg === 'object' ? source.bg : {}) };
+    out.size = Math.min(260, Math.max(30, out.size)); out.margin = Math.min(25, Math.max(0, out.margin));
+    return out;
+  }
+
+  /* ---------- Bíblia ---------- */
+  versions() { return [...BIBLES.map((b) => ({ ...b, builtin: true })), ...this.db.bibles]; }
+  bible(key) {
+    if (!this.versions().some((v) => v.k === key)) key = 'blivre';
+    if (this.bibleCache.has(key)) return this.bibleCache.get(key);
+    const builtin = BIBLES.some((b) => b.k === key);
+    const data = JSON.parse(fs.readFileSync(builtin ? path.join(this.appDir, 'data', 'bibles', key + '.json') : path.join(this.libDir, 'bibles', key + '.json'), 'utf8'));
+    if (this.bibleCache.size >= 3) { const old = this.bibleCache.keys().next().value; this.bibleCache.delete(old); this.indexCache.delete(old); }
+    this.bibleCache.set(key, data);
+    return data;
+  }
+  bibleIndex(key) {
+    if (!this.indexCache.has(key)) {
+      const index = [];
+      this.bible(key).b.forEach((book, b) => book.forEach((chapter, c) => chapter.forEach((text, v) => { if (text) index.push([b, c, v, Core.plain(text)]); })));
+      this.indexCache.set(key, index);
+    }
+    return this.indexCache.get(key);
+  }
+  abbr(key) { return (this.versions().find((v) => v.k === key) || BIBLES[0]).a; }
+  chapter(key, b, c) {
+    const book = this.bible(key).b[b];
+    if (!book || !book[c]) return null;
+    return { v: key, b, c, book: Core.BK[b].n, chapters: book.length, verses: book[c] };
+  }
+  bibleSearch(key, query) {
+    const reference = Core.ref(query);
+    if (reference && this.chapter(key, reference.b, reference.c)) return { ref: reference };
+    const data = this.bible(key);
+    const hits = Core.search(this.bibleIndex(key), query, 0, 65);
+    return { total: hits.length, hits: hits.slice(0, 200).map((x) => ({ b: x[0], c: x[1], v: x[2], ref: `${Core.BK[x[0]].a} ${x[1] + 1}:${x[2] + 1}`, text: data.b[x[0]][x[1]][x[2]] })) };
+  }
+
+  /* ---------- decks ---------- */
+  stanzaSlides(text, maxLines, manual) {
+    const out = [];
+    let number = 0;
+    if (manual) {
+      // Manual: só quebra onde houver uma linha com --- ; linhas em branco ficam dentro do slide.
+      for (const chunk of str(text).replace(/\r/g, '').split(/^\s*-{3,}\s*$/m)) {
+        const lines = chunk.replace(/^\s*\n|\s+$/g, '').split('\n');
+        const chorus = /^\s*[[(]?\s*(coro|refr[aã]o|estribilho)\s*[\])]?\s*[:.]?\s*$/i.test(lines[0] || '');
+        if (chorus) lines.shift();
+        const body = lines.join('\n').trim();
+        if (body) out.push({ text: body, label: chorus ? 'Coro' : String(++number), chorus });
+      }
+      return out;
+    }
+    for (const stanza of Core.stanzas(str(text).split(/\r?\n/))) {
+      const lines = stanza.x.split('\n');
+      const label = stanza.c ? 'Coro' : String(++number);
+      const size = maxLines > 0 ? maxLines : lines.length;
+      for (let at = 0; at < lines.length; at += size) out.push({ text: lines.slice(at, at + size).join('\n'), label, chorus: !!stanza.c });
+    }
+    return out;
+  }
+  /** Monta os slides de um item sem colocá-lo ao vivo, já com os temas escolhidos para o item e para cada slide. */
+  buildDeck(spec) {
+    const deck = this.rawDeck(spec);
+    if (!deck || deck.type === 'media') return deck;
+    const style = this.db.styles[deck.id], preset = (id) => { const p = this.db.presets.find((x) => x.id === id); return p ? p.theme : null; };
+    deck.style = { all: '', slides: {} };
+    if (style) {
+      const all = preset(style.all);
+      if (all) { deck.theme = all; deck.style.all = style.all; }
+      for (const [index, id] of Object.entries(style.slides || {})) { const theme = preset(id); if (theme && deck.slides[index]) { deck.slides[index].theme = theme; deck.style.slides[index] = id; } }
+    }
+    return deck;
+  }
+  rawDeck(spec) {
+    if (!spec || typeof spec !== 'object') return null;
+    let themes = this.db.themes;
+    if (spec.type === 'song') {
+      const song = this.db.songs.find((s) => s.id === spec.id);
+      if (!song) return null;
+      const theme = song.bg ? { ...themes.song, bg: { ...themes.song.bg, ...song.bg } } : themes.song;
+      return { id: 'song:' + song.id, type: 'song', spec: { type: 'song', id: song.id }, title: song.title, subtitle: song.artist || '', theme, slides: this.stanzaSlides(song.text, song.split === '2' ? 2 : song.split === '4' ? 4 : 0, song.split === 'manual') };
+    }
+    if (spec.type === 'hymn') {
+      const hymn = this.db.hymns.find((h) => h.n === Number(spec.id));
+      if (!hymn) return null;
+      const choruses = hymn.s.filter((s) => s.c), repeat = this.db.settings.hymnChorus && choruses.length === 1;
+      const slides = [];
+      let number = 0;
+      const push = (stanza) => {
+        const lines = stanza.x.split('\n'), max = hymn.split === '2' ? 2 : hymn.split === '4' ? 4 : hymn.split === 'stanza' ? 0 : themes.hymn.maxLines, size = max > 0 ? max : lines.length, label = stanza.c ? 'Coro' : String(number);
+        for (let at = 0; at < lines.length; at += size) slides.push({ text: lines.slice(at, at + size).join('\n'), label, chorus: !!stanza.c });
+      };
+      hymn.s.forEach((stanza) => { if (stanza.c) { if (!repeat || !number) push(stanza); return; } number++; push(stanza); if (repeat) push(choruses[0]); });
+      return { id: 'hymn:' + hymn.n, type: 'hymn', spec: { type: 'hymn', id: hymn.n }, title: `${hymn.n} - ${hymn.t}`, subtitle: 'Harpa Cristã', theme: themes.hymn, slides };
+    }
+    if (spec.type === 'bible') {
+      const key = this.versions().some((v) => v.k === spec.v) ? spec.v : this.db.settings.bible;
+      const chapter = this.chapter(key, Number(spec.b), Number(spec.c));
+      if (!chapter) return null;
+      const abbr = this.abbr(key), over = this.live && this.live.ppt.active && this.db.presets.find((p) => p.id === this.db.settings.pptTheme);
+      if (over) themes = { ...themes, bible: { ...over.theme, footer: true } };
+      return {
+        id: `bible:${key}:${chapter.b}:${chapter.c}`, type: 'bible', spec: { type: 'bible', v: key, b: chapter.b, c: chapter.c }, title: `${chapter.book} ${chapter.c + 1}`, subtitle: abbr, theme: themes.bible,
+        slides: chapter.verses.map((text, v) => ({ text: text || '—', label: String(v + 1), footer: `${chapter.book} ${chapter.c + 1}:${v + 1}  ·  ${abbr}` })),
+      };
+    }
+    if (spec.type === 'media') {
+      const media = this.mediaById(spec.id);
+      if (!media) return null;
+      if (media.kind === 'youtube') return { id: 'media:' + media.id, type: 'media', spec: { type: 'media', id: media.id }, title: media.name, subtitle: media.yt.list && !media.yt.v ? 'Playlist do YouTube' : 'YouTube', theme: themes.text, slides: [{ text: '', label: 'YouTube', media: { id: media.id, kind: 'youtube', name: media.name, yt: media.yt } }] };
+      return { id: 'media:' + media.id, type: 'media', spec: { type: 'media', id: media.id }, title: media.name, subtitle: media.kind === 'video' ? 'Vídeo' : media.kind === 'audio' ? 'Áudio' : 'Imagem', theme: themes.text, slides: [{ text: '', label: media.kind === 'video' ? 'Vídeo' : media.kind === 'audio' ? 'Áudio' : 'Imagem', media: { id: media.id, kind: media.kind, name: media.name } }] };
+    }
+    if (spec.type === 'text') {
+      const text = str(spec.text, 20000).trim();
+      if (!text) return null;
+      return { id: 'text:' + crypto.createHash('md5').update(text).digest('hex').slice(0, 10), type: 'text', spec: { type: 'text', text, title: str(spec.title, 120) }, title: str(spec.title, 120) || text.split('\n')[0].slice(0, 60), subtitle: 'Texto', theme: themes.text, slides: this.stanzaSlides(text, 0) };
+    }
+    return null;
+  }
+
+  /* ---------- estado ---------- */
+  changed() { this.live.seq++; this.emit('state'); }
+  state() { return { ...this.live, fade: this.db.settings.fade, trans: this.db.settings.trans, now: Date.now() }; }
+  summary() {
+    const s = this.db.settings;
+    return {
+      songs: this.db.songs.map((x) => ({ id: x.id, title: x.title, artist: x.artist || '' })).sort((a, b) => a.title.localeCompare(b.title, 'pt')),
+      hymns: this.db.hymns.map((h) => ({ n: h.n, t: h.t })), media: this.mediaList().map((m) => ({ id: m.id, name: m.name, kind: m.kind, yt: m.yt, dir: m.dir || '', auto: !!m.auto, missing: !m.auto && m.kind !== 'youtube' && !fs.existsSync(m.path) })),
+      cultos: { active: this.db.cultos.active, list: this.db.cultos.list.map((c) => ({ id: c.id, name: c.name, count: c.items.length, days: c.days || [], time: c.time || '', wall: c.wall || null })) }, presets: this.db.presets, styles: this.db.styles, alerts: this.db.alerts,
+      themes: this.db.themes, roteiro: this.db.roteiro, raffle: this.db.raffle, versions: this.versions(), books: Core.BK,
+      settings: { bible: s.bible, hymnChorus: s.hymnChorus, church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port },
+    };
+  }
+  /** Só para o operador (no próprio PC): senha do controle, telas e endereços. */
+  hostInfo() { return { update: this.host.updateInfo ? this.host.updateInfo() : { build: 0, ready: 0 }, folder: this.db.settings.folder, dataDir: this.libDir, pin: this.db.settings.pin, displays: this.host.displays(), addresses: this.host.addresses(), port: this.port || this.db.settings.port }; }
+
+  setDeck(deck, index) {
+    const live = this.live;
+    live.deck = deck; live.index = Math.max(-1, Math.min(deck.slides.length - 1, index));
+    live.mode = 'show';
+    this.startVideo();
+  }
+  startVideo() {
+    const slide = this.live.deck && this.live.deck.slides[this.live.index];
+    const video = this.live.video;
+    if (slide && slide.media && slide.media.kind !== 'image') { video.playing = true; video.t0 = Date.now(); video.pos = 0; } else { video.playing = false; video.pos = 0; }
+  }
+  step(delta) {
+    const live = this.live;
+    if (live.mode === 'hide' && live.ppt.active) return this.pptCall(delta > 0 ? 'next' : 'prev');
+    if (!live.deck) return;
+    const index = live.index + delta;
+    if (index < 0) return;
+    if (index >= live.deck.slides.length) {
+      if (live.deck.type !== 'bible') return;
+      const next = this.buildDeck({ ...live.deck.spec, c: live.deck.spec.c + 1 });
+      if (next) { this.setDeck(next, 0); this.changed(); }
+      return;
+    }
+    live.index = index; if (live.mode === 'hide') live.mode = 'show';
+    this.startVideo(); this.changed();
+  }
+
+  /* ---------- PowerPoint ---------- */
+  /** Procura referências bíblicas no texto de cada slide ("João 3:16", "1 Co 13.4-7"). */
+  findRefs(texts) {
+    const out = {};
+    (Array.isArray(texts) ? texts : []).forEach((text, i) => {
+      const found = [], seen = new Set(), re = /((?:[1-3]|I{1,3})?\s?[A-Za-zÀ-ú]{2,}\.?)\s+(\d{1,3})\s*[:.,]\s*(\d{1,3})/g;
+      let m;
+      while ((m = re.exec(String(text || ''))) && found.length < 8) {
+        const ref = Core.ref(`${m[1]} ${m[2]} ${m[3]}`);
+        if (!ref || ref.v < 0) continue;
+        let ok = false; try { ok = !!this.bible(this.db.settings.bible).b[ref.b][ref.c][ref.v]; } catch { /* capítulo ou versículo não existe */ }
+        const key = ref.b + ':' + ref.c + ':' + ref.v;
+        if (ok && !seen.has(key)) { seen.add(key); found.push({ b: ref.b, c: ref.c, v: ref.v, label: `${Core.BK[ref.b].a} ${ref.c + 1}:${ref.v + 1}` }); }
+      }
+      if (found.length) out[i + 1] = found;
+    });
+    return out;
+  }
+  resetPpt() { Object.assign(this.live.ppt, { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, refs: {} }); }
+  async pptCall(action, arg) {
+    const ppt = this.live.ppt, kind = ppt.kind || 'powerpoint', move = action === 'next' || action === 'prev';
+    // Google Slides (janela do próprio programa) e outros programas (LibreOffice etc.) não passam pelo PowerPoint.
+    if (kind === 'web' && ppt.active) {
+      if (move && this.host.slidesKey) this.host.slidesKey(action);
+      if (action === 'close') { if (this.host.slidesClose) this.host.slidesClose(); this.resetPpt(); this.changed(); }
+      return { ok: true };
+    }
+    if (kind === 'keys' && ppt.active && !move) { if (action === 'close') { this.resetPpt(); this.changed(); } if (action !== 'open' && action !== 'attach' && action !== 'soffice') return { ok: true }; }
+    if (!this.ppt) { ppt.error = 'O controle de apresentações só funciona no aplicativo do Windows.'; this.changed(); return { error: ppt.error }; }
+    const keys = kind === 'keys' && ppt.active && move;
+    ppt.busy = true; this.changed();
+    try {
+      const result = await this.ppt.call(keys ? 'sendkey' : action, keys ? action : arg);
+      ppt.error = '';
+      if (keys) return result;
+      if (action === 'soffice') { Object.assign(ppt, { active: true, kind: 'keys', file: path.basename(String(arg)), path: '', slide: 0, total: 0, thumbs: 0, refs: {} }); this.live.mode = 'hide'; return result; }
+      if (action === 'open') ppt.path = String(arg || ''); else if (action === 'attach') ppt.path = '';
+      if (action === 'close') this.resetPpt();
+      else Object.assign(ppt, { kind: 'powerpoint', active: !!result.running, file: result.name || ppt.file, slide: result.slide || 0, total: result.total || 0, thumbs: result.thumbs != null ? result.thumbs : ppt.thumbs });
+      if (action === 'open' || action === 'attach') { let texts = []; try { texts = JSON.parse(fs.readFileSync(path.join(this.ppt.dir, 'textos.json'), 'utf8').replace(/^\ufeff/, '')).t || []; } catch { /* sem texto extraído */ } ppt.refs = this.findRefs(texts); }
+      if ((action === 'open' || action === 'attach') && ppt.active) this.live.mode = 'hide';
+      if (!ppt.active && this.live.mode === 'hide' && action !== 'close' && action !== 'status') ppt.error = 'A apresentação não está em modo de exibição.';
+      return result;
+    } catch (error) {
+      ppt.error = String(error && error.message || error).slice(0, 300);
+      return { error: ppt.error };
+    } finally { ppt.busy = false; this.changed(); }
+  }
+
+  /* ---------- comandos ---------- */
+  async command(name, a = {}) {
+    const live = this.live, db = this.db;
+    switch (name) {
+      case 'deck.open': {
+        const deck = this.buildDeck(a.spec);
+        if (!deck) return { error: 'Item não encontrado.' };
+        this.setDeck(deck, Number.isInteger(a.index) ? a.index : 0); this.changed();
+        return { ok: true };
+      }
+      case 'goto': if (live.deck && Number.isInteger(a.index) && live.deck.slides[a.index]) { live.index = a.index; live.mode = 'show'; this.startVideo(); this.changed(); } return { ok: true };
+      case 'next': await this.step(1); return { ok: true };
+      case 'prev': await this.step(-1); return { ok: true };
+      case 'mode': if (['show', 'clear', 'black', 'hide'].includes(a.mode)) { live.mode = a.mode; if (a.mode !== 'show' && a.mode !== 'clear' && live.video.playing) { live.video.pos = (Date.now() - live.video.t0) / 1000; live.video.playing = false; } this.changed(); } return { ok: true };
+      case 'alert': {
+        // Aviso por cima do que estiver no ar: em cima ou no rodapé, na projeção e/ou no palco, com tempo opcional.
+        const text = str(a.text, 400).trim();
+        if (a.pos === 'top' || a.pos === 'bottom') { live.alertPos = a.pos; if (db.settings.alertPos !== a.pos) { db.settings.alertPos = a.pos; this.save('settings'); } }
+        live.alert = a.main === false ? '' : text; live.alertStage = a.stage === false ? '' : text;
+        clearTimeout(this.alertTimer);
+        const secs = Number(a.secs) || 0;
+        if (text && secs > 0) this.alertTimer = setTimeout(() => { live.alert = ''; live.alertStage = ''; this.changed(); }, Math.min(3600, secs) * 1000);
+        this.changed(); return { ok: true };
+      }
+      case 'alerts.set': if (Array.isArray(a.items)) { db.alerts = a.items.slice(0, 60).map((x) => ({ id: str(x.id, 20) || newId(), name: str(x.name, 60).trim() || 'Aviso', text: str(x.text, 400).trim() })).filter((x) => x.text); this.save('alerts'); } return { ok: true };
+      case 'voice': live.voice = VOICES.includes(a.v) && live.voice !== a.v ? a.v : ''; this.changed(); return { ok: true };
+      case 'stage.msg': live.stageMsg = str(a.text, 400).trim(); this.changed(); return { ok: true };
+      case 'bible.ref': {
+        const version = this.versions().some((v) => v.k === a.v) ? a.v : db.settings.bible;
+        const reference = Core.ref(str(a.q, 80));
+        if (!reference) return { error: 'Não entendi a referência. Exemplo: jo 3 16' };
+        const deck = this.buildDeck({ type: 'bible', v: version, b: reference.b, c: reference.c });
+        if (!deck) return { error: 'Capítulo não existe.' };
+        if (a.show !== false) { this.setDeck(deck, Math.max(0, reference.v)); this.changed(); }
+        return { ok: true, spec: deck.spec, index: Math.max(0, reference.v) };
+      }
+      case 'video': {
+        const video = live.video, now = Date.now();
+        if (a.do === 'play' && !video.playing) { video.t0 = now - video.pos * 1000; video.playing = true; }
+        if (a.do === 'pause' && video.playing) { video.pos = (now - video.t0) / 1000; video.playing = false; }
+        if (a.do === 'restart') { video.pos = 0; video.t0 = now; }
+        if (a.do === 'seek' && Number.isFinite(a.pos)) { video.pos = Math.max(0, a.pos); video.t0 = now - video.pos * 1000; }
+        if (typeof a.loop === 'boolean') video.loop = a.loop;
+        if (Number.isFinite(a.volume)) video.volume = Math.min(1, Math.max(0, a.volume));
+        this.changed(); return { ok: true };
+      }
+
+      /* biblioteca */
+      case 'song.save': {
+        const title = str(a.title, 200).trim() || 'Sem título';
+        let song = db.songs.find((s) => s.id === a.id);
+        if (!song) { song = { id: newId() }; db.songs.push(song); }
+        Object.assign(song, { title, artist: str(a.artist, 200).trim(), text: str(a.text).replace(/\r/g, ''), split: ['2', '4', 'stanza', 'manual'].includes(a.split) ? a.split : song.split || 'stanza' });
+        if (a.bg === null) delete song.bg; else if (a.bg && typeof a.bg === 'object') song.bg = a.bg;
+        this.save('songs'); this.refreshDeck(); return { ok: true, id: song.id };
+      }
+      case 'song.delete': db.songs = db.songs.filter((s) => s.id !== a.id); this.save('songs'); return { ok: true };
+      case 'songs.import': {
+        const added = this.importSongs(str(a.text, 40e6), str(a.name, 200), ['2', '4', 'stanza', 'manual'].includes(a.split) ? a.split : 'stanza');
+        if (added) this.save('songs');
+        return added ? { ok: true, added } : { error: 'Não encontrei músicas nesse arquivo.' };
+      }
+      case 'hymns.import': {
+        const hymns = Core.hymns(str(a.text, 40e6));
+        if (!hymns.length) return { error: 'Não encontrei hinos nesse arquivo. No TXT, comece cada hino com o número e o título ("15 - Título").' };
+        const byNumber = new Map(a.replace ? [] : db.hymns.map((h) => [h.n, h]));
+        hymns.forEach((h) => byNumber.set(h.n, h));
+        db.hymns = [...byNumber.values()].sort((x, y) => x.n - y.n);
+        if ([0, 2, 4].includes(a.maxLines)) { db.themes.hymn.maxLines = a.maxLines; this.save('themes'); }
+        this.save('hymns'); return { ok: true, added: hymns.length, total: db.hymns.length };
+      }
+      case 'hymn.save': {
+        const n = parseInt(a.n, 10), stanzas = Core.stanzas(str(a.text).split(/\r?\n/));
+        if (!(n > 0) || !stanzas.length) return { error: 'Informe o número e a letra do hino.' };
+        db.hymns = db.hymns.filter((h) => h.n !== n && h.n !== Number(a.old)); db.hymns.push({ n, t: str(a.t, 200).trim() || 'Hino ' + n, s: stanzas, ...(['2', '4', 'stanza'].includes(a.split) ? { split: a.split } : {}) }); db.hymns.sort((x, y) => x.n - y.n);
+        this.save('hymns'); this.refreshDeck(); return { ok: true };
+      }
+      case 'hymn.delete': db.hymns = db.hymns.filter((h) => h.n !== Number(a.n)); this.save('hymns'); return { ok: true };
+      case 'hymns.clear': db.hymns = []; this.save('hymns'); return { ok: true };
+      case 'bible.import': {
+        const data = Core.bible(str(a.text, 60e6));
+        if (!data) return { error: 'Arquivo não reconhecido. É preciso um JSON com os 66 livros, cada um com capítulos e versículos.' };
+        const key = 'imp' + newId(), label = str(a.name, 60).replace(/\.json$/i, '').trim() || 'Importada';
+        fs.writeFileSync(path.join(this.libDir, 'bibles', key + '.json'), JSON.stringify(data));
+        db.bibles.push({ k: key, a: label.slice(0, 14).toUpperCase(), n: label }); this.save('bibles');
+        return { ok: true, k: key };
+      }
+      case 'bible.remove': {
+        const version = db.bibles.find((b) => b.k === a.k);
+        if (!version) return { error: 'Só dá para remover versões importadas.' };
+        db.bibles = db.bibles.filter((b) => b.k !== a.k); this.bibleCache.delete(a.k); this.indexCache.delete(a.k);
+        try { fs.unlinkSync(path.join(this.libDir, 'bibles', a.k + '.json')); } catch { /* já não existe */ }
+        if (db.settings.bible === a.k) { db.settings.bible = 'blivre'; this.save('settings'); }
+        this.save('bibles'); return { ok: true };
+      }
+      case 'media.pick': {
+        const files = await this.host.pick(['image', 'video', 'audio'].includes(a.kind) ? a.kind : 'media');
+        const result = await this.command('media.add', { paths: files });
+        // Atalho da barra: o que foi escolhido já entra no culto de hoje, se pedido.
+        if (a.culto && result.ids) for (const id of result.ids) await this.command('roteiro.add', { spec: { type: 'media', id } });
+        return result;
+      }
+      case 'media.add': {
+        let added = 0;
+        const ids = [];
+        for (const file of Array.isArray(a.paths) ? a.paths : []) {
+          const kind = IMG.test(file) ? 'image' : VID.test(file) ? 'video' : AUD.test(file) ? 'audio' : null;
+          if (!kind || !fs.existsSync(file)) continue;
+          const known = this.scanned.find((m) => m.path === file) || db.media.find((m) => m.path === file);
+          if (known) { ids.push(known.id); continue; }
+          const media = { id: newId(), name: path.basename(file), path: file, kind };
+          db.media.push(media); ids.push(media.id); added++;
+        }
+        if (added) this.save('media');
+        return { ok: true, added, ids };
+      }
+      case 'youtube.add': {
+        const yt = parseYoutube(str(a.url, 500));
+        if (!yt) return { error: 'Não reconheci esse link do YouTube.' };
+        let media = db.media.find((m) => m.kind === 'youtube' && m.yt.v === yt.v && m.yt.list === yt.list);
+        if (!media) {
+          let name = str(a.name, 200).trim();
+          if (!name) { try { const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(yt.v ? 'https://www.youtube.com/watch?v=' + yt.v : 'https://www.youtube.com/playlist?list=' + yt.list), { signal: AbortSignal.timeout(6000) }); if (r.ok) name = str((await r.json()).title, 200); } catch { /* sem internet: fica o link */ } }
+          media = { id: newId(), name: name || (yt.v ? 'YouTube ' + yt.v : 'Playlist ' + yt.list), path: '', kind: 'youtube', yt };
+          db.media.push(media); this.save('media');
+        }
+        return { ok: true, id: media.id };
+      }
+      case 'audio.play': {
+        const media = db.media.find((m) => m.id === a.id && m.kind === 'youtube');
+        if (!media) return { error: 'Link não encontrado.' };
+        live.audio = { id: media.id, name: media.name, yt: media.yt, at: Date.now() }; this.changed(); return { ok: true };
+      }
+      case 'audio.stop': live.audio = null; this.changed(); return { ok: true };
+      case 'update.check': return this.host.update ? this.host.update() : { error: 'A atualização só funciona no aplicativo do Windows.' };
+      case 'update.restart': if (this.host.restart) this.host.restart(); return { ok: true };
+      case 'lyrics.import': return this.host.lyricsImport ? this.host.lyricsImport() : { error: 'A busca na internet só funciona no aplicativo do Windows.' };
+      case 'lyrics.search': return this.host.lyrics ? (this.host.lyrics(str(a.q, 200), str(a.site, 20)), { ok: true }) : { error: 'A busca na internet só funciona no aplicativo do Windows.' };
+      case 'preset.save': {
+        const name = str(a.name, 60).trim() || 'Tema sem nome';
+        let preset = db.presets.find((p) => p.id === a.id);
+        if (!preset) { preset = { id: newId() }; db.presets.push(preset); }
+        Object.assign(preset, { name, theme: this.fixTheme(a.theme, 'song') });
+        this.save('presets'); this.refreshDeck(); return { ok: true, id: preset.id };
+      }
+      case 'preset.delete': db.presets = db.presets.filter((p) => p.id !== a.id); this.save('presets'); this.refreshDeck(); return { ok: true };
+      case 'style.set': {
+        const key = str(a.deck, 300);
+        if (!/^(song|hymn|text):/.test(key)) return { error: 'Este item usa o tema padrão.' };
+        const style = db.styles[key] || (db.styles[key] = { all: '', slides: {} }), id = db.presets.some((p) => p.id === a.preset) ? a.preset : '';
+        if (Number.isInteger(a.index)) { if (id) style.slides[a.index] = id; else delete style.slides[a.index]; } else { style.all = id; if (a.clear) style.slides = {}; }
+        if (!style.all && !Object.keys(style.slides).length) delete db.styles[key];
+        this.save('styles'); this.refreshDeck(); return { ok: true };
+      }
+      case 'media.scan': { const changed = this.scanFolder(); if (changed) this.emit('db', 'media'); return { ok: true, total: this.scanned.length }; }
+      case 'folder.pick': { const picked = await this.host.pick('folder'); return picked[0] ? this.setFolder(picked[0]) : { ok: true, canceled: true }; }
+      case 'folder.set': return this.setFolder(str(a.path, 1000));
+      case 'home': live.deck = null; live.index = -1; live.mode = 'show'; live.raffle = null; live.video.playing = false; this.changed(); return { ok: true };
+      case 'culto.save': {
+        let culto = db.cultos.list.find((c) => c.id === a.id);
+        if (!culto) { culto = { id: newId(), items: a.copy ? JSON.parse(JSON.stringify(db.roteiro)) : [] }; db.cultos.list.unshift(culto); db.cultos.active = culto.id; db.roteiro = culto.items; }
+        culto.name = str(a.name, 80).trim() || culto.name || 'Culto';
+        culto.days = (Array.isArray(a.days) ? a.days : []).map(Number).filter((d) => d >= 0 && d <= 6);
+        culto.time = /^\d{1,2}:\d{2}$/.test(a.time || '') ? a.time : '';
+        this.autoPick = culto.id;
+        culto.wall = this.fixWall(a.wall);
+        this.save('roteiro'); this.updateWall(); this.changed(); return { ok: true, id: culto.id };
+      }
+      case 'culto.new': {
+        const culto = { id: newId(), name: str(a.name, 80).trim() || 'Culto', items: a.copy ? JSON.parse(JSON.stringify(db.roteiro)) : [] };
+        db.cultos.list.unshift(culto); db.cultos.active = culto.id; db.roteiro = culto.items; this.save('roteiro'); return { ok: true };
+      }
+      case 'culto.open': { const culto = db.cultos.list.find((c) => c.id === a.id); if (!culto) return { error: 'Culto não encontrado.' }; db.cultos.active = culto.id; db.roteiro = culto.items; this.save('roteiro'); this.updateWall(); this.changed(); return { ok: true }; }
+      case 'culto.rename': { const culto = db.cultos.list.find((c) => c.id === db.cultos.active); if (culto) { culto.name = str(a.name, 80).trim() || culto.name; this.save('cultos'); this.emit('db', 'roteiro'); } return { ok: true }; }
+      case 'culto.delete': {
+        db.cultos.list = db.cultos.list.filter((c) => c.id !== db.cultos.active);
+        if (!db.cultos.list.length) db.cultos.list.push({ id: newId(), name: 'Culto de hoje', items: [] });
+        db.cultos.active = db.cultos.list[0].id; db.roteiro = db.cultos.list[0].items; this.save('roteiro'); this.updateWall(); this.changed(); return { ok: true };
+      }
+      case 'media.remove': db.media = db.media.filter((m) => m.id !== a.id); this.save('media'); return { ok: true };
+      case 'roteiro.set': if (Array.isArray(a.items)) { db.roteiro = a.items.slice(0, 300).map((item) => ({ id: str(item.id, 20) || newId(), title: str(item.title, 200), spec: item.spec, index: Number.isInteger(item.index) ? item.index : 0 })).filter((item) => item.spec && typeof item.spec === 'object'); this.save('roteiro'); } return { ok: true };
+      case 'roteiro.add': {
+        const spec = a.spec && typeof a.spec === 'object' ? a.spec : null;
+        if (!spec) return { error: 'Item inválido.' };
+        const deck = spec.type === 'ppt' ? { title: path.basename(str(spec.path, 1000)) } : this.buildDeck(spec);
+        if (!deck) return { error: 'Item não encontrado.' };
+        const index = Number.isInteger(a.index) ? a.index : 0;
+        db.roteiro.push({ id: newId(), title: spec.type === 'bible' && deck.slides[index] ? deck.slides[index].footer.split('  ·')[0] : deck.title, spec, index });
+        this.save('roteiro'); return { ok: true };
+      }
+      case 'roteiro.open': {
+        const item = db.roteiro.find((x) => x.id === a.id);
+        if (!item) return { error: 'Item não está mais no roteiro.' };
+        if (item.spec.type === 'ppt') return this.pptCall('open', item.spec.path);
+        return this.command('deck.open', { spec: item.spec, index: item.index || 0 });
+      }
+      case 'theme.set': if (defaultThemes[a.kind]) { db.themes[a.kind] = this.fixTheme(a.theme, a.kind); this.save('themes'); this.updateWall(); this.changed(); this.refreshDeck(); } return { ok: true };
+      case 'settings.set': {
+        const s = db.settings, v = a || {};
+        if (typeof v.bible === 'string' && this.versions().some((x) => x.k === v.bible)) {
+          s.bible = v.bible;
+          // Troca de versão ao vivo: o versículo que está no ar passa para a versão nova, no mesmo ponto.
+          const live = this.live;
+          if (live.deck && live.deck.type === 'bible' && live.deck.spec.v !== v.bible) { const deck = this.buildDeck({ ...live.deck.spec, v: v.bible }); if (deck) { live.deck = deck; live.index = Math.min(live.index, deck.slides.length - 1); this.changed(); } }
+        }
+        if (typeof v.hymnChorus === 'boolean') s.hymnChorus = v.hymnChorus;
+        if (typeof v.sim === 'boolean') s.sim = v.sim;
+        if (typeof v.autoStart === 'boolean') s.autoStart = v.autoStart;
+        if (typeof v.autoUpdate === 'boolean') s.autoUpdate = v.autoUpdate;
+        if (Number.isFinite(v.fade)) s.fade = Math.min(5, Math.max(0, v.fade));
+        if (v.trans && typeof v.trans === 'object') {
+          const time = (x, fallback) => Number.isFinite(Number(x)) ? Math.min(5, Math.max(0, Number(x))) : fallback;
+          s.trans = { style: ['cut', 'cross', 'fade', 'slide', 'zoom'].includes(v.trans.style) ? v.trans.style : s.trans.style, time: time(v.trans.time, s.trans.time), text: ['cut', 'cross', 'fade'].includes(v.trans.text) ? v.trans.text : s.trans.text, textTime: time(v.trans.textTime, s.trans.textTime) };
+        }
+        if (typeof v.pptTheme === 'string') s.pptTheme = this.db.presets.some((p) => p.id === v.pptTheme) ? v.pptTheme : '';
+        if (v.uiTheme === 'dark' || v.uiTheme === 'light') s.uiTheme = v.uiTheme;
+        if (typeof v.stageNext === 'boolean') s.stageNext = v.stageNext;
+        if ([0, 1, 2].includes(v.stageNextLines)) s.stageNextLines = v.stageNextLines;
+        if (typeof v.church === 'string') s.church = v.church.slice(0, 80);
+        if (v.pin != null && /^\d{4,8}$/.test(String(v.pin))) s.pin = String(v.pin);
+        if (Number.isInteger(v.port) && v.port >= 1024 && v.port < 65536) s.port = v.port;
+        for (const key of ['output', 'stage']) if (v[key] && typeof v[key] === 'object') s[key] = { on: !!v[key].on, display: v[key].display == null ? null : Number(v[key].display) };
+        this.save('settings'); this.emit('screens'); this.refreshDeck(); return { ok: true };
+      }
+
+      /* sorteio */
+      case 'raffle.save': Object.assign(db.raffle, { names: str(a.names, 200000), from: parseInt(a.from, 10) || 1, to: parseInt(a.to, 10) || 100, source: a.source === 'numbers' ? 'numbers' : 'names', norepeat: a.norepeat !== false, title: str(a.title, 80) }); this.save('raffle'); return { ok: true };
+      case 'raffle.start': {
+        const raffle = db.raffle;
+        let pool = raffle.source === 'numbers'
+          ? Array.from({ length: Math.min(100000, Math.max(0, Math.max(raffle.from, raffle.to) - Math.min(raffle.from, raffle.to) + 1)) }, (_, i) => String(Math.min(raffle.from, raffle.to) + i))
+          : [...new Set(raffle.names.split(/\r?\n/).map((x) => x.trim()).filter(Boolean))];
+        const size = pool.length;
+        if (raffle.norepeat) { const drawn = new Set(raffle.history.filter((h) => h.source === raffle.source).map((h) => h.winner)); pool = pool.filter((x) => !drawn.has(x)); }
+        if (!pool.length) return { error: size ? 'Todos já foram sorteados. Limpe o histórico para recomeçar.' : 'Não há participantes para sortear.' };
+        const winner = pool[crypto.randomInt(pool.length)];
+        const sample = Array.from({ length: Math.min(40, pool.length) }, () => pool[crypto.randomInt(pool.length)]);
+        raffle.history.unshift({ winner, source: raffle.source, at: Date.now() }); raffle.history = raffle.history.slice(0, 500);
+        live.raffle = { id: newId(), title: raffle.title || 'Sorteio', sample, winner, t0: Date.now(), dur: 5200, numbers: raffle.source === 'numbers', left: pool.length - (raffle.norepeat ? 1 : 0) };
+        if (live.mode === 'hide' || live.mode === 'black') live.mode = 'show';
+        this.save('raffle'); this.changed(); return { ok: true };
+      }
+      case 'raffle.clear': live.raffle = null; this.changed(); return { ok: true };
+      case 'raffle.reset': db.raffle.history = []; this.save('raffle'); return { ok: true };
+
+      /* PowerPoint */
+      case 'ppt.pick': { const files = await this.host.pick('ppt'); return files[0] ? this.pptCall('open', files[0]) : { ok: true }; }
+      case 'ppt.other': Object.assign(live.ppt, { active: true, kind: 'keys', file: 'Apresentação em outro programa', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, error: '' }); live.mode = 'hide'; this.changed(); return { ok: true };
+      case 'ppt.libre': { const files = await this.host.pick('ppt'); return files[0] ? this.pptCall('soffice', files[0]) : { ok: true }; }
+      case 'ppt.web': {
+        if (!this.host.slides) return { error: 'O Google Slides só abre no aplicativo do Windows.' };
+        const m = /docs\.google\.com\/presentation\/d\/(e\/)?([\w-]{20,})/.exec(str(a.url, 600));
+        if (!m) return { error: 'Cole o link da apresentação do Google Slides (docs.google.com/presentation/…).' };
+        this.host.slides(m[1] ? `https://docs.google.com/presentation/d/e/${m[2]}/pub?start=false&loop=false&delayms=3600000` : `https://docs.google.com/presentation/d/${m[2]}/present`);
+        Object.assign(live.ppt, { active: true, kind: 'web', file: 'Google Slides', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, error: '' }); live.mode = 'hide'; this.changed(); return { ok: true };
+      }
+      case 'ppt.verse': {
+        const deck = this.buildDeck({ type: 'bible', v: db.settings.bible, b: Number(a.b), c: Number(a.c) });
+        if (!deck) return { error: 'Versículo não encontrado.' };
+        this.setDeck(deck, Number(a.v) || 0); this.changed(); return { ok: true };
+      }
+      case 'ppt.open': return this.pptCall('open', str(a.path, 1000));
+      case 'ppt.attach': return this.pptCall('attach');
+      case 'ppt.next': return this.pptCall('next');
+      case 'ppt.prev': return this.pptCall('prev');
+      case 'ppt.goto': return this.pptCall('goto', parseInt(a.slide, 10) || 1);
+      case 'ppt.status': return this.pptCall('status');
+      case 'ppt.close': return this.pptCall('close');
+      case 'ppt.back': live.mode = 'hide'; live.raffle = null; this.changed(); return this.ppt ? this.pptCall('status') : { ok: true };
+
+      case 'backup.export': return { ok: true, data: { app: 'DS-Projetor', version: 1, songs: db.songs, hymns: db.hymns, themes: db.themes, roteiro: db.roteiro.filter((x) => x.spec.type !== 'media' && x.spec.type !== 'ppt'), raffle: db.raffle } };
+      case 'backup.import': {
+        let data; try { data = JSON.parse(str(a.text, 60e6)); } catch { return { error: 'Arquivo de backup inválido.' }; }
+        if (!data || data.app !== 'DS-Projetor') return { error: 'Esse arquivo não é um backup do DS-Projetor.' };
+        if (Array.isArray(data.songs)) { const ids = new Set(db.songs.map((s) => s.id)); data.songs.forEach((s) => { if (s && s.title && !ids.has(s.id)) db.songs.push({ id: str(s.id, 20) || newId(), title: str(s.title, 200), artist: str(s.artist, 200), text: str(s.text) }); }); this.save('songs'); }
+        if (Array.isArray(data.hymns) && data.hymns.length) { const byNumber = new Map(db.hymns.map((h) => [h.n, h])); data.hymns.forEach((h) => { if (h && h.n > 0 && Array.isArray(h.s)) byNumber.set(h.n, { n: h.n, t: str(h.t, 200), s: h.s.map((s) => ({ c: s.c ? 1 : 0, x: str(s.x, 5000) })) }); }); db.hymns = [...byNumber.values()].sort((x, y) => x.n - y.n); this.save('hymns'); }
+        if (data.themes && typeof data.themes === 'object') { for (const kind of Object.keys(defaultThemes)) if (data.themes[kind]) db.themes[kind] = this.fixTheme(data.themes[kind], kind); this.save('themes'); }
+        return { ok: true };
+      }
+      default: return { error: 'Comando desconhecido: ' + name };
+    }
+  }
+  /** Depois de editar tema ou letra, refaz o item que está na tela sem perder a posição. */
+  refreshDeck() {
+    const live = this.live;
+    if (!live.deck) return;
+    const deck = this.buildDeck(live.deck.spec);
+    if (!deck) return;
+    live.deck = deck; live.index = Math.min(live.index, deck.slides.length - 1); this.changed();
+  }
+  importSongs(text, fileName, split) {
+    let added = 0;
+    const add = (title, artist, lyrics) => { lyrics = str(lyrics).replace(/\r/g, '').trim(); if (!lyrics) return; this.db.songs.push({ id: newId(), title: str(title, 200).trim() || 'Sem título', artist: str(artist, 200).trim(), text: lyrics, split }); added++; };
+    if (/^\s*\ufeff?\s*[[{]/.test(text)) {
+      let data; try { data = JSON.parse(text.replace(/^\ufeff/, '')); } catch { return 0; }
+      const list = Array.isArray(data) ? data : Array.isArray(data.songs) ? data.songs : Array.isArray(data.musicas) ? data.musicas : [data];
+      const pick = (o, keys) => { for (const k of keys) if (o[k] != null && o[k] !== '') return o[k]; return ''; };
+      const flat = (v) => Array.isArray(v) ? v.map(flat).join('\n\n') : v && typeof v === 'object' ? flat(pick(v, ['text', 'texto', 'letra', 'lyrics']) || Object.values(v)) : String(v == null ? '' : v);
+      for (const item of list) if (item && typeof item === 'object') add(pick(item, ['title', 'titulo', 'name', 'nome']), pick(item, ['artist', 'artista', 'author', 'autor']), flat(pick(item, ['text', 'texto', 'letra', 'lyrics', 'slides', 'verses'])));
+    } else add(fileName.replace(/\.[^.]+$/, ''), '', text);
+    return added;
+  }
+}
+module.exports = { Engine, IMG, VID, AUD };

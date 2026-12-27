@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#161616">
+<title>DS-Projetor · Controle</title>
+<style>
+:root{--bg:#161616;--panel:#1c1c1d;--panel2:#2a2a2d;--line:#333336;--text:#ececed;--mute:#9b9ba1;--accent:#62656c;--ring:#d3d5da;--card:#212123;--sel:#45464c;--next:#ecd08a}
+html.light{--bg:#f1f1f2;--panel:#e7e7e9;--panel2:#d9d9dc;--line:#c8c8cd;--text:#1b1b1d;--mute:#606067;--accent:#575a61;--ring:#17181b;--card:#fbfbfc;--sel:#c3c5cb;--next:#77570a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;border-radius:14px;background:var(--panel2);padding:12px 14px;font-weight:600;cursor:pointer;touch-action:manipulation}
+button:active{filter:brightness(1.3)}
+button.p{background:var(--accent)}button.w{background:#b3261e}button.on{background:var(--accent);box-shadow:0 0 0 2px var(--ring) inset}
+input,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+#app{display:flex;flex-direction:column;height:100%}
+header{padding:10px 14px 8px;padding-top:calc(10px + env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line)}
+header b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header small{color:var(--mute)}
+main{flex:1;overflow-y:auto;padding:12px 12px 20px}
+nav{display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border-radius:0;padding:12px 2px;font-size:13px;color:var(--mute)}
+nav button.on{color:#fff;background:none;box-shadow:0 3px 0 var(--accent) inset}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px;white-space:pre-wrap}
+.card small{display:block;color:var(--mute);font-size:12px;letter-spacing:.1em;margin-bottom:4px}
+.card.now{font-size:19px;font-weight:600;min-height:96px}.card.next{color:var(--next)}
+.row{display:flex;gap:8px;margin-bottom:10px}.row>*{flex:1}
+.big button{padding:26px 0;font-size:28px}
+.modes button{padding:12px 4px;font-size:13.5px}
+.it{display:flex;align-items:center;gap:10px;padding:13px 12px;border-radius:12px;background:var(--card);margin-bottom:6px}
+.it.on{background:var(--sel)}.it i{font-style:normal;color:var(--mute);min-width:34px;font-weight:700}.it span{flex:1;white-space:pre-wrap}.it em{font-style:normal;color:var(--mute);font-size:13px}
+h3{margin:16px 2px 8px;font-size:13px;letter-spacing:.12em;color:var(--mute);text-transform:uppercase}
+#toast{position:fixed;left:12px;right:12px;bottom:76px;background:#b3261e;border-radius:12px;padding:12px;text-align:center;display:none;z-index:9}
+#pin{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center;z-index:10}
+#pin input{max-width:220px;text-align:center;font-size:30px;letter-spacing:.3em}
+html.offline header{background:#5a1f1f}
+.mu{color:var(--mute);font-size:14px}
+button.p,button.on,button.w{color:#fff}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><b id="title">DS-Projetor</b><small id="sub">conectando…</small></header>
+  <main id="main"></main>
+  <nav id="nav"></nav>
+</div>
+<div id="toast"></div>
+<div id="pin"><h2>Senha do controle</h2><p class="mu">Aparece no computador da projeção, em “Celular e telas”.</p><input id="pinv" inputmode="numeric" maxlength="8" autocomplete="off"><button class="p" id="pinok">Entrar</button></div>
+<script src="/client.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); }, esc = DS.esc, main = $('main');
+  var S = null, db = null, tab = 'c', picked = null, query = '', toastTimer;
+  var TABS = [['c', 'Controle'], ['r', 'Culto'], ['m', 'Músicas'], ['h', 'Harpa'], ['b', 'Bíblia'], ['x', 'Mais']];
+  DS.onError = function (text) { if (/Senha/.test(text)) { askPin(); return; } var t = $('toast'); t.textContent = text; t.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.style.display = 'none'; }, 3500); };
+  function askPin() { $('pin').style.display = 'flex'; $('pinv').focus(); }
+  $('pinok').onclick = function () { var v = $('pinv').value.trim(); DS.get('/api/auth?k=' + encodeURIComponent(v)).then(function (r) { if (r.ok) { DS.key(v); $('pin').style.display = 'none'; } else { $('pinv').value = ''; DS.onError('Senha incorreta.'); } }); };
+  DS.get('/api/auth?k=' + encodeURIComponent(DS.key())).then(function (r) { if (!r.ok) askPin(); });
+
+  function loadDb() { return DS.get('/api/db').then(function (d) { db = d; document.documentElement.classList.toggle('light', d.settings.uiTheme === 'light'); if (tab !== 'c') render(); }); }
+  function slideText(s) { return s.media ? s.media.name : s.text; }
+  function modeRow() {
+    var ppt = S.ppt.active;
+    return '<div class="row modes">' + [['show', 'Mostrar'], ['clear', 'Tirar letra'], ['black', 'Preto'], ['hide', ppt ? 'Voltar ao PPT' : 'Esconder']].map(function (m) { return '<button data-mode="' + m[0] + '" class="' + (S.mode === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</div>';
+  }
+  function slideList(deck, liveIndex) {
+    return deck.slides.map(function (s, i) { return '<div class="it' + (i === liveIndex ? ' on' : '') + '" data-slide="' + i + '"><i>' + esc(s.label) + '</i><span>' + esc(slideText(s)) + '</span></div>'; }).join('');
+  }
+  function render() {
+    if (!S) return;
+    $('nav').innerHTML = TABS.map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('');
+    var deck = S.deck, cur = DS.current(S), nxt = DS.next(S), ppt = S.ppt.active && S.mode === 'hide', h = '';
+    $('title').textContent = ppt ? 'PPT: ' + S.ppt.file : deck ? deck.title : 'Nada na tela';
+    $('sub').textContent = ppt ? 'slide ' + S.ppt.slide + ' de ' + S.ppt.total : deck ? (S.index + 1) + ' de ' + deck.slides.length + ' · ' + ({ show: 'no ar', clear: 'sem letra', black: 'tela preta', hide: 'escondido' }[S.mode]) : 'escolha algo no roteiro';
+    if (tab === 'c') {
+      h += '<div class="card now"><small>AGORA</small>' + esc(ppt ? 'Slide ' + S.ppt.slide + ' de ' + S.ppt.total : cur ? (cur.footer ? cur.footer.split('  ·')[0] + '\n' : '') + slideText(cur) : '—') + '</div>';
+      if (!ppt) h += '<div class="card next"><small>A SEGUIR</small>' + esc(nxt ? slideText(nxt) : '—') + '</div>';
+      h += '<div class="row big"><button data-cmd="prev">◀</button><button class="p" data-cmd="next">▶</button></div>' + modeRow();
+      if (deck && !ppt && deck.slides.length > 1) h += '<h3>' + esc(deck.title) + '</h3>' + slideList(deck, S.index);
+    } else if (!db) h = '<p class="mu">Carregando…</p>';
+    else if (picked) {
+      h += '<div class="row"><button data-back="1">← Voltar</button><button data-addr="1">+ Culto</button></div><h3>' + esc(picked.title) + '</h3>' + slideList(picked, S.deck && S.deck.id === picked.id ? S.index : -1);
+    } else if (tab === 'r') {
+      h += db.roteiro.length ? db.roteiro.map(function (item) { return '<div class="it" data-rot="' + esc(item.id) + '"><i>' + ({ song: '♪', hymn: 'H', bible: '✝', media: '▣', ppt: 'P', text: 'T' }[item.spec.type] || '') + '</i><span>' + esc(item.title) + '</span></div>'; }).join('') : '<p class="mu">O culto de hoje está vazio. Monte no computador ou adicione itens pelas outras abas.</p>';
+    } else if (tab === 'm' || tab === 'h') {
+      h += '<input id="q" placeholder="' + (tab === 'm' ? 'Buscar música' : 'Número ou título do hino') + '" value="' + esc(query) + '" ' + (tab === 'h' ? 'inputmode="search"' : '') + '><div id="list" style="margin-top:10px"></div>';
+    } else if (tab === 'b') {
+      h += '<p class="mu">Digite a referência, por exemplo <b>jo 3 16</b> ou <b>salmos 23</b>.</p><div class="row"><input id="ref" placeholder="Livro capítulo versículo" enterkeyhint="go"><button class="p" id="refgo" style="flex:0 0 110px">Projetar</button></div><div class="row"><select id="ver" style="width:100%;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px">' + db.versions.map(function (v) { return '<option value="' + esc(v.k) + '"' + (v.k === db.settings.bible ? ' selected' : '') + '>' + esc(v.a + ' · ' + v.n) + '</option>'; }).join('') + '</select></div>';
+      if (deck && deck.type === 'bible') h += '<h3>' + esc(deck.title) + '</h3>' + slideList(deck, S.index);
+    } else {
+      h += '<h3>PowerPoint</h3><div class="card"><small>' + (S.ppt.active ? esc(S.ppt.file) + ' · slide ' + S.ppt.slide + ' de ' + S.ppt.total : 'NENHUMA APRESENTAÇÃO EM EXIBIÇÃO') + '</small>' + (S.ppt.error ? esc(S.ppt.error) : '') + '</div>' + ((S.ppt.refs && S.ppt.refs[S.ppt.slide] || []).map(function (x) { return '<div class="row"><button class="p" data-verse="' + x.b + ',' + x.c + ',' + x.v + '">✝ Projetar ' + esc(x.label) + '</button></div>'; }).join('')) + '<div style="display:none"></div><div class="row"><button data-cmd="ppt.prev">◀ Slide</button><button data-cmd="ppt.next">Slide ▶</button></div><div class="row"><button data-cmd="ppt.attach">Usar o PPT aberto</button><button data-cmd="ppt.back">Voltar ao PPT</button></div>';
+      h += '<h3>Sorteio</h3><div class="row"><button class="p" data-cmd="raffle.start">Sortear</button><button data-cmd="raffle.clear">Tirar da tela</button></div>' + (S.raffle ? '<div class="card"><small>ÚLTIMO SORTEADO</small>' + esc(S.raffle.winner) + '</div>' : '');
+      h += '<h3>Palco · quem canta</h3><div class="row" style="flex-wrap:wrap">' + ['Todos', 'Homens', 'Mulheres', 'Crianças', 'Adolescentes', 'Jovens', 'Solo'].map(function (v) { return '<button data-voice="' + v + '" class="' + (S.voice === v ? 'on' : '') + '" style="flex:1 1 30%;padding:10px 4px;font-size:14px">' + v + '</button>'; }).join('') + '</div>';
+      h += '<h3>Aviso na projeção</h3><div class="row"><input id="alert" value="' + esc(S.alert) + '" placeholder="Texto do aviso"></div><div class="row"><button class="p" id="alerton">Mostrar</button><button id="alertoff">Remover</button></div>';
+      h += '<h3>Recado para o palco</h3><div class="row"><input id="smsg" value="' + esc(S.stageMsg) + '" placeholder="Ex.: faltam 5 minutos"></div><div class="row"><button class="p" id="smsgon">Enviar</button><button id="smsgoff">Limpar</button></div>';
+    }
+    var keep = document.activeElement && document.activeElement.id, scroll = main.scrollTop;
+    if (keep && /^(q|ref|alert|smsg)$/.test(keep) && $(keep) && main.dataset.tab === tab + (picked ? 'p' : '')) { if (tab === 'm' || tab === 'h') list(); return; }
+    main.innerHTML = h; main.dataset.tab = tab + (picked ? 'p' : ''); main.scrollTop = scroll;
+    if ((tab === 'm' || tab === 'h') && !picked) list();
+  }
+  function list() {
+    var box = $('list'); if (!box || !db) return;
+    var q = DS.plain(query.trim()), items;
+    if (tab === 'm') items = db.songs.filter(function (s) { return !q || DS.plain(s.title + ' ' + s.artist).indexOf(q) >= 0; }).slice(0, 150).map(function (s) { return '<div class="it" data-pick=\'' + esc(JSON.stringify({ type: 'song', id: s.id })) + '\'><span>' + esc(s.title) + '</span><em>' + esc(s.artist) + '</em></div>'; });
+    else items = db.hymns.filter(function (x) { return !q || String(x.n).indexOf(q) === 0 || DS.plain(x.t).indexOf(q) >= 0; }).slice(0, 150).map(function (x) { return '<div class="it" data-pick=\'' + esc(JSON.stringify({ type: 'hymn', id: x.n })) + '\'><i>' + x.n + '</i><span>' + esc(x.t) + '</span></div>'; });
+    box.innerHTML = items.join('') || '<p class="mu">' + (tab === 'h' && !db.hymns.length ? 'A Harpa ainda não foi importada no computador.' : 'Nada encontrado.') + '</p>';
+  }
+  document.addEventListener('input', function (e) { if (e.target.id === 'q') { query = e.target.value; list(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'ref') $('refgo').click(); });
+  document.addEventListener('change', function (e) { if (e.target.id === 'ver') DS.cmd('settings.set', { bible: e.target.value }); });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-tab],[data-voice],[data-verse],[data-cmd],[data-mode],[data-slide],[data-rot],[data-pick],[data-back],[data-addr],button[id]');
+    if (!t) return;
+    var d = t.dataset;
+    if (d.tab) { tab = d.tab; picked = null; query = ''; main.scrollTop = 0; render(); if (!db) loadDb(); }
+    else if (d.verse) { var q = d.verse.split(','); DS.cmd('ppt.verse', { b: +q[0], c: +q[1], v: +q[2] }); }
+    else if (d.voice) DS.cmd('voice', { v: d.voice });
+    else if (d.cmd) DS.cmd(d.cmd);
+    else if (d.mode) DS.cmd(d.mode === 'hide' && S.ppt.active ? 'ppt.back' : 'mode', { mode: d.mode });
+    else if (d.slide != null) { var deck = picked || S.deck; if (picked && !(S.deck && S.deck.id === picked.id)) DS.cmd('deck.open', { spec: picked.spec, index: +d.slide }); else DS.cmd('goto', { index: +d.slide }); if (picked) { tab = 'c'; picked = null; } void deck; }
+    else if (d.rot) { DS.cmd('roteiro.open', { id: d.rot }); tab = 'c'; render(); }
+    else if (d.pick) DS.get('/api/deck?spec=' + encodeURIComponent(d.pick)).then(function (deck) { if (deck.error) return DS.onError(deck.error); picked = deck; main.scrollTop = 0; render(); });
+    else if (d.back) { picked = null; render(); }
+    else if (d.addr) DS.cmd('roteiro.add', { spec: picked.spec }).then(function (r) { if (r.ok) { t.textContent = '✓ No culto'; } });
+    else if (t.id === 'refgo') { var q = $('ref').value.trim(); if (q) DS.cmd('bible.ref', { q: q, v: $('ver').value }).then(function (r) { if (r.ok) { $('ref').value = ''; $('ref').blur(); render(); } }); }
+    else if (t.id === 'alerton') DS.cmd('alert', { text: $('alert').value });
+    else if (t.id === 'alertoff') { $('alert').value = ''; DS.cmd('alert', { text: '' }); }
+    else if (t.id === 'smsgon') DS.cmd('stage.msg', { text: $('smsg').value });
+    else if (t.id === 'smsgoff') { $('smsg').value = ''; DS.cmd('stage.msg', { text: '' }); }
+  });
+  DS.connect(function (s) { S = s; render(); }, function () { loadDb(); });
+  loadDb();
+  if (navigator.wakeLock) document.addEventListener('click', function () { navigator.wakeLock.request('screen').catch(function () {}); }, { once: true });
+})();
+</script>
+</body>
+</html>

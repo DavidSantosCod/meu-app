@@ -1,0 +1,250 @@
+/* Desenha a projeção: fundos animados (os mesmos do LetraMotion), letra animada, mídia, aviso e sorteio.
+   A mesma função serve a janela do projetor, as prévias do operador e as telas pela rede. */
+(function () {
+  'use strict';
+  var W = 1920, H = 1080;
+  var PAL = {
+    midnight: ['radial-gradient(ellipse at 50% 45%, #252344 0%, #17182a 44%, #101116 100%)', 'rgba(116,91,255,.15)', 'rgba(52,133,200,.12)'],
+    aurora: ['linear-gradient(145deg,#061624,#10284a 48%,#170e36)', 'rgba(49,235,200,.24)', 'rgba(147,75,255,.23)'],
+    ocean: ['linear-gradient(155deg,#03111f,#06466a 55%,#07152e)', 'rgba(21,187,217,.3)', 'rgba(29,106,255,.24)'],
+    ember: ['linear-gradient(145deg,#160e16,#422018 53%,#120d15)', 'rgba(255,104,37,.25)', 'rgba(239,42,83,.2)'],
+    starlight: ['radial-gradient(ellipse at 50% 40%,#202039,#0a0b18 72%)', 'rgba(159,178,255,.25)', 'rgba(113,95,222,.22)'],
+    lavender: ['linear-gradient(135deg,#231c41,#352758 52%,#111323)', 'rgba(197,131,255,.25)', 'rgba(93,158,255,.2)'],
+    sunrise: ['linear-gradient(155deg,#28162a,#613246 48%,#f0a764)', 'rgba(255,190,97,.3)', 'rgba(231,88,117,.24)'],
+    prism: ['linear-gradient(135deg,#102738,#45316c 36%,#963e78 67%,#da854f)', 'rgba(120,212,255,.27)', 'rgba(238,91,199,.28)'],
+    forest: ['linear-gradient(150deg,#061c1a,#123c34 50%,#142b27)', 'rgba(82,210,159,.22)', 'rgba(178,205,106,.18)'],
+    gold: ['radial-gradient(ellipse at 50% 46%,#493719,#231d16 55%,#100f11)', 'rgba(255,195,84,.26)', 'rgba(244,131,46,.19)'],
+    nebula: ['linear-gradient(145deg,#170e2a,#2b1d5a 52%,#081e36)', 'rgba(150,105,255,.3)', 'rgba(41,173,221,.22)'],
+    rain: ['linear-gradient(155deg,#06111c,#10253a 48%,#13152e)', 'rgba(96,184,255,.22)', 'rgba(88,112,255,.23)'],
+  };
+  var BACKGROUNDS = [['midnight', 'Noite'], ['aurora', 'Aurora'], ['ocean', 'Oceano'], ['ember', 'Brasa'], ['starlight', 'Estrelas'], ['lavender', 'Lavanda'], ['sunrise', 'Amanhecer'], ['prism', 'Prisma'], ['forest', 'Floresta'], ['gold', 'Dourado'], ['nebula', 'Nebulosa'], ['rain', 'Chuva de luz']];
+  var ANIMS = [['none', 'Sem animação'], ['fade', 'Suave'], ['rise', 'Sobe por linha'], ['words', 'Palavra por palavra'], ['letters', 'Letras que caem'], ['blur', 'Entra em foco'], ['zoom', 'Aproxima'], ['mask', 'Revela por linha']];
+  var FONTS = ['Montserrat', 'Poppins', 'Inter', 'DM Sans', 'Nunito Sans', 'Raleway', 'Oswald', 'Bebas Neue', 'Barlow Condensed', 'Archivo Black', 'Lora', 'Playfair Display', 'Merriweather', 'Roboto Slab', 'Cinzel', 'Dancing Script'];
+
+  function el(tag, cls, parent) { var e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
+  function css(e, o) { for (var k in o) e.style[k] = o[k]; return e; }
+
+  /* Disco de luz desfocado feito só com gradiente (mesma conta do LetraMotion). */
+  function glow(parent, color, radius, blur, pos, second) {
+    var reach = radius + blur * 2.2;
+    var stops = [[-2.2, 100], [-1.4, 92], [-0.7, 76], [0, 50], [0.7, 24], [1.4, 8], [2.2, 0]].map(function (s) { return 'color-mix(in srgb, ' + color + ' ' + s[1] + '%, transparent) ' + (((radius + s[0] * blur) / reach) * 100).toFixed(1) + '%'; });
+    var e = el('div', 'st-glow' + (second ? ' b' : ''), parent);
+    css(e, { width: reach * 2 + 'px', height: reach * 2 + 'px', margin: (radius - reach) + 'px', background: 'radial-gradient(circle closest-side, ' + stops.join(', ') + ')' });
+    return css(e, pos);
+  }
+  function animated(layer, id) {
+    var p = PAL[id] || PAL.midnight, i, e;
+    layer.style.background = p[0];
+    glow(layer, p[1], 442, 110, { top: '8%', left: '12%' });
+    glow(layer, p[2], 461, 125, { bottom: '-5%', right: '8%' }, true);
+    if (id === 'aurora' || id === 'nebula' || id === 'prism') for (i = 0; i < 5; i++) css(el('div', 'st-band', layer), { left: (-18 + i * 24) + '%', top: (4 + i * 14) + '%', width: '70%', height: (10 + i * 3) + '%', background: 'radial-gradient(ellipse 50% 50%,' + (i % 2 ? p[2] : p[1]) + ',transparent)', rotate: (-20 + i * 7) + 'deg', animationDuration: (13 + i * 3) + 's', animationDelay: (-i * 2.7) + 's' });
+    if (id === 'sunrise') el('div', 'st-sun', layer);
+    if (id === 'ocean') for (i = 0; i < 5; i++) css(el('div', 'st-ring', layer), { border: '2px solid ' + (i % 2 ? 'rgba(92,221,255,.12)' : 'rgba(83,157,255,.12)'), bottom: (-18 + i * 7) + '%', animationDuration: (7 + i * 1.3) + 's', animationDelay: (-i * 1.9) + 's' });
+    if (id === 'rain') {
+      for (i = 0; i < 54; i++) css(el('span', 'st-drop', layer), { left: ((i * 37 + 9) % 100) + '%', height: (24 + i % 5 * 8) + 'px', opacity: 0.2 + (i % 5) * 0.06, animationDuration: (1.6 + (i % 4) * 0.7) + 's', animationDelay: (-((i * 61) % 100) / 100 * 4) + 's' });
+    } else {
+      var tint = id === 'gold' || id === 'sunrise' || id === 'ember' ? '#ffd996' : id === 'forest' ? '#a9f2c8' : '#dce3ff';
+      var count = id === 'starlight' ? 58 : id === 'gold' ? 36 : 24;
+      for (i = 0; i < count; i++) {
+        var size = 2 + i % (id === 'gold' ? 4 : 3);
+        e = css(el('span', 'st-dot', layer), { left: (4 + (i * 67 + 11) % 92) + '%', top: (4 + (i * 43 + 7) % 92) + '%', width: size + 'px', height: size + 'px', background: tint, boxShadow: '0 0 ' + (id === 'starlight' ? 8 : 12) + 'px ' + tint, animationDuration: (3 + (i % 17) * 0.35) + 's', animationDelay: (-(i * 1.7) % 9) + 's' });
+        if (id === 'prism' && i % 4 === 0) e.style.borderRadius = '0';
+      }
+    }
+    el('div', 'st-vig', layer);
+  }
+  function swatch(bg) {
+    if (!bg || bg.type === 'none') return 'repeating-conic-gradient(#2a2c38 0% 25%, #1d1f29 0% 50%) 50% / 16px 16px';
+    if (bg.type === 'color') return bg.color || '#000';
+    if (bg.type === 'image' && bg.media) return '#000 url(/media/' + bg.media + ') center/cover';
+    if (bg.type === 'video') return 'linear-gradient(135deg,#222,#444)';
+    return (PAL[bg.id] || PAL.midnight)[0];
+  }
+
+  /** Reduz a letra até caber na caixa. */
+  function fit(node, boxW, boxH, max, min) {
+    var size = max;
+    node.style.fontSize = size + 'px';
+    for (var guard = 0; guard < 40 && size > min && (node.scrollHeight > boxH + 1 || node.scrollWidth > boxW + 1); guard++) { size = Math.max(min, Math.floor(size * 0.94)); node.style.fontSize = size + 'px'; }
+    return size;
+  }
+
+  function Stage(host, opts) {
+    opts = opts || {};
+    host.classList.add('st-host'); if (opts.clear) host.classList.add('clear');
+    var st = el('div', 'st', host), bgs = el('div', 'st-bgs', st), medias = el('div', 'st-medias', st), texts = el('div', 'st-texts', st), raffleEl = el('div', 'st-raffle', st), alertEl = el('div', 'st-alert', st), black = el('div', 'st-black', st);
+    var alertSpan = el('span', '', alertEl), raffleTitle = el('h2', '', raffleEl), raffleName = el('div', 'name', raffleEl), raffleSub = el('div', 'sub', raffleEl);
+    var keys = { bg: null, media: null, text: null, raffle: null }, view = null, video = null, tube = null, timer = null;
+
+    function resize() { var w = host.clientWidth, h = host.clientHeight, k = Math.min(w / W, h / H) || 0.001; st.style.transform = 'translate(' + (-W * k / 2) + 'px,' + (-H * k / 2) + 'px) scale(' + k + ')'; }
+    resize();
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(host); else window.addEventListener('resize', resize);
+
+    /** Troca de tela (fundo ou mídia) no estilo escolhido: corte, cross fade, fade (sai e depois entra), deslizar ou zoom. */
+    function swap(container, build) {
+      var t = view && view.trans || {}, style = opts.still ? 'cut' : t.style || 'cross', d = style === 'cut' ? 0 : t.time == null ? 0.6 : Number(t.time), half = d / 2;
+      var ease = 's cubic-bezier(.4,0,.2,1) ';
+      Array.prototype.forEach.call(container.children, function (old) {
+        if (old.dataset.gone) return;
+        old.dataset.gone = '1'; old.style.zIndex = '1';
+        if (style === 'fade') old.style.transition = 'opacity ' + half + ease + '0s';
+        else if (style === 'slide') { old.style.transition = 'transform ' + d + ease + '0s'; old.style.transform = 'translateX(-100%)'; }
+        else if (style === 'zoom') { old.style.transition = 'opacity ' + d + ease + '0s, transform ' + d + ease + '0s'; old.style.transform = 'scale(.88)'; }
+        else old.style.transition = 'opacity ' + d + ease + '0s';
+        if (style !== 'slide') old.style.opacity = '0';
+        setTimeout(function () { if (old.parentNode) old.remove(); }, d * 1000 + 80);
+      });
+      if (!build) return null;
+      var layer = el('div', '', container); layer.style.zIndex = '2'; build(layer);
+      if (style === 'cut') { layer.style.transition = 'none'; layer.classList.add('on'); return layer; }
+      if (style === 'slide') { layer.style.opacity = '1'; layer.style.transform = 'translateX(100%)'; layer.style.transition = 'transform ' + d + ease + '0s'; }
+      else if (style === 'zoom') { layer.style.transform = 'scale(1.14)'; layer.style.transition = 'opacity ' + d + ease + '0s, transform ' + d + ease + '0s'; }
+      else if (style === 'fade') layer.style.transition = 'opacity ' + half + ease + half + 's';
+      else layer.style.transition = 'opacity ' + d + ease + '0s';
+      void layer.offsetWidth; layer.classList.add('on'); layer.style.transform = 'none';
+      return layer;
+    }
+    function setBackground(bg) {
+      swap(bgs, !bg || bg.type === 'none' ? null : function (layer) {
+        if (bg.type === 'color') layer.style.background = bg.color || '#000';
+        else if (bg.type === 'image' && bg.media) { layer.style.background = '#000'; var img = el('img', '', el('div', 'st-bgfill', layer)); img.src = '/media/' + bg.media; }
+        else if (bg.type === 'video' && bg.media) { layer.style.background = '#000'; var v = el('video', '', el('div', 'st-bgfill', layer)); v.muted = true; v.loop = bg.loop !== false; v.autoplay = true; v.playsInline = true; v.src = '/media/' + bg.media; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+        else animated(layer, bg.id);
+        if (bg.dim > 0) el('div', 'st-dim', layer).style.opacity = Math.min(0.9, bg.dim);
+      });
+    }
+    function setMedia(media) {
+      video = null; tube = null;
+      swap(medias, !media ? null : function (layer) {
+        if (media.kind === 'youtube') {
+          var yt = media.yt || {};
+          if (opts.thumb) { layer.style.background = yt.v ? '#000 url(https://i.ytimg.com/vi/' + yt.v + '/hqdefault.jpg) center/contain no-repeat' : '#000'; var tag = el('div', 'st-audio', layer); tag.style.cssText = 'background:rgba(0,0,0,.6);padding:20px 40px;border-radius:20px;font-size:54px'; tag.textContent = '▶ YouTube · ' + (media.name || ''); return; }
+          var v = view.video || {}, startAt = v.playing ? Math.max(0, Math.floor((window.DS ? DS.now() : Date.now()) / 1000 - v.t0 / 1000)) : Math.floor(v.pos || 0);
+          var frame = el('iframe', '', layer); frame.allow = 'autoplay; encrypted-media; fullscreen'; frame.style.cssText = 'width:100%;height:100%;border:0';
+          frame.src = 'https://www.youtube.com/embed/' + (yt.v || '') + '?autoplay=1&controls=0&rel=0&playsinline=1&enablejsapi=1&iv_load_policy=3&mute=' + (opts.audio ? 0 : 1) + (startAt > 1 && !yt.list ? '&start=' + startAt : '') + (yt.list ? '&listType=playlist&list=' + encodeURIComponent(yt.list) : '') + (v.loop && yt.v && !yt.list ? '&loop=1&playlist=' + yt.v : '') + '&origin=' + encodeURIComponent(location.origin);
+          tube = { frame: frame, playing: true, t0: v.t0, volume: -1, ready: false };
+          frame.addEventListener('load', function () { if (tube && tube.frame === frame) { tube.ready = true; tube.playing = null; } });
+        }
+        else if (media.kind === 'image') el('img', '', layer).src = '/media/' + media.id;
+        else if (media.kind === 'video' || media.kind === 'audio') {
+          if (media.kind === 'audio') { var box = el('div', 'st-audio', layer); el('b', '', box).textContent = '♪'; el('span', '', box).textContent = media.name || ''; }
+          video = el(media.kind, '', layer); video.playsInline = true; video.preload = 'auto'; video.muted = !opts.audio; video.src = '/media/' + media.id;
+        }
+      });
+      syncVideo();
+    }
+    function tubeSend(func, args) { try { tube.frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), 'https://www.youtube.com'); } catch (e) { /* ainda carregando */ } }
+    function syncTube() {
+      var v = view.video || {}, playing = !!v.playing && view.mode !== 'black' && view.mode !== 'hide';
+      if (!tube.ready) return;
+      if (tube.t0 !== v.t0 && v.playing) { tube.t0 = v.t0; tubeSend('seekTo', [Math.max(0, (window.DS ? DS.now() : Date.now()) / 1000 - v.t0 / 1000), true]); }
+      if (tube.playing !== playing) { tube.playing = playing; tubeSend(playing ? 'playVideo' : 'pauseVideo'); }
+      var volume = Math.round((v.volume == null ? 1 : v.volume) * 100);
+      if (opts.audio && tube.volume !== volume) { tube.volume = volume; tubeSend('setVolume', [volume]); }
+    }
+    function syncVideo() {
+      if (tube && view) { syncTube(); return; }
+      if (!video || !view) return;
+      var v = view.video || {}, target = v.playing ? (window.DS ? DS.now() : Date.now()) / 1000 - v.t0 / 1000 : v.pos || 0, duration = video.duration;
+      video.loop = !!v.loop; if (opts.audio) video.volume = v.volume == null ? 1 : v.volume;
+      if (isFinite(duration) && duration > 0) { if (v.loop) target = target % duration; else if (target > duration) target = duration; }
+      var playing = v.playing && view.mode !== 'black' && view.mode !== 'hide' && !(isFinite(duration) && !v.loop && target >= duration);
+      if (Math.abs(video.currentTime - target) > (playing ? 0.6 : 0.05) && (video.readyState > 0)) { try { video.currentTime = Math.max(0, target); } catch (e) { /* ainda carregando */ } }
+      if (playing && video.paused) { var p = video.play(); if (p && p.catch) p.catch(function () { video.muted = true; var q = video.play(); if (q && q.catch) q.catch(function () {}); }); }
+      if (!playing && !video.paused) video.pause();
+    }
+
+    function units(parent, text, cls) { var u = el('span', 'st-u' + (cls ? ' ' + cls : ''), parent); u.textContent = text; return u; }
+    function setText(slide, theme) {
+      var tr = view && view.trans || {}, tStyle = opts.still ? 'cut' : tr.text || 'cross', tTime = tStyle === 'cut' ? 0 : tr.textTime == null ? 0.3 : Number(tr.textTime), outTime = tStyle === 'fade' ? tTime / 2 : tTime, wait = tStyle === 'fade' ? tTime / 2 : 0;
+      Array.prototype.forEach.call(texts.children, function (old) { old.style.transition = 'opacity ' + outTime + 's ease'; old.classList.add('out'); setTimeout(function () { if (old.parentNode) old.remove(); }, outTime * 1000 + 60); });
+      if (!slide || !slide.text || !theme) return;
+      var layer = el('div', '', texts), anim = opts.still ? 'none' : theme.anim, lower = theme.layout === 'lower';
+      if (tStyle !== 'cut' && tTime > 0) { layer.style.opacity = '0'; layer.style.transition = 'opacity ' + (tTime - wait) + 's ease ' + wait + 's'; requestAnimationFrame(function () { requestAnimationFrame(function () { layer.style.opacity = '1'; }); }); }
+      var color = slide.chorus ? theme.chorusColor : theme.color, items = [], box, txt, boxW, boxH, max = theme.size;
+      if (lower) {
+        box = el('div', 'st-lower' + (anim === 'none' ? '' : ' in'), layer); box.style.setProperty('--st-accent', theme.chorusColor);
+        if (theme.footer && slide.footer) el('div', 'st-ref', box).textContent = slide.footer;
+        txt = el('div', 'st-txt', box); boxW = W * 0.92 - 96; boxH = 250; max = Math.min(max, 62); anim = 'none';
+      } else {
+        var mx = W * theme.margin / 100, my = H * theme.margin / 100, footH = theme.footer && slide.footer ? Math.max(34, Math.min(50, theme.size * 0.42)) * 1.9 : 0;
+        box = css(el('div', 'st-box', layer), { transform: 'translate(' + (W * (theme.posX || 0) / 100) + 'px,' + (H * (theme.posY || 0) / 100) + 'px)', left: mx + 'px', right: mx + 'px', top: my + 'px', bottom: (my + footH) + 'px', justifyContent: theme.valign === 'top' ? 'flex-start' : theme.valign === 'bottom' ? 'flex-end' : 'center' });
+        txt = el('div', 'st-txt', box); boxW = W - mx * 2; boxH = H - my * 2 - footH;
+        if (footH) css(el('div', 'st-foot', layer), { bottom: my + 'px', fontSize: footH / 1.9 + 'px', color: theme.chorusColor, fontFamily: '"' + theme.font + '",system-ui,sans-serif', textShadow: '0 2px 10px rgba(0,0,0,.6)' }).textContent = slide.footer;
+      }
+      css(txt, { fontFamily: '"' + theme.font + '",system-ui,sans-serif', fontWeight: theme.bold ? '700' : '500', color: color, textAlign: lower ? 'left' : theme.align, lineHeight: String(theme.lineHeight), textTransform: theme.upper ? 'uppercase' : 'none', textShadow: theme.shadow ? '0 4px 18px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.65)' : 'none' });
+      if (theme.outline > 0) { txt.style.webkitTextStroke = theme.outline + 'px ' + theme.outlineColor; txt.style.paintOrder = 'stroke fill'; }
+      slide.text.split('\n').forEach(function (line) {
+        var row = el('div', 'st-line' + (anim === 'mask' ? ' mask' : ''), txt);
+        if (anim === 'words' || anim === 'blur' || anim === 'letters') {
+          line.split(/(\s+)/).forEach(function (part) {
+            if (!part) return;
+            if (/^\s+$/.test(part)) { row.appendChild(document.createTextNode(' ')); return; }
+            if (anim === 'letters') { var word = el('span', 'st-u', row); Array.from(part).forEach(function (ch) { items.push(units(word, ch)); }); } else items.push(units(row, part));
+          });
+        } else if (anim === 'rise' || anim === 'mask') { var inner = el('span', '', row); inner.style.display = 'block'; inner.textContent = line || ' '; items.push(inner); } else row.textContent = line || ' ';
+      });
+      fit(txt, boxW, boxH, max, 22);
+      var name = { fade: 'st-a-fade', zoom: 'st-a-zoom', rise: 'st-a-rise', mask: 'st-a-mask', words: 'st-a-rise', blur: 'st-a-blur', letters: 'st-a-fall' }[anim];
+      if (!name) return;
+      if (!items.length) items = [txt];
+      var stepMs = anim === 'letters' ? Math.min(22, 900 / items.length) : anim === 'words' || anim === 'blur' ? Math.min(70, 1200 / items.length) : 130;
+      items.forEach(function (item, i) { item.style.animation = name + ' ' + (anim === 'fade' ? 0.5 : 0.7) + 's cubic-bezier(.2,.7,.2,1) ' + (wait * 1000 + i * stepMs) + 'ms both'; });
+    }
+
+    function tick() {
+      syncVideo();
+      var r = view && view.raffle;
+      if (!r) return;
+      var elapsed = (window.DS ? DS.now() : Date.now()) - r.t0;
+      if (elapsed >= r.dur) {
+        if (!raffleEl.classList.contains('won')) {
+          raffleName.textContent = r.winner; sizeRaffle(r.winner); raffleEl.classList.add('won');
+          raffleSub.textContent = r.numbers ? 'Número sorteado' : 'Parabéns!';
+          if (!opts.still && elapsed < r.dur + 4000) for (var i = 0; i < 70; i++) css(el('span', 'st-conf', raffleEl), { left: (i * 53 % 100) + '%', background: ['#ffd56b', '#ff6b8b', '#6bd5ff', '#9dff8a', '#c9a0ff'][i % 5], animationDelay: (i % 14) * 0.09 + 's', animationDuration: (2.4 + (i % 7) * 0.3) + 's' });
+        }
+        return;
+      }
+      var t = elapsed / r.dur, p = 1 - Math.pow(1 - t, 3), name = r.sample[Math.floor(p * 46) % r.sample.length];
+      if (raffleName.textContent !== name) { raffleName.textContent = name; sizeRaffle(name); }
+    }
+    function sizeRaffle(name) { raffleName.style.fontSize = Math.max(90, Math.min(300, 2600 / Math.max(4, name.length))) + 'px'; }
+
+    function update(next) {
+      view = next || {};
+      var mode = view.mode || 'show', slide = view.slide, theme = view.theme, hidden = mode === 'hide', media = !hidden && slide && slide.media ? slide.media : null;
+      var bg = hidden || !slide || media ? null : theme && theme.bg;
+      if (bg && theme.layout === 'lower' && opts.clear && bg.type !== 'none' && view.overPpt) bg = null;
+      var bgKey = JSON.stringify(bg || 0), mediaKey = media ? media.kind + media.id + (media.kind === 'youtube' && view.video && view.video.loop ? 'L' : '') : '';
+      if (bgKey !== keys.bg) { keys.bg = bgKey; setBackground(bg); }
+      if (mediaKey !== keys.media) { keys.media = mediaKey; setMedia(media); }
+      var showText = !hidden && slide && !media;
+      // Tirar e voltar a letra é um fade suave, sem refazer a animação de entrada.
+      texts.style.transition = 'opacity ' + (view.fade == null ? 0.6 : view.fade) + 's ease'; texts.style.opacity = mode === 'clear' ? '0' : '1';
+      var textKey = showText ? JSON.stringify([view.key, slide.text, slide.footer, slide.chorus, theme && [theme.font, theme.bold, theme.size, theme.color, theme.chorusColor, theme.align, theme.valign, theme.upper, theme.shadow, theme.outline, theme.outlineColor, theme.anim, theme.lineHeight, theme.margin, theme.footer, theme.layout, theme.posX, theme.posY]]) : '';
+      if (textKey !== keys.text) { keys.text = textKey; setText(showText ? slide : null, theme); }
+      black.classList.toggle('on', mode === 'black');
+      var alert = hidden ? '' : view.alert || '';
+      if (alertSpan.textContent !== alert) { alertSpan.textContent = alert; alertEl.classList.toggle('short', alert.length < 60); }
+      alertEl.classList.toggle('on', !!alert && mode !== 'black'); alertEl.classList.toggle('bottom', view.alertPos !== 'top'); st.classList.toggle('alb', !!alert && mode !== 'black' && view.alertPos !== 'top');
+      var raffle = view.raffle, raffleKey = raffle ? raffle.id : '';
+      if (raffleKey !== keys.raffle) {
+        keys.raffle = raffleKey; raffleEl.classList.remove('won'); raffleEl.classList.toggle('on', !!raffle);
+        Array.prototype.slice.call(raffleEl.querySelectorAll('.st-conf')).forEach(function (c) { c.remove(); });
+        if (raffle) { raffleTitle.textContent = raffle.title || 'Sorteio'; raffleName.textContent = ''; }
+      }
+      if (!timer) timer = setInterval(tick, 60);
+      tick();
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (view && keys.text) { var still = opts.still; opts.still = true; keys.text = null; update(view); opts.still = still; } });
+    return { update: update, resize: resize, destroy: function () { clearInterval(timer); host.innerHTML = ''; } };
+  }
+  /** O que mostrar a partir do estado ao vivo; `which` = 0 para o slide atual, 1 para o próximo. */
+  Stage.view = function (state, which) {
+    var deck = state.deck, index = state.index + (which || 0), slide = deck && deck.slides[index] || null, theme = slide && slide.theme || deck && deck.theme, wall = !slide && !which && state.wall;
+    if (wall) { slide = { text: wall.text || ' ', label: '' }; theme = wall.theme; }
+    return { mode: which ? 'show' : state.mode, slide: slide, theme: theme, key: wall ? 'tela-do-culto' : deck ? deck.id + '#' + index : '', fade: state.fade, trans: state.trans, alertPos: state.alertPos, alert: which ? '' : state.alert, raffle: which ? null : state.raffle, video: state.video, overPpt: state.ppt && state.ppt.active };
+  };
+  Stage.fit = fit; Stage.swatch = swatch; Stage.BACKGROUNDS = BACKGROUNDS; Stage.ANIMS = ANIMS; Stage.FONTS = FONTS;
+  window.Stage = Stage;
+})();
