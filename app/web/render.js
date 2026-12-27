@@ -81,6 +81,18 @@
     resize();
     if (window.ResizeObserver) new ResizeObserver(resize).observe(host); else window.addEventListener('resize', resize);
 
+    /** O som do vídeo (ou áudio) que está saindo abaixa junto com a imagem, em vez de cortar no fim. */
+    function fadeSound(layer, seconds) {
+      var players = layer.querySelectorAll('video,audio'), frame = layer.querySelector('iframe'), steps = Math.max(1, Math.round(seconds * 20)), n = 0;
+      if (!opts.audio || (!players.length && !frame) || !(seconds > 0)) return;
+      var start = Array.prototype.map.call(players, function (p) { return p.volume; }), tubeStart = tube && tube.frame === frame && tube.volume >= 0 ? tube.volume : 100;
+      var timer = setInterval(function () {
+        n++; var k = Math.max(0, 1 - n / steps);
+        Array.prototype.forEach.call(players, function (p, i) { try { p.volume = start[i] * k; } catch (e) { /* já removido */ } });
+        if (frame && frame.contentWindow) { try { frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [Math.round(tubeStart * k)] }), 'https://www.youtube.com'); } catch (e) { /* já removido */ } }
+        if (n >= steps) clearInterval(timer);
+      }, 50);
+    }
     /** Troca de tela (fundo ou mídia) no estilo escolhido: corte, cross fade, fade (sai e depois entra), deslizar ou zoom. */
     function swap(container, build) {
       var t = view && view.trans || {}, style = opts.still ? 'cut' : t.style || 'cross', d = style === 'cut' ? 0 : t.time == null ? 0.6 : Number(t.time), half = d / 2;
@@ -93,6 +105,7 @@
         else if (style === 'zoom') { old.style.transition = 'opacity ' + d + ease + '0s, transform ' + d + ease + '0s'; old.style.transform = 'scale(.88)'; }
         else old.style.transition = 'opacity ' + d + ease + '0s';
         if (style !== 'slide') old.style.opacity = '0';
+        fadeSound(old, d);
         setTimeout(function () { if (old.parentNode) old.remove(); }, d * 1000 + 80);
       });
       if (!build) return null;

@@ -252,7 +252,10 @@ function syncOutput() {
   for (const [key, { win }] of wins) {
     if (!key.startsWith('out:') || win.isDestroyed() || win.webContents.isLoading()) continue;
     const full = key !== 'out:janela', hidden = engine.live.mode === 'hide' && !engine.live.raffle && full;
-    if (hidden && win.isVisible()) win.hide();
+    // Esconder (Esc) sai com o mesmo fade da troca de telas: a página apaga primeiro e só depois a janela some.
+    const entry = wins.get(key), trans = engine.db.settings.trans || {}, wait = trans.style === 'cut' ? 0 : Math.round((trans.time == null ? 0.6 : Number(trans.time)) * 1000) + 150;
+    if (!hidden && entry.hideTimer) { clearTimeout(entry.hideTimer); entry.hideTimer = null; }
+    if (hidden && win.isVisible() && !entry.hideTimer) { if (!wait) win.hide(); else entry.hideTimer = setTimeout(() => { entry.hideTimer = null; if (!win.isDestroyed() && engine.live.mode === 'hide' && !engine.live.raffle) win.hide(); }, wait); }
     if (!hidden && !win.isVisible()) { log('mostrando', key); win.showInactive(); log('mostrou', key); if (full) { win.setAlwaysOnTop(true, 'screen-saver'); log('por cima', key); } }
   }
 }

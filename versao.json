@@ -1,7 +1,7 @@
 {
- "build": 6,
+ "build": 7,
  "file": "app.zip",
- "sha256": "56a84351c223d7932e6f8f86a6cc4ee65cd2b975331cbf2d7999002766dfd8d7",
+ "sha256": "c535221f3014166768b9afd27a9607e5a1267e1af8a69084fa1abb634f421a44",
  "date": "2026-12-27",
- "notes": "Correção: o programa abria com a janela vazia quando outro programa do PC já usava a porta 8090. Agora ele confere a porta e escolhe outra sozinho. Inclui registro de diagnóstico."
+ "notes": "Esc (Esconder) agora sai com o mesmo fade da troca de telas, e o som do vídeo abaixa junto em vez de cortar."
 }
