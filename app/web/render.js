@@ -245,6 +245,8 @@
       var bgKey = JSON.stringify(bg || 0), mediaKey = media ? media.kind + media.id + (media.kind === 'youtube' && view.video && view.video.loop ? 'L' : '') : '';
       if (bgKey !== keys.bg) { keys.bg = bgKey; setBackground(bg); }
       if (mediaKey !== keys.media) { keys.media = mediaKey; setMedia(media); }
+      // Caber, preencher ou esticar: muda na hora, sem recomeçar o vídeo.
+      if (media && media.kind !== 'youtube') Array.prototype.forEach.call(medias.querySelectorAll(':scope > div:not([data-gone]) > img, :scope > div:not([data-gone]) > video'), function (node) { node.style.objectFit = media.fit || 'contain'; });
       var showText = !hidden && slide && !media;
       // Tirar e voltar a letra é um fade suave, sem refazer a animação de entrada.
       texts.style.transition = 'opacity ' + (view.fade == null ? 0.6 : view.fade) + 's ease'; texts.style.opacity = mode === 'clear' || view.countdown ? '0' : '1';

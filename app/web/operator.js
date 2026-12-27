@@ -112,14 +112,28 @@
     });
   }
   /** Prévia de vídeo ou áudio só na tela do operador (não vai para a projeção). Só é refeita quando o item muda, para não reiniciar o player. */
+  function fitButtons(id, fit) { return '<span class="fitset" title="Como a imagem ou o vídeo ocupa a tela">' + [['contain', 'Caber'], ['cover', 'Preencher'], ['fill', 'Esticar']].map(function (f) { return '<button data-a="media-fit" data-id="' + esc(id) + '" data-f="' + f[0] + '" class="' + ((fit || 'contain') === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('') + '</span>'; }
+  /** Controles da mídia escolhida, prontos antes de projetar: volume, loop e ajuste; depois de projetar, tocar, pausar, reiniciar e parar. */
+  function mediaControls() {
+    var box = $('mediactl'), m = sel && sel.type === 'media' && sel.slides[0] && sel.slides[0].media;
+    if (!box) return;
+    if (!m) { box.innerHTML = ''; return; }
+    var act = document.activeElement; if (act && act.id === 'vol2') return;
+    var live = S.deck && S.deck.id === sel.id, v = S.video, timed = m.kind !== 'image';
+    box.innerHTML = (timed ? '<div class="mctl"><span title="Volume">🔊</span><input type="range" id="vol2" min="0" max="1" step="0.05" value="' + v.volume + '" title="Volume do vídeo na projeção"><b>' + Math.round(v.volume * 100) + '%</b><button data-a="video-loop" class="' + (v.loop ? 'on' : '') + '" title="Repetir sem parar">🔁 Loop</button>' +
+      (live ? '<button data-a="video" data-do="' + (v.playing ? 'pause' : 'play') + '">' + (v.playing ? '⏸ Pausar' : '▶ Tocar') + '</button><button data-a="video" data-do="restart">⟲ Reiniciar</button><button data-a="video" data-do="stop">⏹ Parar</button>' : '<span class="mu">Volume e loop já ficam valendo quando você projetar.</span>') + '</div>' : '') +
+      (m.kind === 'image' || m.kind === 'video' ? '<div class="mctl"><span class="mu">Na tela:</span>' + fitButtons(m.id, m.fit) + '</div>' : '');
+  }
   var previewKey = '';
   function mediaPreview() {
-    var m = sel && sel.type === 'media' && sel.slides[0] && sel.slides[0].media, key = m && (m.kind === 'video' || m.kind === 'audio') ? m.kind + m.id : '';
+    var m = sel && sel.type === 'media' && sel.slides[0] && sel.slides[0].media, key = m && (m.kind === 'video' || m.kind === 'audio' || m.kind === 'image') ? m.kind + m.id : '';
     var box = $('mediaprev');
     if (!box) { box = document.createElement('div'); box.id = 'mediaprev'; $('grid').parentNode.insertBefore(box, $('grid').nextSibling); }
-    $('grid').style.flex = key ? 'none' : '';
+    if (!$('mediactl')) { var ctl = document.createElement('div'); ctl.id = 'mediactl'; box.parentNode.insertBefore(ctl, box); }
+    $('grid').style.flex = m ? 'none' : ''; box.style.display = m ? 'block' : 'none';
+    mediaControls();
     if (key === previewKey) return; previewKey = key;
-    box.innerHTML = key ? '<h5>Prévia <span class="mu">— toca só aqui, não vai para a projeção. Começa sem som; use o alto-falante do player se quiser ouvir.</span></h5><' + m.kind + ' controls muted preload="metadata" src="/media/' + esc(m.id) + '"></' + m.kind + '>' : '';
+    box.innerHTML = !key ? '' : m.kind === 'image' ? '<h5>Prévia</h5><img src="/media/' + esc(m.id) + '">' : '<h5>Prévia <span class="mu">— toca só aqui, não vai para a projeção. Começa sem som; use o alto-falante do player se quiser ouvir.</span></h5><' + m.kind + ' controls muted preload="metadata" src="/media/' + esc(m.id) + '"></' + m.kind + '>';
   }
   var CHAPTERS = [50, 40, 27, 36, 34, 24, 21, 4, 31, 24, 22, 25, 29, 36, 10, 13, 10, 42, 150, 31, 12, 8, 66, 52, 5, 48, 12, 14, 3, 9, 1, 4, 7, 3, 3, 3, 2, 14, 4, 28, 16, 24, 21, 28, 16, 16, 13, 6, 6, 4, 4, 5, 3, 6, 4, 3, 1, 13, 5, 5, 3, 5, 1, 1, 1, 22];
   function chapters() {
@@ -208,15 +222,26 @@
     $('bar').innerHTML = '<button class="p" data-a="project-now" title="Coloca no ar o item escolhido">▶ Projetar<kbd>F5</kbd></button><button class="nav" data-a="cmd" data-c="prev">◀<kbd>←</kbd></button><button class="nav" data-a="cmd" data-c="next">▶<kbd>→</kbd></button><button data-a="cmd" data-c="home" title="Tira a letra e deixa a tela padrão do culto">Tela do culto<kbd>T</kbd></button><div class="sp"></div>' +
       (S.deck && S.deck.type === 'bible' && db ? '<select id="livever" title="Trocar a versão do versículo que está no ar">' + db.versions.map(function (x) { return opt(x.k, x.a, S.deck.spec.v); }).join('') + '</select>' : '') +
       (S.deck && (S.deck.type === 'song' || S.deck.type === 'hymn') ? '<button data-a="live-edit" title="Corrigir a letra que está no ar; ao salvar, a projeção atualiza na hora">✎ Letra</button>' : '') +
-      (video ? '<button data-a="video" data-do="' + (v.playing ? 'pause' : 'play') + '">' + (v.playing ? '⏸ Pausar' : '▶ Tocar') + '</button><button data-a="video" data-do="restart">⟲ Início</button><button data-a="video-loop" class="' + (v.loop ? 'on' : '') + '">Repetir</button><input type="range" id="vol" min="0" max="1" step="0.05" value="' + v.volume + '" title="Volume" style="width:90px"><div class="sp"></div>' : '') +
+      (video ? '<button data-a="video" data-do="' + (v.playing ? 'pause' : 'play') + '">' + (v.playing ? '⏸ Pausar' : '▶ Tocar') + '</button><button data-a="video" data-do="restart" title="Volta ao começo">⟲ Reiniciar</button><button data-a="video" data-do="stop" title="Para e volta ao começo">⏹ Parar</button><button data-a="video-loop" class="' + (v.loop ? 'on' : '') + '" title="Repetir sem parar">🔁 Loop</button><span title="Volume">🔊</span><input type="range" id="vol" min="0" max="1" step="0.05" value="' + v.volume + '" title="Volume" style="width:90px"><div class="sp"></div>' : '') +
+      (cur && cur.media && cur.media.kind !== 'youtube' && cur.media.kind !== 'audio' ? fitButtons(cur.media.id, cur.media.fit) : '') +
       [['show', 'Mostrar', 'M'], ['clear', 'Tirar letra', 'C'], ['black', 'Tela preta', 'B'], ['hide', ppt ? 'Voltar ao PPT' : 'Esconder', 'Esc']].map(function (m) { return '<button data-a="mode" data-m="' + m[0] + '" class="' + (S.mode === m[0] ? 'on' : '') + '">' + m[1] + '<kbd>' + m[2] + '</kbd></button>'; }).join('');
     $('livemode').textContent = { show: '', clear: '· sem letra', black: '· tela preta', hide: ppt ? '· PowerPoint na tela' : '· escondido' }[S.mode];
+  }
+  /** Miniatura do item do culto: imagem e vídeo mostram o próprio conteúdo; o resto, o ícone do tipo. */
+  function rotThumb(item) {
+    var m = item.spec.type === 'media' && db.media.filter(function (x) { return x.id === item.spec.id; })[0];
+    if (m && m.kind === 'image') return '<span class="thumb"><img loading="lazy" src="/media/' + esc(m.id) + '"></span>';
+    if (m && m.kind === 'video') return '<span class="thumb"><video muted preload="metadata" src="/media/' + esc(m.id) + '#t=1"></video><em>▶</em></span>';
+    if (m && m.kind === 'youtube' && m.yt && m.yt.v) return '<span class="thumb"><img loading="lazy" src="https://i.ytimg.com/vi/' + esc(m.yt.v) + '/default.jpg"><em>▶</em></span>';
+    return '<i style="min-width:18px;text-align:center">' + (ICON[item.spec.type] || '') + '</i>';
   }
   function renderRot() {
     if (!db) return;
     var liveKey = S && S.deck ? specKey(S.deck.spec) : '';
     var c = db.cultos, hint = 'Vazio. Use o botão ＋ nas listas (músicas, harpa, mídia) ou “+ Culto” no item aberto para deixar tudo pronto para o dia. Arraste para mudar a ordem; clique duplo projeta.';
-    $('rot').innerHTML = '<h4><span>CULTO DE HOJE</span></h4><div class="tools" style="display:flex;gap:4px"><select id="culto" style="flex:1;min-width:0">' + c.list.map(function (x) { return opt(x.id, x.name + (x.time ? ' · ' + x.time : '') + ' (' + x.count + ')', c.active); }).join('') + '</select><button class="g" data-a="culto-dlg" data-m="new" title="Novo culto">＋</button><button class="g" data-a="culto-dlg" data-m="rename" title="Configurar: nome, dias da semana e tela padrão">⚙</button><button class="g" data-a="culto-del" title="Excluir este culto">🗑</button></div>' + (db.roteiro.map(function (item) { return '<div class="row' + (specKey(item.spec) === liveKey ? ' sel' : '') + '" draggable="true" data-a="rot" data-id="' + esc(item.id) + '"><i style="min-width:18px;text-align:center">' + (ICON[item.spec.type] || '') + '</i><b title="' + esc(item.title) + '">' + esc(item.title) + '</b><button class="g" data-a="rot-del" data-id="' + esc(item.id) + '">✕</button></div>'; }).join('') || '<p class="mu">' + hint + '</p>');
+    var rotHtml = '<h4><span>CULTO DE HOJE</span></h4><div class="cultos">' + c.list.map(function (x) { var on = x.id === c.active, col = x.color || '#5d6d7e', when = cultoWhen(x); return '<button data-a="culto-pick" data-id="' + esc(x.id) + '" class="' + (on ? 'on' : '') + '" style="--cc:' + col + '" title="' + esc(x.name + (when ? ' — ' + when : '')) + '"><i>' + (x.icon || esc((x.name.replace(/^culto (de |da |do )?/i, '') || x.name).trim().charAt(0).toUpperCase())) + '</i><b>' + esc(x.name) + '</b><small>' + esc(when || 'sem dia marcado') + ' · ' + x.count + (x.count === 1 ? ' item' : ' itens') + '</small></button>'; }).join('') + '</div><div class="tools" style="display:flex;gap:4px;justify-content:flex-end"><button class="g" data-a="culto-dlg" data-m="new" title="Novo culto">＋ Novo</button><button class="g" data-a="culto-dlg" data-m="rename" title="Configurar o culto escolhido: nome, dias, semanas do mês, ícone e tela padrão">⚙ Configurar</button><button class="g" data-a="culto-del" title="Excluir este culto">🗑</button></div>' + (db.roteiro.map(function (item) { return '<div class="row' + (specKey(item.spec) === liveKey ? ' sel' : '') + '" draggable="true" data-a="rot" data-id="' + esc(item.id) + '">' + rotThumb(item) + '<b title="' + esc(item.title) + '">' + esc(item.title) + '</b><button class="g" data-a="rot-del" data-id="' + esc(item.id) + '">✕</button></div>'; }).join('') || '<p class="mu">' + hint + '</p>');
+    // Só redesenha quando muda: as miniaturas de vídeo não ficam recarregando a cada atualização.
+    if (rotHtml !== renderRot.last) { renderRot.last = rotHtml; $('rot').innerHTML = rotHtml; }
   }
   function renderPreviews() { if (!S) return; liveStage.update(Stage.view(S, 0)); var nv = Stage.view(S, 1); nv.video = { playing: false, pos: 0 }; nextStage.update(nv); }
   /** Som do YouTube (música ou playlist) tocando neste computador, sem ocupar a projeção. */
@@ -282,13 +307,16 @@
     });
   }
   /** Culto: nome, dias da semana em que se repete e a tela padrão que já fica projetada. */
+  var CULTO_ICONS = ['⛪', '✝️', '📖', '🍷', '🙏', '🎵', '🔥', '🕊️', '👨‍👩‍👧', '🧒', '🧑‍🤝‍🧑', '👩', '👨', '🎓', '💒', '⭐', '☀️', '🌙', '🎄', '🎉'], CULTO_COLORS = ['#c0392b', '#d35400', '#b7950b', '#1e8449', '#117a65', '#1f618d', '#6c3483', '#a93276', '#5d6d7e'];
+  function cultoWhen(x) { var D = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], W = { 1: '1º', 2: '2º', 3: '3º', 4: '4º', 5: 'último' }; var days = (x.days || []).map(function (d) { return D[d]; }).join(', '), weeks = (x.weeks || []).map(function (w) { return W[w]; }).join(' e '); return [weeks && days ? weeks + ' ' + days : days, x.time].filter(Boolean).join(' · '); }
   function cultoDlg(culto) {
     var DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'], d0 = new Date(), longo = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
-    var c = culto ? JSON.parse(JSON.stringify(culto)) : { id: '', name: 'Culto de ' + longo[d0.getDay()], days: [d0.getDay()], time: '', wall: null }, d;
+    var c = culto ? JSON.parse(JSON.stringify(culto)) : { id: '', name: 'Culto de ' + longo[d0.getDay()], days: [d0.getDay()], weeks: [], icon: '', color: '', time: '', wall: null }, d;
+    c.weeks = c.weeks || [];
     var wall = c.wall || { text: '', bg: { type: 'none', id: 'aurora', color: '#101116', media: '', dim: 0, loop: true } }, bg = wall.bg;
     var medias = function (k) { return db.media.filter(function (m) { return m.kind === k; }); };
     function body() {
-      return '<div class="two"><div><label class="f"><span>Nome</span><input id="cu-name" value="' + esc(c.name) + '"></label><h5>Repete toda semana em</h5><div class="seg">' + DIAS.map(function (n, i) { return '<button data-a="cu-day" data-k="' + i + '" class="' + (c.days.indexOf(i) >= 0 ? 'on' : '') + '">' + n + '</button>'; }).join('') + '</div><label class="f"><span>Horário de início</span><input type="time" id="cu-time" value="' + esc(c.time || '') + '" style="max-width:130px"></label><p class="mu">Nesses dias, a partir de 1 hora antes do horário, o programa passa sozinho para este culto, com a tela padrão dele. Dá para ter dois cultos no mesmo dia em horários diferentes. Sem dia marcado, você escolhe na lista.</p>' + (c.id ? '' : '<label class="f"><input type="checkbox" id="cu-copy"> Começar com os mesmos itens do culto atual</label>') +
+      return '<div class="two"><div><label class="f"><span>Nome</span><input id="cu-name" value="' + esc(c.name) + '"></label><h5>Dias da semana</h5><div class="seg">' + DIAS.map(function (n, i) { return '<button data-a="cu-day" data-k="' + i + '" class="' + (c.days.indexOf(i) >= 0 ? 'on' : '') + '">' + n + '</button>'; }).join('') + '</div><h5>Em quais semanas do mês</h5><div class="seg"><button data-a="cu-week" data-k="0" class="' + (c.weeks.length ? '' : 'on') + '">Todas</button>' + ['1ª', '2ª', '3ª', '4ª', 'Última'].map(function (n, i) { return '<button data-a="cu-week" data-k="' + (i + 1) + '" class="' + (c.weeks.indexOf(i + 1) >= 0 ? 'on' : '') + '">' + n + '</button>'; }).join('') + '</div><p class="mu">Ex.: Santa Ceia no 1º domingo → marque Dom e 1ª. Culto alternado (semana sim, semana não) → marque 1ª e 3ª, ou 2ª e 4ª. Se cair junto com um culto de “toda semana” no mesmo horário, vale o da semana específica.</p><h5>Ícone e cor (para achar rápido na lista)</h5><div class="seg" style="flex-wrap:wrap">' + CULTO_ICONS.map(function (ic) { return '<button data-a="cu-icon" data-k="' + ic + '" class="' + (c.icon === ic ? 'on' : '') + '" style="flex:0 0 42px;font-size:18px;padding:6px 0">' + ic + '</button>'; }).join('') + '</div><div class="seg" style="margin-top:6px">' + CULTO_COLORS.map(function (col) { return '<button data-a="cu-color" data-k="' + col + '" style="flex:0 0 34px;height:26px;background:' + col + ';outline:' + (c.color === col ? '3px solid var(--ring)' : 'none') + '"></button>'; }).join('') + '</div><label class="f"><span>Horário de início</span><input type="time" id="cu-time" value="' + esc(c.time || '') + '" style="max-width:130px"></label><p class="mu">Nesses dias, a partir de 1 hora antes do horário, o programa passa sozinho para este culto, com a tela padrão dele. Dá para ter dois cultos no mesmo dia em horários diferentes. Sem dia marcado, você escolhe na lista.</p>' + (c.id ? '' : '<label class="f"><input type="checkbox" id="cu-copy"> Começar com os mesmos itens do culto atual</label>') +
         '<h5>Tela padrão (fica projetada quando não há letra no ar)</h5><div class="seg">' + [['none', 'Nenhuma'], ['anim', 'Animado'], ['color', 'Cor'], ['image', 'Imagem'], ['video', 'Vídeo']].map(function (k) { return '<button data-a="cu-bg" data-k="' + k[0] + '" class="' + (bg.type === k[0] ? 'on' : '') + '">' + k[1] + '</button>'; }).join('') + '</div>' +
         (bg.type === 'anim' ? '<div class="sw">' + Stage.BACKGROUNDS.map(function (b) { return '<button data-a="cu-id" data-k="' + b[0] + '" class="' + (bg.id === b[0] ? 'on' : '') + '" style="background:' + Stage.swatch({ type: 'anim', id: b[0] }) + '">' + b[1] + '</button>'; }).join('') + '</div>' : '') +
         (bg.type === 'color' ? '<label class="f"><span>Cor</span><input type="color" data-cu="color" value="' + esc(bg.color) + '"></label>' : '') +
@@ -305,10 +333,13 @@
     d.theme = function (action, el) {
       keep();
       if (action === 'cu-day') { var k = +el.dataset.k, at = c.days.indexOf(k); if (at >= 0) c.days.splice(at, 1); else c.days.push(k); draw(); }
+      else if (action === 'cu-week') { var w = +el.dataset.k, wi = c.weeks.indexOf(w); if (!w) c.weeks = []; else if (wi >= 0) c.weeks.splice(wi, 1); else c.weeks.push(w); draw(); }
+      else if (action === 'cu-icon') { c.icon = c.icon === el.dataset.k ? '' : el.dataset.k; draw(); }
+      else if (action === 'cu-color') { c.color = c.color === el.dataset.k ? '' : el.dataset.k; draw(); }
       else if (action === 'cu-bg') { bg.type = el.dataset.k; if (bg.type === 'image' || bg.type === 'video') { var m = medias(bg.type); bg.media = m.some(function (x) { return x.id === bg.media; }) ? bg.media : (m[0] ? m[0].id : ''); } draw(); }
       else if (action === 'cu-pick') { DS.cmd('media.pick', { kind: bg.type }).then(function (r) { if (r.ok && r.ids && r.ids.length) loadDb().then(function () { bg.media = r.ids[0]; draw(); }); else if (r.ok && !local) toast('Escolher arquivos só funciona no computador da projeção.', true); }); }
       else if (action === 'cu-id') { bg.id = el.dataset.k; draw(); }
-      else if (action === 'cu-save') DS.cmd('culto.save', { id: c.id, name: c.name, days: c.days, time: c.time, wall: wall, copy: $('cu-copy') ? $('cu-copy').checked : false }).then(function (r) { if (r.ok) { closeDlg(); toast('Culto salvo'); } });
+      else if (action === 'cu-save') DS.cmd('culto.save', { id: c.id, name: c.name, days: c.days, weeks: c.weeks, icon: c.icon, color: c.color, time: c.time, wall: wall, copy: $('cu-copy') ? $('cu-copy').checked : false }).then(function (r) { if (r.ok) { closeDlg(); toast('Culto salvo'); } });
     };
     d.input = function (el) {
       if (el.dataset.cu) bg[el.dataset.cu] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value;
@@ -422,6 +453,7 @@
     'quick-media': function (el) { DS.cmd('media.pick', { kind: el.dataset.k, culto: $('qculto').checked }).then(function (r) { if (r.ok && r.ids && r.ids.length) quickAdded(r.ids); else if (r.ok && !local) toast('Escolher arquivos só funciona no computador da projeção.', true); }); },
     voice: function (el) { DS.cmd('voice', { v: el.dataset.v }); },
     screens: function () { loadHost().then(screensDlg); },
+    'media-fit': function (el) { DS.cmd('media.fit', { id: el.dataset.id, fit: el.dataset.f }).then(function () { if (sel && sel.type === 'media') select(sel.spec, mark); }); },
     'media-rename': function (el) {
       var m = db.media.filter(function (x) { return x.id === el.dataset.id; })[0]; if (!m) return;
       openDlg('<h3><span>Renomear mídia</span><button class="g" data-a="close">✕</button></h3><div class="body"><label class="f"><span>Nome</span><input id="mr-name" autofocus style="flex:1" value="' + esc(m.name) + '"></label><p class="mu">O nome muda só dentro do programa (listas, culto de hoje, temas). O arquivo no computador continua como está' + (m.file ? ': <b>' + esc(m.file) + '</b>' : '') + '. Deixe vazio para voltar ao nome do arquivo.</p></div><div class="foot"><button data-a="close">Cancelar</button><button class="p" data-a="media-rename-save" data-id="' + esc(m.id) + '">Salvar</button></div>');
@@ -453,6 +485,7 @@
     'media-scan': function () { DS.cmd('media.scan').then(function (r) { if (r.ok) toast(r.total + ' arquivo(s) na pasta da igreja'); }); },
     'folder-pick': function () { DS.cmd('folder.pick').then(function (r) { if (r.ok && !r.canceled) { toast(r.existing ? 'Pasta ligada. Usei a biblioteca que já estava nela.' : 'Pasta ligada. A biblioteca foi movida para lá.'); closeDlg(); select(null); loadDb().then(function () { renderHead(); renderPanel(); renderRot(); }); } }); },
     'folder-off': function () { if (confirm('Parar de usar a pasta? A biblioteca volta para os dados do programa.')) DS.cmd('folder.set', { path: '' }).then(function () { closeDlg(); select(null); loadDb().then(function () { renderPanel(); renderRot(); }); }); },
+    'culto-pick': function (el) { if (el.dataset.id !== db.cultos.active) DS.cmd('culto.open', { id: el.dataset.id }); },
     'culto-dlg': function (el) { cultoDlg(el.dataset.m === 'rename' ? db.cultos.list.filter(function (x) { return x.id === db.cultos.active; })[0] : null); },
     'culto-del': function () { if (confirm('Excluir este culto da lista?')) DS.cmd('culto.delete'); },
     sim: function () { var on = !db.settings.sim; DS.cmd('settings.set', on ? { sim: true, output: { on: true, display: db.settings.output.display } } : { sim: false }); },
@@ -540,7 +573,7 @@
     if (dlg && dlg.input && t.closest('#modal')) { dlg.input(t); return; }
     if (t.dataset.al) { alertVals[t.dataset.al] = t.value; alertFill(); return; }
     if (t.id === 'q') { query[tab] = t.value; if (tab !== 'bible') renderList(); }
-    else if (t.id === 'vol') DS.cmd('video', { volume: Number(t.value) });
+    else if (t.id === 'vol' || t.id === 'vol2') { DS.cmd('video', { volume: Number(t.value) }); if (t.id === 'vol2' && t.nextElementSibling) t.nextElementSibling.textContent = Math.round(t.value * 100) + '%'; }
   });
   document.addEventListener('change', function (e) {
     var t = e.target;
@@ -581,7 +614,7 @@
   /* arrastar para reordenar o roteiro */
   $('rot').addEventListener('dragstart', function (e) { var row = e.target.closest('[data-a="rot"]'); if (row) { dragId = row.dataset.id; row.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; } });
   $('rot').addEventListener('dragover', function (e) { if (dragId) e.preventDefault(); });
-  $('rot').addEventListener('dragend', function () { dragId = null; renderRot(); });
+  $('rot').addEventListener('dragend', function () { dragId = null; renderRot.last = ''; renderRot(); });
   $('rot').addEventListener('drop', function (e) {
     e.preventDefault(); if (!dragId) return;
     var row = e.target.closest('[data-a="rot"]'), items = db.roteiro.slice(), from = items.findIndex(function (x) { return x.id === dragId; });

@@ -27,7 +27,7 @@ const defaultThemes = {
   text: { ...baseTheme, bg: { ...baseTheme.bg, id: 'midnight' }, anim: 'fade' },
 };
 const DATA_FOLDER = 'DS-Projetor dados';
-const LIBRARY = ['songs', 'hymns', 'media', 'themes', 'roteiro', 'raffle', 'bibles', 'presets', 'styles', 'cultos', 'alerts', 'names'];
+const LIBRARY = ['songs', 'hymns', 'media', 'themes', 'roteiro', 'raffle', 'bibles', 'presets', 'styles', 'cultos', 'alerts', 'names', 'fits'];
 const VOICES = ['Todos', 'Homens', 'Mulheres', 'Crianças', 'Adolescentes', 'Jovens', 'Solo'];
 const DEFAULT_ALERTS = [
   { id: 'carro', name: 'Carro no estacionamento', text: 'Veículo {modelo}, placa {placa}: favor procurar o diácono no estacionamento.' },
@@ -101,7 +101,12 @@ class Engine extends EventEmitter {
   openToday() {
     const now = new Date(), minutes = now.getHours() * 60 + now.getMinutes();
     const start = (c) => { const m = /^(\d{1,2}):(\d{2})$/.exec(c.time || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : 0; };
-    const today = this.db.cultos.list.filter((c) => Array.isArray(c.days) && c.days.includes(now.getDay())).sort((x, y) => start(x) - start(y));
+    // Semana do mês: 1º, 2º, 3º, 4º ou último dia-da-semana do mês (ex.: Santa Ceia no 1º domingo). Sem semana marcada, vale toda semana.
+    const nth = Math.ceil(now.getDate() / 7), last = now.getDate() + 7 > new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const specific = (c) => Array.isArray(c.weeks) && c.weeks.length > 0;
+    const inWeek = (c) => !specific(c) || c.weeks.includes(nth) || (c.weeks.includes(5) && last);
+    // No mesmo horário, o culto de semana específica passa na frente do de toda semana.
+    const today = this.db.cultos.list.filter((c) => Array.isArray(c.days) && c.days.includes(now.getDay()) && inWeek(c)).sort((x, y) => start(x) - start(y) || Number(specific(x)) - Number(specific(y)));
     if (!today.length) { this.autoPick = ''; return false; }
     const culto = today.filter((c) => start(c) <= minutes + 60).pop() || today[0];
     if (culto.id === this.autoPick) return false; // já trocou para este; respeita a escolha manual depois disso
@@ -131,7 +136,7 @@ class Engine extends EventEmitter {
     Object.assign(db, {
       songs: this.read('songs', []), hymns: this.read('hymns', []), media: this.read('media', []), themes: { ...defaultThemes, ...this.read('themes', {}) }, roteiro: this.read('roteiro', []),
       raffle: { names: '', from: 1, to: 100, source: 'names', norepeat: true, history: [], ...this.read('raffle', {}) }, bibles: this.read('bibles', []), presets: this.read('presets', []), styles: this.read('styles', {}),
-      cultos: { active: '', list: [], ...this.read('cultos', {}) }, alerts: this.read('alerts', null) || DEFAULT_ALERTS.map((x) => ({ ...x })), names: this.read('names', {}),
+      cultos: { active: '', list: [], ...this.read('cultos', {}) }, alerts: this.read('alerts', null) || DEFAULT_ALERTS.map((x) => ({ ...x })), names: this.read('names', {}), fits: this.read('fits', {}),
     });
     for (const kind of Object.keys(defaultThemes)) db.themes[kind] = this.fixTheme(db.themes[kind], kind);
     if (!Array.isArray(db.cultos.list)) db.cultos.list = [];
@@ -347,7 +352,7 @@ class Engine extends EventEmitter {
       const media = this.mediaById(spec.id);
       if (!media) return null;
       if (media.kind === 'youtube') return { id: 'media:' + media.id, type: 'media', spec: { type: 'media', id: media.id }, title: media.name, subtitle: media.yt.list && !media.yt.v ? 'Playlist do YouTube' : 'YouTube', theme: themes.text, slides: [{ text: '', label: 'YouTube', media: { id: media.id, kind: 'youtube', name: media.name, yt: media.yt } }] };
-      return { id: 'media:' + media.id, type: 'media', spec: { type: 'media', id: media.id }, title: media.name, subtitle: media.kind === 'video' ? 'Vídeo' : media.kind === 'audio' ? 'Áudio' : 'Imagem', theme: themes.text, slides: [{ text: '', label: media.kind === 'video' ? 'Vídeo' : media.kind === 'audio' ? 'Áudio' : 'Imagem', media: { id: media.id, kind: media.kind, name: media.name } }] };
+      return { id: 'media:' + media.id, type: 'media', spec: { type: 'media', id: media.id }, title: media.name, subtitle: media.kind === 'video' ? 'Vídeo' : media.kind === 'audio' ? 'Áudio' : 'Imagem', theme: themes.text, slides: [{ text: '', label: media.kind === 'video' ? 'Vídeo' : media.kind === 'audio' ? 'Áudio' : 'Imagem', media: { id: media.id, kind: media.kind, name: media.name, fit: (this.db.fits && this.db.fits[media.id]) || 'contain' } }] };
     }
     if (spec.type === 'text') {
       const text = str(spec.text, 20000).trim();
@@ -365,7 +370,7 @@ class Engine extends EventEmitter {
     return {
       songs: this.db.songs.map((x) => ({ id: x.id, title: x.title, artist: x.artist || '' })).sort((a, b) => a.title.localeCompare(b.title, 'pt')),
       hymns: this.db.hymns.map((h) => ({ n: h.n, t: h.t })), media: this.mediaList().map((m) => ({ id: m.id, name: m.name, file: m.file || '', kind: m.kind, yt: m.yt, dir: m.dir || '', auto: !!m.auto, missing: !m.auto && m.kind !== 'youtube' && !fs.existsSync(m.path) })),
-      cultos: { active: this.db.cultos.active, list: this.db.cultos.list.map((c) => ({ id: c.id, name: c.name, count: c.items.length, days: c.days || [], time: c.time || '', wall: c.wall || null })) }, presets: this.db.presets, styles: this.db.styles, alerts: this.db.alerts,
+      cultos: { active: this.db.cultos.active, list: this.db.cultos.list.map((c) => ({ id: c.id, name: c.name, count: c.items.length, days: c.days || [], weeks: c.weeks || [], icon: c.icon || '', color: c.color || '', time: c.time || '', wall: c.wall || null })) }, presets: this.db.presets, styles: this.db.styles, alerts: this.db.alerts,
       fonts: this.fonts.families(),
       themes: this.db.themes, roteiro: this.db.roteiro, raffle: this.db.raffle, versions: this.versions(), books: Core.BK,
       settings: { bible: s.bible, hymnChorus: s.hymnChorus, church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port, screens: s.screens || {} },
@@ -514,6 +519,7 @@ class Engine extends EventEmitter {
         if (a.do === 'play' && !video.playing) { video.t0 = now - video.pos * 1000; video.playing = true; }
         if (a.do === 'pause' && video.playing) { video.pos = (now - video.t0) / 1000; video.playing = false; }
         if (a.do === 'restart') { video.pos = 0; video.t0 = now; }
+        if (a.do === 'stop') { video.pos = 0; video.t0 = now; video.playing = false; }
         if (a.do === 'seek' && Number.isFinite(a.pos)) { video.pos = Math.max(0, a.pos); video.t0 = now - video.pos * 1000; }
         if (typeof a.loop === 'boolean') video.loop = a.loop;
         if (Number.isFinite(a.volume)) video.volume = Math.min(1, Math.max(0, a.volume));
@@ -650,6 +656,8 @@ class Engine extends EventEmitter {
         culto.name = str(a.name, 80).trim() || culto.name || 'Culto';
         culto.days = (Array.isArray(a.days) ? a.days : []).map(Number).filter((d) => d >= 0 && d <= 6);
         culto.time = /^\d{1,2}:\d{2}$/.test(a.time || '') ? a.time : '';
+        culto.weeks = [...new Set((Array.isArray(a.weeks) ? a.weeks : []).map(Number).filter((w) => w >= 1 && w <= 5))].sort();
+        culto.icon = str(a.icon, 8); culto.color = /^#[0-9a-fA-F]{6}$/.test(a.color || '') ? a.color : '';
         this.autoPick = culto.id;
         culto.wall = this.fixWall(a.wall);
         this.save('roteiro'); this.updateWall(); this.changed(); return { ok: true, id: culto.id };
@@ -664,6 +672,13 @@ class Engine extends EventEmitter {
         db.cultos.list = db.cultos.list.filter((c) => c.id !== db.cultos.active);
         if (!db.cultos.list.length) db.cultos.list.push({ id: newId(), name: 'Culto de hoje', items: [] });
         db.cultos.active = db.cultos.list[0].id; db.roteiro = db.cultos.list[0].items; this.save('roteiro'); this.updateWall(); this.changed(); return { ok: true };
+      }
+      case 'media.fit': {
+        // Como a imagem ou o vídeo ocupa a tela: caber inteiro, preencher (corta as sobras) ou esticar. Vale na hora, mesmo já projetado.
+        const id = str(a.id, 60); if (!['contain', 'cover', 'fill'].includes(a.fit)) return { error: 'Ajuste inválido.' };
+        if (!db.fits || typeof db.fits !== 'object' || Array.isArray(db.fits)) db.fits = {};
+        if (a.fit === 'contain') delete db.fits[id]; else db.fits[id] = a.fit;
+        this.save('fits'); this.refreshDeck(); this.changed(); return { ok: true };
       }
       case 'media.rename': {
         const id = str(a.id, 60), name = str(a.name, 120).trim();
