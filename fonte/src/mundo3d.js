@@ -117,7 +117,7 @@ const K_ = (R, w, z, o = {}) => ({ R: V3(...R), q: orienta(w, z), g: 0, i: 0, ..
 const ESC = { L: [.4, 1.02, .27] }
 const POSES = {
   espada: {
-    parado: K_([-.42, .9, .14], [-.18, -.3, .93], [1, 0, .2], ESC), correr: K_([-.44, .98, -.12], [-.35, .12, -.93], [0, 1, 0], { L: [.36, 1.08, .26], i: .1 }), giro: K_([-.46, 1.08, .06], [-1, .02, .1], [0, 1, 0], { L: [.44, 1.1, .06] }),
+    parado: K_([-.42, .9, .14], [-.18, -.3, .93], [1, 0, .2], ESC), correr: K_([-.42, .98, .17], [-.16, .5, .85], [1, 0, .15], { L: [.38, 1.08, .26], i: .1, osc: .13 }), giro: K_([-.46, 1.08, .06], [-1, .02, .1], [0, 1, 0], { L: [.44, 1.1, .06] }),
     atq: [[[0, K_([-.46, 1.3, -.16], [-.72, .42, -.55], [0, -1, 0], { ...ESC, g: -.55 })], [.36, K_([-.12, 1.12, .44], [-.35, .06, .93], [0, -1, 0], { L: [.42, 1.0, .1], g: .1, i: .12 })], [.55, K_([.2, 1.02, .36], [.96, -.08, .28], [0, -1, 0], { L: [.44, 1.0, -.05], g: .6, i: .12 })], [.75, K_([.2, 1.0, .32], [.96, -.12, .1], [0, -1, 0], { L: [.44, 1.0, 0], g: .55 })]],
       [[0, K_([.2, 1.12, .3], [.9, .25, -.3], [0, 1, 0], { L: [.44, 1.02, -.05], g: .5 })], [.36, K_([-.1, 1.14, .46], [.2, .08, .97], [0, 1, 0], { ...ESC, g: 0, i: .1 })], [.55, K_([-.46, 1.14, .16], [-.96, .05, .2], [0, 1, 0], { ...ESC, g: -.55 })], [.75, K_([-.46, 1.1, .1], [-.95, 0, -.1], [0, 1, 0], { ...ESC, g: -.5 })]],
       [[0, K_([-.22, 1.66, -.12], [-.1, .55, -.83], [-1, 0, 0], { ...ESC, i: -.2 })], [.34, K_([-.16, 1.5, .28], [0, .75, .65], [-1, 0, 0], { ...ESC })], [.5, K_([-.14, .95, .44], [0, -.36, .93], [-1, 0, 0], { ...ESC, i: .4 })], [.78, K_([-.14, .92, .42], [0, -.42, .9], [-1, 0, 0], { ...ESC, i: .36 })]]],
@@ -128,7 +128,7 @@ const POSES = {
       [[0, K_([-.44, 1.16, .02], [-.85, .2, -.5], [0, -1, 0], { Lw: -.2, g: -.7 })], [.42, K_([-.1, 1.02, .42], [-.2, 0, .98], [0, -1, 0], { Lw: -.2, g: .1, i: .15 })], [.6, K_([.2, 1.0, .32], [.95, .02, .3], [0, -1, 0], { Lw: -.2, g: .75, i: .1 })], [.8, K_([.2, 1.0, .28], [.95, .05, .1], [0, -1, 0], { Lw: -.2, g: .7 })]]],
   },
   arco: { // arco na mao esquerda; a direita puxa a corda
-    mao: 'L', parado: K_([-.36, .9, .1], [.16, .72, .67], [.1, -.6, .72], { L: [.42, .9, .16] }), correr: K_([-.4, 1.0, .0], [.2, .55, .8], [.2, -.8, .5], { L: [.42, .98, .1], i: .1 }),
+    mao: 'L', parado: K_([-.36, .9, .1], [.16, .72, .67], [.1, -.6, .72], { L: [.42, .9, .16] }), correr: K_([-.4, 1.0, .0], [.2, .55, .8], [.2, -.8, .5], { L: [.42, .98, .1], i: .1, osc: .12 }),
     atq: [[[0, K_([.02, 1.28, .34], [.1, .99, .05], [0, 0, 1], { L: [.1, 1.3, .44], g: -.5 })], [.42, K_([-.24, 1.36, -.06], [.06, 1, 0], [0, 0, 1], { L: [.04, 1.36, .48], g: -.85, puxa: 1 })], [.56, K_([-.25, 1.37, -.08], [.06, 1, 0], [0, 0, 1], { L: [.04, 1.36, .48], g: -.85, puxa: 1 })], [.6, K_([-.36, 1.36, -.2], [.06, .99, .1], [0, 0, 1], { L: [.04, 1.34, .47], g: -.9 })], [.85, K_([-.34, 1.3, -.14], [.08, .97, .2], [0, 0, 1], { L: [.08, 1.28, .46], g: -.75 })]]],
   },
   besta: {
@@ -158,7 +158,7 @@ export class Heroi {
   constructor(genero, classe, vis = {}, npc) {
     const pele = !npc && vis.s ? skinDe(vis.s, classe, genero) : null, M0 = pele || M.herois[genero], g = this.corpo = clone(M0.cena); this.raiz = new T.Group(); this.eixo = new T.Group(); this.classe = classe; g.scale.multiplyScalar(M0.esc); g.position.y = -M0.y * M0.esc - EIXO; this.eixo.position.y = EIXO; this.eixo.add(g); this.raiz.add(this.eixo)
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = o.material.clone(); if (pele) nitido(o.material); this.malha = o; const c = npc?.cor || (pele ? 0 : TINTA[vis.s]); if (c) tingir(o.material, c) } }); this.raiz.updateMatrixWorld(true)
-    const O = this.o = {}; for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand']) O[n] = osso(g, n)
+    const O = this.o = {}; for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot']) O[n] = osso(g, n)
     const pos = b => b.getWorldPosition(V3()), prender = this.prender = (obj, b) => { this.raiz.add(obj); this.raiz.updateMatrixWorld(true); b.attach(obj) }
     this.br = {}; for (const s of ['Left', 'Right']) this.br[s] = [pos(O[s + 'Arm']).distanceTo(pos(O[s + 'ForeArm'])), pos(O[s + 'ForeArm']).distanceTo(pos(O[s + 'Hand']))]
     this.mix = new T.AnimationMixer(g); this.ac = {}; for (const c of M0.clipes) this.ac[c.name] = this.mix.clipAction(c)
@@ -219,7 +219,9 @@ export class Heroi {
     this.raiz.updateMatrixWorld(true)
     // mistura suave entre poses
     let P_ = this.alvoPose(); const c = this.cur ||= { R: this.pose.parado.R.clone(), L: this.pose.parado.L?.clone() || V3(.3, 1, .2), q: this.pose.parado.q.clone(), g: 0, i: 0, w: 1, lw: this.pose.parado.Lw != null ? 1 : 0, puxa: 0 }; P_ ||= this.vel > .6 ? this.pose.correr : this.pose.parado
-    let R, L, q, g, i, lw, pu, k; if (P_.mix) { const [a, b, u] = P_.mix; R = tv.copy(a.R).lerp(b.R, u); q = tq.copy(a.q).slerp(b.q, u); g = a.g + (b.g - a.g) * u; i = a.i + (b.i - a.i) * u; L = a.L && b.L ? tv2.copy(a.L).lerp(b.L, u) : a.L || b.L; lw = a.Lw != null ? a.Lw : b.Lw; pu = u > .5 ? b.puxa : a.puxa; k = Math.min(1, dt * 34) } else { R = tv.copy(P_.R); q = tq.copy(P_.q); g = P_.g; i = P_.i; L = P_.L; lw = P_.Lw; k = Math.min(1, dt * 13); if (this.vel > .6) { const f = Math.sin(this.ac.correr.time / this.ac.correr.getClip().duration * 12.566); R.y += f * .025; R.z += Math.sin(this.ac.correr.time / this.ac.correr.getClip().duration * 6.283) * .05 } else R.y += Math.sin(this.t * 2.2) * .012 }
+    let R, L, q, g, i, lw, pu, k; if (P_.mix) { const [a, b, u] = P_.mix; R = tv.copy(a.R).lerp(b.R, u); q = tq.copy(a.q).slerp(b.q, u); g = a.g + (b.g - a.g) * u; i = a.i + (b.i - a.i) * u; L = a.L && b.L ? tv2.copy(a.L).lerp(b.L, u) : a.L || b.L; lw = a.Lw != null ? a.Lw : b.Lw; pu = u > .5 ? b.puxa : a.puxa; k = Math.min(1, dt * 34) } else { R = tv.copy(P_.R); q = tq.copy(P_.q); g = P_.g; i = P_.i; L = P_.L; lw = P_.Lw; k = Math.min(1, dt * 13); if (this.vel > .6 && P_.osc) { // braco da arma acompanha o passo: mao direita vai com a perna esquerda
+      this.o.LeftFoot.getWorldPosition(tv4); this.o.RightFoot.getWorldPosition(tv5); tv4.sub(tv5); const fz = tv4.x * Math.sin(this.raiz.rotation.y) + tv4.z * Math.cos(this.raiz.rotation.y), b = Math.max(-1, Math.min(1, fz / .7)); R.z += b * P_.osc; R.y += Math.abs(b) * .05 - .02; g += b * .1; q.premultiply(tq2.setFromAxisAngle(tv5.set(1, 0, 0), -b * .16))
+    } else if (this.vel > .6) { const f = Math.sin(this.ac.correr.time / this.ac.correr.getClip().duration * 12.566); R.y += f * .025; R.z += Math.sin(this.ac.correr.time / this.ac.correr.getClip().duration * 6.283) * .05 } else R.y += Math.sin(this.t * 2.2) * .012 }
     c.R.lerp(R, k); if (L) c.L.lerp(L, k); c.q.slerp(q, k); c.g += (g - c.g) * k; c.i += (i - c.i) * k; c.puxa = pu
     if (!rl) {
       this.dobra(this.o.Spine, c.g * .45, 1); this.dobra(this.o.Spine1, c.g * .35, 1); this.dobra(this.o.Spine2, c.g * .2, 1); this.dobra(this.o.Spine1, c.i * .6); this.dobra(this.o.Spine2, c.i * .4); this.dobra(this.o.Neck, -c.g * .75, 1); this.dobra(this.o.Neck, -c.i * .5)
