@@ -12,6 +12,25 @@ app.setName('DS-Projetor');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 if (!app.requestSingleInstanceLock()) app.quit();
 
+/* Registro para diagnóstico: erros do programa e das janelas vão para <dados do usuário>/registro.txt (guarda só o final). */
+const LOG = path.join(app.getPath('userData'), 'registro.txt');
+function log(...parts) {
+  try {
+    const line = new Date().toISOString() + ' ' + parts.map((p) => p instanceof Error ? (p.stack || p.message) : typeof p === 'string' ? p : JSON.stringify(p)).join(' ') + '\n';
+    try { if (fs.statSync(LOG).size > 400000) fs.writeFileSync(LOG, fs.readFileSync(LOG, 'utf8').slice(-150000)); } catch { /* ainda não existe */ }
+    fs.appendFileSync(LOG, line);
+  } catch { /* sem registro, segue */ }
+}
+process.on('uncaughtException', (error) => { log('ERRO no programa:', error); });
+process.on('unhandledRejection', (error) => { log('ERRO (promessa):', error instanceof Error ? error : String(error)); });
+app.on('render-process-gone', (event, contents, details) => log('janela caiu:', contents.getURL(), details));
+app.on('child-process-gone', (event, details) => log('processo caiu:', details));
+app.on('web-contents-created', (event, contents) => {
+  contents.on('did-fail-load', (e, code, text, url, main) => { if (main) log('não carregou:', url, code, text); });
+  contents.on('did-finish-load', () => log('carregou:', contents.getURL()));
+  contents.on('console-message', (e, oldLevel, oldMessage, oldLine, oldSource) => { const level = e && e.level !== undefined ? e.level : oldLevel, message = e && e.message !== undefined ? e.message : oldMessage; if (level === 'error' || level === 'warning' || level >= 2) log('erro na página:', String(message).slice(0, 600), String((e && e.sourceId) || oldSource || '') + ':' + ((e && e.lineNumber) || oldLine || '')); });
+});
+
 let updater = null;
 let engine, port, operator = null, quitting = false;
 const base = () => `http://127.0.0.1:${port}`;
@@ -192,6 +211,7 @@ const wins = new Map();
 function openScreen(key, kind, display) {
   const full = !!display, settings = engine.db.settings;
   let win;
+  log('criando janela', key);
   if (kind === 'out') {
     // Projeção: janela sem moldura por cima de tudo (inclusive do PowerPoint), que não rouba o foco.
     win = new BrowserWindow(full
@@ -199,7 +219,8 @@ function openScreen(key, kind, display) {
       : { ...simBounds(640, 360, 0), alwaysOnTop: true, backgroundColor: '#000000', icon: ICON, title: 'Simulação da projeção', autoHideMenuBar: true, show: false, webPreferences: { backgroundThrottling: false, sandbox: true } });
     if (full) { win.setAlwaysOnTop(true, 'screen-saver'); win.setIgnoreMouseEvents(true); }
     win.loadURL(base() + '/tela?local=1&tela=' + (full ? display.id : 'janela') + (full ? '&clear=1' : '') + (key === firstOut() ? '' : '&mudo=1'));
-    win.webContents.once('did-finish-load', () => syncOutput());
+    log('janela criada', key);
+    win.webContents.once('did-finish-load', () => { log('pronta', key); syncOutput(); setTimeout(syncOutput, 400); });
   } else {
     win = new BrowserWindow(full
       ? { ...display.bounds, frame: false, backgroundColor: '#000000', skipTaskbar: true, focusable: false, show: false, title: 'Palco', webPreferences: { backgroundThrottling: false, sandbox: true } }
@@ -207,6 +228,7 @@ function openScreen(key, kind, display) {
     win.loadURL(base() + '/palco');
     win.once('ready-to-show', () => win.showInactive());
   }
+  win.once('show', () => log('janela aberta:', key, 'pedido', display ? display.bounds : 'janela', 'ficou em', win.getBounds()));
   // Fechar a janela de simulação no X desliga a projeção (ou o palco).
   win.on('closed', () => { const cur = wins.get(key); if (!cur || cur.win !== win) return; wins.delete(key); if (!quitting && !full && settings[kind === 'out' ? 'output' : 'stage'].on) engine.command('settings.set', { [kind === 'out' ? 'output' : 'stage']: { on: false, display: null } }); });
   return win;
@@ -221,6 +243,7 @@ function applyScreens() {
   wantedKeys = [...want.keys()];
   const sig = (key, w) => key + (w.display ? JSON.stringify(w.display.bounds) : '') + (key === firstOut() ? 'som' : '');
   for (const [key, cur] of [...wins]) if (!want.has(key) || cur.sig !== sig(key, want.get(key))) { wins.delete(key); cur.win.destroy(); }
+  log('telas:', { projecao: settings.output.on, palco: settings.stage.on, simulacao: settings.sim, quer: wantedKeys, operador: operator && !operator.isDestroyed() ? operator.getBounds() : null });
   for (const [key, w] of want) if (!wins.has(key)) wins.set(key, { sig: sig(key, w), win: openScreen(key, w.kind, w.display) });
   syncOutput();
 }
@@ -230,12 +253,13 @@ function syncOutput() {
     if (!key.startsWith('out:') || win.isDestroyed() || win.webContents.isLoading()) continue;
     const full = key !== 'out:janela', hidden = engine.live.mode === 'hide' && !engine.live.raffle && full;
     if (hidden && win.isVisible()) win.hide();
-    if (!hidden && !win.isVisible()) { win.showInactive(); if (full) win.setAlwaysOnTop(true, 'screen-saver'); }
+    if (!hidden && !win.isVisible()) { log('mostrando', key); win.showInactive(); log('mostrou', key); if (full) { win.setAlwaysOnTop(true, 'screen-saver'); log('por cima', key); } }
   }
 }
 
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
+  try { log('--- abrindo, versão', JSON.parse(fs.readFileSync(path.join(__dirname, 'build.json'), 'utf8')).build, process.platform, 'electron', process.versions.electron, 'pasta', __dirname); log('monitores:', screen.getAllDisplays().map((d) => ({ id: d.id, bounds: d.bounds, escala: d.scaleFactor, principal: d.id === screen.getPrimaryDisplay().id }))); } catch (error) { log(error); }
   engine = new Engine({ dataDir: path.join(app.getPath('userData'), 'dados'), appDir: __dirname });
   const work = path.join(app.getPath('temp'), 'ds-projetor');
   if (process.platform === 'win32') { try { engine.ppt = new PowerPoint(work); } catch (error) { console.error(error); } }
@@ -258,9 +282,20 @@ app.whenReady().then(async () => {
     },
   };
   try { ({ port } = await start(engine, { webDir: path.join(__dirname, 'web'), port: engine.db.settings.port, pptDir: engine.ppt ? engine.ppt.dir : null })); } catch (error) { dialog.showErrorBox('DS-Projetor', 'Não consegui abrir a porta de rede: ' + error.message); app.quit(); return; }
+  log('servidor na porta', port, port !== engine.db.settings.port ? '(a ' + engine.db.settings.port + ' estava ocupada por outro programa)' : '');
   // Como no Holyrics: ao abrir, a projeção já começa ligada (quando há um projetor ou a simulação está ativa).
   if (engine.db.settings.autoStart !== false && !engine.db.settings.output.on && (engine.db.settings.sim || screen.getAllDisplays().length > 1)) { engine.db.settings.output.on = true; engine.save('settings'); }
+  const startFile = path.join(app.getPath('userData'), 'partida.json');
+  let safe = false;
+  try { safe = JSON.parse(fs.readFileSync(startFile, 'utf8')).fase === 'abrindo'; } catch { safe = false; }
+  if (safe) { log('a partida anterior não terminou: abrindo com projeção e palco desligados'); engine.db.settings.output.on = false; engine.db.settings.stage.on = false; engine.save('settings'); }
+  try { fs.writeFileSync(startFile, JSON.stringify({ fase: 'abrindo', quando: Date.now() })); } catch { /* segue */ }
+  const started = () => { try { fs.writeFileSync(startFile, JSON.stringify({ fase: 'ok', quando: Date.now() })); } catch { /* segue */ } };
+  setTimeout(() => { log('aberto há 10 s, tudo respondendo'); started(); if (safe) engine.emit('push', { type: 'safe' }); }, 10000);
+  app.on('before-quit', started);
+  for (const s of [1, 2, 3, 5, 7]) setTimeout(() => log('vivo', s + ' s'), s * 1000);
   createOperator();
+  log('janela do operador criada');
   // Escolha de tela das versões antigas vira a escolha por monitor.
   { const s = engine.db.settings; s.screens = s.screens || {}; let moved = false;
     for (const [key, role] of [['output', 'out'], ['stage', 'stage']]) if (s[key].display != null) { if (!s.screens[s[key].display]) s.screens[s[key].display] = { role, stretch: false, geo: null }; s[key].display = null; moved = true; }
@@ -270,7 +305,22 @@ app.whenReady().then(async () => {
   engine.on('state', syncOutput);
   screen.on('display-added', applyScreens); screen.on('display-removed', applyScreens); screen.on('display-metrics-changed', applyScreens);
   applyScreens();
+  log('telas aplicadas');
   powerSaveBlocker.start('prevent-display-sleep');
+  log('partida concluída');
+  // Diagnóstico: pouco depois de abrir, anota o estado das janelas e guarda uma imagem de cada uma ao lado do registro.
+  setTimeout(async () => {
+    try {
+      const shot = async (name, win) => {
+        if (!win || win.isDestroyed()) return;
+        log('janela', name, { visivel: win.isVisible(), minimizada: win.isMinimized(), lugar: win.getBounds(), carregando: win.webContents.isLoading(), url: win.webContents.getURL() });
+        try { const image = await win.webContents.capturePage(); fs.writeFileSync(path.join(app.getPath('userData'), 'diag-' + name + '.png'), image.resize({ width: 1100 }).toPNG()); } catch (error) { log('sem imagem de', name, error); }
+      };
+      await shot('operador', operator);
+      for (const [key, { win }] of wins) await shot(key.replace(':', '-'), win);
+      if (operator && !operator.isDestroyed()) log('operador mostra:', await operator.webContents.executeJavaScript('JSON.stringify({ texto: document.body.innerText.length, abas: document.querySelectorAll("[data-t]").length, largura: innerWidth, altura: innerHeight, foco: document.hasFocus() })'));
+    } catch (error) { log('diagnóstico falhou:', error); }
+  }, 6000);
   // Atualização pela internet: confere pouco depois de abrir e a cada 6 horas.
   updater = new Updater({ appDir: __dirname, updatesDir: (global.dsBoot && global.dsBoot.updates) || path.join(app.getPath('userData'), 'atualizacoes'), onReady: (build, notes) => engine.emit('push', { type: 'update', build, notes }) });
   const autoCheck = () => { if (engine.db.settings.autoUpdate !== false) updater.check().catch(() => {}); };

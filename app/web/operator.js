@@ -700,6 +700,7 @@
         else renderList();
       });
     }, function (data) {
+      if (data.type === 'safe' && local) { toast('Da última vez o programa travou ao abrir. Abri com a projeção desligada; ligue no botão “Projeção” quando quiser.', true); return; }
       if (data.type === 'downloading' && local) { toast('Baixando ' + data.name + '…'); return; }
       if (data.type === 'download' && local) {
         if (data.refused) { toast('“' + data.refused + '” não é imagem, vídeo nem áudio; não baixei.', true); return; }

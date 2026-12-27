@@ -4,6 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const net = require('node:net');
 const crypto = require('node:crypto');
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.bmp': 'image/bmp', '.avif': 'image/avif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mkv': 'video/x-matroska', '.mov': 'video/quicktime', '.avi': 'video/x-msvideo', '.ogv': 'video/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.flac': 'audio/flac', '.aac': 'audio/aac' };
@@ -52,7 +53,9 @@ function start(engine, { webDir, port, pptDir }) {
   setInterval(() => { for (const res of clients) res.write(': ok\n\n'); }, 20000).unref();
   const json = (res, code, data) => { const body = JSON.stringify(data); res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(body); };
 
+  const token = crypto.randomBytes(12).toString('hex');
   const server = http.createServer(async (req, res) => {
+    if (req.url === '/api/quem?' + token) { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ds-projetor ' + token); return; }
     try {
       const url = new URL(req.url, 'http://x'), route = decodeURIComponent(url.pathname);
       if (req.method === 'POST' && route === '/api/cmd') {
@@ -100,10 +103,20 @@ function start(engine, { webDir, port, pptDir }) {
       if (!res.headersSent) json(res, 400, { error: 'Pedido inválido.' }); else res.destroy();
     }
   });
-  return new Promise((resolve, reject) => {
-    let tries = 0;
-    const listen = (p) => { server.once('error', (error) => { if (error.code === 'EADDRINUSE' && tries++ < 20) listen(p + 1); else reject(error); }); server.listen(p, '0.0.0.0', () => { engine.port = p; resolve({ server, port: p }); }); };
-    listen(port);
-  });
+  // A porta só serve se 127.0.0.1:porta cair NESTE programa. No Windows, outro programa pode estar ouvindo só em
+  // 127.0.0.1 na mesma porta sem dar erro aqui — e aí as janelas abririam a página dele (vazia) em vez da nossa.
+  const busy = (p) => new Promise((done) => { const socket = net.connect({ host: '127.0.0.1', port: p }); const end = (answer) => { socket.destroy(); done(answer); }; socket.setTimeout(400, () => end(false)); socket.once('connect', () => end(true)); socket.once('error', () => end(false)); });
+  const mine = (p) => new Promise((done) => { const req = http.get({ host: '127.0.0.1', port: p, path: '/api/quem?' + token, timeout: 1500 }, (res) => { let body = ''; res.on('data', (c) => { body += c; }); res.on('end', () => done(body === 'ds-projetor ' + token)); }); req.on('timeout', () => { req.destroy(); done(false); }); req.on('error', () => done(false)); });
+  const listen = (p) => new Promise((resolve, reject) => { const fail = (error) => reject(error); server.once('error', fail); server.listen(p, '0.0.0.0', () => { server.removeListener('error', fail); resolve(); }); });
+  return (async () => {
+    let last = null;
+    for (let p = port, tries = 0; tries < 40; p++, tries++) {
+      if (await busy(p)) { last = new Error('porta ' + p + ' em uso por outro programa'); continue; }
+      try { await listen(p); } catch (error) { last = error; if (error.code === 'EADDRINUSE' || error.code === 'EACCES') continue; throw error; }
+      if (await mine(p)) { engine.port = p; return { server, port: p }; }
+      last = new Error('porta ' + p + ' responde por outro programa'); await new Promise((done) => server.close(done));
+    }
+    throw last || new Error('nenhuma porta livre');
+  })();
 }
 module.exports = { start, addresses };

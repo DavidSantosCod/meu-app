@@ -1,7 +1,7 @@
 {
- "build": 5,
+ "build": 6,
  "file": "app.zip",
- "sha256": "bf1ddf13966421ae4f3352103ad31e0523bd6c8debfd17f9d968af2fbb80405c",
+ "sha256": "56a84351c223d7932e6f8f86a6cc4ee65cd2b975331cbf2d7999002766dfd8d7",
  "date": "2026-12-27",
- "notes": "Fontes: baixar do Google Fonts ou importar arquivo (TTF, OTF, WOFF). Baixar da internet: sites de vídeos e imagens grátis e Canva numa janela do programa, com o download entrando direto na Mídia."
+ "notes": "Correção: o programa abria com a janela vazia quando outro programa do PC já usava a porta 8090. Agora ele confere a porta e escolhe outra sozinho. Inclui registro de diagnóstico."
 }
