@@ -1,6 +1,12 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 11, data: '27/12/2026', titulo: 'Conversa por voz', itens: [
+    'Novo botão de microfone ao lado do mapa (tecla V no PC). Toque para falar com quem está na sua partida.',
+    'Quando alguém liga o microfone, os outros já passam a ouvir, mesmo sem ligar o deles.',
+    'O botão fica verde quando você fala e amarelo quando alguém está falando.',
+    'Em Ajustes dá para regular o volume da voz. Com fone de ouvido o som fica melhor e sem eco.',
+  ] },
   { v: 10, data: '27/12/2026', titulo: 'Loja de equipamentos', itens: [
     'Dona Clara, a armeira, chegou à vila (ao lado do mercado). Ela vende armas, armaduras e joias do seu nível e compra o que sobra na mochila.',
     'O estoque dela muda a cada dia e quando você sobe de nível. Também dá para pagar para trazer estoque novo na hora.',

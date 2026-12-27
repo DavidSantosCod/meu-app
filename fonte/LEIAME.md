@@ -79,3 +79,6 @@ Cenários e armas: KayKit, de Kay Lousberg (CC0). Heróis: Meshy. Interface e co
 - `OCULTOS`: moradores escondidos (pescador, eremita, mascarado). Enigmas e conversas ficam em `mexer` e `oculto` (main.js).
 - Pedaços de coração em `h.cor`; cada 4 dão +40 de vida e +3% de dano (dados.js, `atributos`).
 - Teste: `t31.mjs` percorre todos os enigmas, os três moradores e as três dungeons secretas.
+
+## Conversa por voz
+`src/voz.js`: voz pela mesma ligação PeerJS da partida. O convidado abre uma chamada de áudio para o anfitrião quando alguém liga o microfone; o anfitrião mistura as vozes (WebAudio) e repassa, então até 4 jogadores se ouvem. Botão `#b-voz` (tecla V), volume em Ajustes (`cfg.voz`). Teste: `t37.mjs` (microfone falso do Chrome).
