@@ -52,6 +52,30 @@ function parseYoutube(text) {
   return v || list ? { v, list } : null;
 }
 
+/**
+ * Alguns arquivos da Harpa trazem duas frases na mesma linha ("Toda carga por ti, Ele quer levar; Alma dolorida, ouve o Seu falar;").
+ * Para a divisão de 2 em 2 frases funcionar, a linha comprida é partida no ponto mais natural perto do meio.
+ */
+const REVERENT = /^(Deus|Jesus|Cristo|Senhor|Salvador|Pai|Filho|Espírito|Santo|Rei|Mestre|Redentor|Cordeiro|Criador|Consolador|Pastor|Ele|Seu|Sua|Seus|Suas|Teu|Tua|Teus|Tuas|Ti|Tu|Te|Lhe|Dele|Nele|Sião|Jerusalém|Canaã|Calvário|Israel|Belém|Jordão|Aleluia|Hosana|Amém|Glória|Emanuel|Jeová|Messias|Trindade|Céu|Céus)[,;:.!?…]*$/;
+function splitPhrases(line) {
+  if (line.length <= 40) return [line];
+  const words = line.split(' '), cuts = [];
+  let at = 0;
+  for (let i = 1; i < words.length; i++) {
+    at += words[i - 1].length + 1;
+    const left = at - 1, right = line.length - at;
+    if (left < 12 || right < 12) continue;
+    const afterPunct = /[,;:.!?…]$/.test(words[i - 1]), strong = /[;:.!?…]$/.test(words[i - 1]), upper = /^[A-ZÀ-Ý]/.test(words[i]) && !REVERENT.test(words[i]);
+    // Quanto mais forte o sinal de que ali começava outra linha, maior a nota; a distância do meio desempata.
+    const score = (upper ? 3 : 0) + (strong ? 2 : afterPunct ? 1 : 0);
+    if (score >= 3 || (line.length > 52 && score >= 1)) cuts.push({ at, score, off: Math.abs(left - right) });
+  }
+  if (!cuts.length) return [line];
+  cuts.sort((a, b) => b.score - a.score || a.off - b.off);
+  const best = cuts.find((c) => c.off <= line.length * 0.45) || cuts[0];
+  return [line.slice(0, best.at - 1), line.slice(best.at)];
+}
+
 class Engine extends EventEmitter {
   constructor({ dataDir, appDir }) {
     super();
@@ -287,7 +311,7 @@ class Engine extends EventEmitter {
       const slides = [];
       let number = 0;
       const push = (stanza) => {
-        const lines = stanza.x.split('\n'), max = hymn.split === '2' ? 2 : hymn.split === '4' ? 4 : hymn.split === 'stanza' ? 0 : themes.hymn.maxLines, size = max > 0 ? max : lines.length, label = stanza.c ? 'Coro' : String(number);
+        const max = hymn.split === '2' ? 2 : hymn.split === '4' ? 4 : hymn.split === 'stanza' ? 0 : themes.hymn.maxLines, raw = stanza.x.split('\n').map((l) => l.trim()).filter(Boolean), lines = max > 0 ? raw.flatMap(splitPhrases) : raw, size = max > 0 ? max : lines.length, label = stanza.c ? 'Coro' : String(number);
         for (let at = 0; at < lines.length; at += size) slides.push({ text: lines.slice(at, at + size).join('\n'), label, chorus: !!stanza.c });
       };
       hymn.s.forEach((stanza) => { if (stanza.c) { if (!repeat || !number) push(stanza); return; } number++; push(stanza); if (repeat) push(choruses[0]); });
