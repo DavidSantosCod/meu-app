@@ -21,7 +21,7 @@ textarea{width:100%;resize:vertical;line-height:1.45}
 #head .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mute);margin-right:6px}
 #head button.live .dot{background:#4be07d;box-shadow:0 0 8px #4be07d}
 html.offline #head{background:#55201f}
-#cols{display:grid;grid-template-columns:330px minmax(0,1fr) 350px;height:calc(100% - 94px)}
+#cols{display:grid;grid-template-columns:var(--lw,330px) minmax(0,1fr) var(--rw,350px);height:calc(100% - 94px);position:relative}
 #lib,#right{background:var(--panel);display:flex;flex-direction:column;min-height:0}
 #lib{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line);overflow-y:auto}
 #tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px}
@@ -132,3 +132,6 @@ html.dropping body:after{content:"Solte aqui: imagens, vídeos, áudios, letras 
 #geo input[type=range]{flex:1;min-width:0}
 #mediaprev{flex:1;min-height:0;overflow:auto;padding:0 16px 12px}#mediaprev:empty{display:none}#mediaprev h5{margin:0 0 6px}#mediaprev h5 .mu{text-transform:none;letter-spacing:0;font-weight:400}
 #mediaprev video{display:block;width:min(480px,100%);max-height:270px;background:#000;border-radius:10px}#mediaprev audio{display:block;width:min(480px,100%)}
+.split{position:absolute;top:0;bottom:0;width:10px;margin:0 -5px;cursor:col-resize;z-index:5;touch-action:none}.split:after{content:"";position:absolute;left:4px;top:0;bottom:0;width:2px;background:transparent;transition:background .15s}
+.split:hover:after,.split.drag:after{background:var(--ring)}.split.l{left:var(--lw,330px)}.split.r{right:var(--rw,350px)}
+html.resizing,html.resizing *{cursor:col-resize!important;user-select:none!important}

@@ -1,7 +1,7 @@
 {
- "build": 13,
+ "build": 14,
  "file": "app.zip",
- "sha256": "b210d8436f02a5732360db808db879d182d90799067685ea538ab5847f3fd740",
+ "sha256": "f5122aeea5e869d4141c5d9d427b0878afdea2dee1915f45eacc72f79ba751a4",
  "date": "2026-12-27",
- "notes": "Temas: cada tema pode ter a sua transição de tela e de letra (estilo e tempo); sem escolha, vale a configuração geral."
+ "notes": "Painéis do operador com largura ajustável: arraste as divisórias (duplo clique volta ao padrão). Transições por tema."
 }

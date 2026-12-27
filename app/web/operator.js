@@ -667,6 +667,29 @@
     e.preventDefault(); e.stopImmediatePropagation(); if (e.target.blur && e.target.type === 'range') e.target.blur(); geoNudge(d[0], d[1], e.shiftKey ? 1 : 0.1);
   }, true);
 
+  /* ---------- painéis com largura ajustável: arraste a divisória; duplo clique volta ao padrão ---------- */
+  (function () {
+    var cols = $('cols'), root = document.documentElement, saved = {};
+    try { saved = JSON.parse(localStorage.getItem('ds-paineis') || '{}') || {}; } catch (e) { saved = {}; }
+    function apply() {
+      var total = cols.clientWidth || window.innerWidth, room = Math.max(0, total - 380);
+      ['lw', 'rw'].forEach(function (k) { var v = Number(saved[k]); if (v > 0) root.style.setProperty('--' + k, Math.round(Math.max(200, Math.min(v, room - 200, 900))) + 'px'); else root.style.removeProperty('--' + k); });
+    }
+    function store() { try { localStorage.setItem('ds-paineis', JSON.stringify(saved)); } catch (e) { /* sem onde guardar: vale só até fechar */ } }
+    [['l', 'lw'], ['r', 'rw']].forEach(function (side) {
+      var bar = document.createElement('div'); bar.className = 'split ' + side[0]; bar.title = 'Arraste para mudar a largura · duplo clique volta ao padrão'; cols.appendChild(bar);
+      bar.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); bar.setPointerCapture(e.pointerId); bar.classList.add('drag'); root.classList.add('resizing');
+        var box = cols.getBoundingClientRect(), other = side[1] === 'lw' ? $('right').offsetWidth : $('lib').offsetWidth;
+        function move(ev) { var w = side[1] === 'lw' ? ev.clientX - box.left : box.right - ev.clientX; saved[side[1]] = Math.max(200, Math.min(w, box.width - other - 380, 900)); apply(); }
+        function up() { bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up); bar.classList.remove('drag'); root.classList.remove('resizing'); store(); window.dispatchEvent(new Event('resize')); }
+        bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
+      });
+      bar.addEventListener('dblclick', function () { delete saved[side[1]]; apply(); store(); window.dispatchEvent(new Event('resize')); });
+    });
+    apply(); window.addEventListener('resize', apply);
+  })();
+
   /* ---------- arrastar e soltar arquivos na janela ---------- */
   var MEDIA_EXT = /\.(png|apng|jpe?g|jfif|gif|webp|bmp|avif|svg|ico|mp4|webm|mkv|mov|m4v|avi|ogv|mp3|wav|ogg|m4a|flac|aac)$/i;
   function dropFiles(files) {
