@@ -411,9 +411,9 @@
     'web-media': function () { webDlg(); },
     site: function (el) { var q = $('web-q') ? $('web-q').value.trim() : ''; DS.cmd('sites.open', { site: el.dataset.s, q: q }); },
     'screen-geo': function (el) { geoDlg(el.dataset.id, el.dataset.label); },
-    'geo-corner': function (el) { geoState.corner = +el.dataset.c; geoPaint(); },
+    'geo-corner': function (el) { geoState.corner = +el.dataset.c; if (geoState.test) DS.cmd('screens.test', { id: geoState.id, corner: geoState.corner }); geoPaint(); },
     'geo-reset': function () { geoState.geo = geoBlank(); geoSend(); geoPaint(); },
-    'geo-test': function () { geoState.test = !geoState.test; DS.cmd('screens.test', { id: geoState.test ? geoState.id : '' }); geoPaint(); },
+    'geo-test': function () { geoState.test = !geoState.test; DS.cmd('screens.test', { id: geoState.test ? geoState.id : '', corner: geoState.corner }); geoPaint(); },
     'geo-nudge': function (el) { geoNudge(+el.dataset.x, +el.dataset.y, lastClick && lastClick.shiftKey ? 1 : 0.1); },
     'font-back': function () { closeDlg(); },
     'geo-back': function () { DS.cmd('screens.test', { id: '' }); loadDb().then(function () { loadHost().then(screensDlg); }); },
@@ -628,7 +628,7 @@
     box.innerHTML = '<div style="display:flex;gap:14px;align-items:center">' + svg + '<div style="flex:1;min-width:0">' + num('w', 'Largura', g.w, 10, 200) + num('h', 'Altura', g.h, 10, 200) + num('x', 'Horizontal', g.x, -100, 100) + num('y', 'Vertical', g.y, -100, 100) + '</div></div>' +
       '<h5>Canto por canto</h5><div class="voices"><button data-a="geo-corner" data-c="-1" class="' + (k < 0 ? 'on' : '') + '">✥ Imagem inteira</button>' + CORNERS.map(function (name, i) { return '<button data-a="geo-corner" data-c="' + i + '" class="' + (k === i ? 'on' : '') + '">' + name + '</button>'; }).join('') + '</div>' +
       '<div style="display:flex;gap:14px;align-items:center;margin-top:10px"><div class="pad"><button data-a="geo-nudge" data-x="0" data-y="-1" style="grid-area:u">▲</button><button data-a="geo-nudge" data-x="-1" data-y="0" style="grid-area:l">◀</button><button data-a="geo-nudge" data-x="1" data-y="0" style="grid-area:r">▶</button><button data-a="geo-nudge" data-x="0" data-y="1" style="grid-area:d">▼</button></div><div style="flex:1"><b>' + (k < 0 ? 'Imagem inteira' : CORNERS[k]) + '</b>: ' + cur[0].toFixed(1) + '% na horizontal, ' + cur[1].toFixed(1) + '% na vertical<p class="mu" style="margin:4px 0 0">Escolha um canto e mova com os botões ou com as setas do teclado. Com Shift anda de 1 em 1; sem Shift, de 0,1 em 0,1.</p></div></div>' +
-      '<div class="tools" style="display:flex;gap:8px;margin-top:12px"><button data-a="geo-test" class="' + (geoState.test ? 'on' : '') + '">▦ Grade de teste nesta tela</button><button data-a="geo-reset">Zerar ajuste</button><span style="flex:1"></span><button class="p" data-a="geo-back">Pronto</button></div>';
+      '<div class="tools" style="display:flex;gap:8px;margin-top:12px"><button data-a="geo-test" class="' + (geoState.test ? 'on' : '') + '">▦ Tela de teste na projeção</button><button data-a="geo-reset">Zerar ajuste</button><span style="flex:1"></span><button class="p" data-a="geo-back">Pronto</button></div>';
   }
   function geoDlg(id, label) {
     var c = screenConf(id); geoState = { id: String(id), geo: c.geo ? JSON.parse(JSON.stringify(c.geo)) : geoBlank(), corner: -1, test: true };

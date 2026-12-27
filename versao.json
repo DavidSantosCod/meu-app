@@ -1,7 +1,7 @@
 {
- "build": 7,
+ "build": 8,
  "file": "app.zip",
- "sha256": "c535221f3014166768b9afd27a9607e5a1267e1af8a69084fa1abb634f421a44",
+ "sha256": "cf9c53ec5c14fc17a9966d09ee39435bc902cba1ab43d70b7a08dc5d9e269fb6",
  "date": "2026-12-27",
- "notes": "Esc (Esconder) agora sai com o mesmo fade da troca de telas, e o som do vídeo abaixa junto em vez de cortar."
+ "notes": "Ajuste da projeção: tela de teste com cantos, círculo e canto escolhido piscando, visível mesmo com a projeção escondida; a janela de projeção agora cobre o monitor inteiro. Esc sai com fade."
 }

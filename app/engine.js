@@ -669,7 +669,7 @@ class Engine extends EventEmitter {
         }
         all[id] = cur; this.save('settings'); if (a.role) this.emit('screens'); this.changed(); return { ok: true };
       }
-      case 'screens.test': live.geoTest = /^(janela|-?\d+)$/.test(str(a.id, 30)) ? str(a.id, 30) : ''; this.changed(); return { ok: true };
+      case 'screens.test': live.geoTest = /^(janela|-?\d+)$/.test(str(a.id, 30)) ? str(a.id, 30) : ''; live.geoCorner = [0, 1, 2, 3].includes(a.corner) ? a.corner : -1; this.changed(); return { ok: true };
       case 'settings.set': {
         const s = db.settings, v = a || {};
         if (typeof v.bible === 'string' && this.versions().some((x) => x.k === v.bible)) {

@@ -215,9 +215,9 @@ function openScreen(key, kind, display) {
   if (kind === 'out') {
     // Projeção: janela sem moldura por cima de tudo (inclusive do PowerPoint), que não rouba o foco.
     win = new BrowserWindow(full
-      ? { ...display.bounds, frame: false, transparent: true, backgroundColor: '#00000000', alwaysOnTop: true, focusable: false, skipTaskbar: true, resizable: false, hasShadow: false, show: false, title: 'Projeção', webPreferences: { backgroundThrottling: false, sandbox: true } }
+      ? { ...display.bounds, frame: false, transparent: true, backgroundColor: '#00000000', alwaysOnTop: true, focusable: false, skipTaskbar: true, resizable: false, hasShadow: false, show: false, enableLargerThanScreen: true, minWidth: 0, minHeight: 0, title: 'Projeção', webPreferences: { backgroundThrottling: false, sandbox: true } }
       : { ...simBounds(640, 360, 0), alwaysOnTop: true, backgroundColor: '#000000', icon: ICON, title: 'Simulação da projeção', autoHideMenuBar: true, show: false, webPreferences: { backgroundThrottling: false, sandbox: true } });
-    if (full) { win.setAlwaysOnTop(true, 'screen-saver'); win.setIgnoreMouseEvents(true); }
+    if (full) { win.setAlwaysOnTop(true, 'screen-saver'); win.setIgnoreMouseEvents(true); const cover = () => { if (win.isDestroyed()) return; const b = win.getBounds(), d = display.bounds; if (b.x !== d.x || b.y !== d.y || b.width !== d.width || b.height !== d.height) { win.setBounds(d); log('janela reajustada', key, 'de', b, 'para', win.getBounds()); } }; win.once('show', () => { cover(); setTimeout(cover, 500); }); }
     win.loadURL(base() + '/tela?local=1&tela=' + (full ? display.id : 'janela') + (full ? '&clear=1' : '') + (key === firstOut() ? '' : '&mudo=1'));
     log('janela criada', key);
     win.webContents.once('did-finish-load', () => { log('pronta', key); syncOutput(); setTimeout(syncOutput, 400); });
@@ -251,11 +251,12 @@ function applyScreens() {
 function syncOutput() {
   for (const [key, { win }] of wins) {
     if (!key.startsWith('out:') || win.isDestroyed() || win.webContents.isLoading()) continue;
-    const full = key !== 'out:janela', hidden = engine.live.mode === 'hide' && !engine.live.raffle && full;
+    // Durante o ajuste de posição a tela de teste aparece mesmo com a projeção escondida (Esc).
+    const full = key !== 'out:janela', testing = !!engine.live.geoTest && key === 'out:' + engine.live.geoTest, hidden = engine.live.mode === 'hide' && !engine.live.raffle && !testing && full;
     // Esconder (Esc) sai com o mesmo fade da troca de telas: a página apaga primeiro e só depois a janela some.
     const entry = wins.get(key), trans = engine.db.settings.trans || {}, wait = trans.style === 'cut' ? 0 : Math.round((trans.time == null ? 0.6 : Number(trans.time)) * 1000) + 150;
     if (!hidden && entry.hideTimer) { clearTimeout(entry.hideTimer); entry.hideTimer = null; }
-    if (hidden && win.isVisible() && !entry.hideTimer) { if (!wait) win.hide(); else entry.hideTimer = setTimeout(() => { entry.hideTimer = null; if (!win.isDestroyed() && engine.live.mode === 'hide' && !engine.live.raffle) win.hide(); }, wait); }
+    if (hidden && win.isVisible() && !entry.hideTimer) { if (!wait) win.hide(); else entry.hideTimer = setTimeout(() => { entry.hideTimer = null; if (!win.isDestroyed() && engine.live.mode === 'hide' && !engine.live.raffle && !(engine.live.geoTest && key === 'out:' + engine.live.geoTest)) win.hide(); }, wait); }
     if (!hidden && !win.isVisible()) { log('mostrando', key); win.showInactive(); log('mostrou', key); if (full) { win.setAlwaysOnTop(true, 'screen-saver'); log('por cima', key); } }
   }
 }
