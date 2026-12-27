@@ -1,7 +1,7 @@
 {
- "build": 9,
+ "build": 10,
  "file": "app.zip",
- "sha256": "bdad6e3f6bb696310238ac5c4e70cc86ecef14179a3a723533d10e797d85b260",
+ "sha256": "0181287438ad7549ebbf0cf37ec188170b934ca79c35538cb67f501ba3951ad4",
  "date": "2026-12-27",
- "notes": "Harpa: linhas que traziam duas frases juntas agora são separadas para a divisão de 2 em 2 funcionar. Tela de teste no ajuste da projeção. Esc sai com fade."
+ "notes": "Temas e tela do culto: botão para adicionar imagem ou vídeo de fundo direto do computador (e baixar da internet), sem passar pela aba Mídia."
 }
