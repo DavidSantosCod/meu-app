@@ -56,9 +56,21 @@ export function mapaVila() {
   for (const g of ['bosque', 'praia', 'picos', 'queimada']) { const q = REGIOES[g]; let k = 0, c = 0; for (let i = 0; i < 900 && k < 11; i++) { const x = r() * 130 - 65, z = r() * 128 - 65; if (regiao(x, z) !== g || anel(x, z) < 38 || !livre(x, z, 1.4) || z > 63 || ninhos.some(o => Math.hypot(o.x - x, o.z - z) < 5)) continue; if (c < 2) { baus.push({ x, z, bom: c === 1, nv: q.nivel + 1, est: q.est, rot: .8 }); blocos.push([x, z, .9]); c++; continue } ninhos.push({ x, z, tipo: k ? q.tab[k % 3] : q.forte, nivel: q.nivel + (k % 3 === 0 ? 1 : 0), elite: !k }); k++ } }
   const coletas = []; for (let i = 0; i < 900 && coletas.length < 16; i++) { const x = r() * 130 - 65, z = r() * 120 - 62, g = regiao(x, z); if (g === 'vila' || anel(x, z) < 37 || !livre(x, z, 1.6)) continue; const t = { bosque: ['erva', 'erva', 'ferro'], praia: ['erva_sol', 'ouro'], picos: ['erva_fria', 'cristal', 'ferro'], queimada: ['ouro', 'ferro', 'cristal'] }[g]; coletas.push({ x, z, tipo: t[coletas.length % t.length], rot: r() * 6 }); blocos.push([x, z, .5]) }
   blocos.push([53, -12.4, .8])
+  // exploracao da vila: coisas para vasculhar, moedas antigas escondidas, sino, tochas das ruinas, alvo de treino e baus escondidos
+  const novos = [['dungeon/keg', -15.6, 11.6, .4, 1.1], ['dungeon/barrel_small_stack', -5.6, 22.8, 1, 1], ['vila/crate_A_big', -20.4, 24.6, .7, 5], ['vila/barrel', 8.6, -23.6, 0, 5], ['vila/sack', -3.8, -11.8, 1.2, 6], ['vila/crate_A_big', 12.4, 21.6, .2, 5]]
+  for (const [m, x, z, rot, e] of novos) P(m, x, z, rot, e, .6)
+  ;[[-13.6, 5.4], [-8.9, 12.2], [1.6, 10.6], [8, -16.6], [-25, -13.4], [-13.4, -25.2], ...novos.map(n => [n[1], n[2]])].forEach(([x, z], k) => S('vasc', x, z, k === 4 || k === 5 ? 2.4 : 1.9, 'Vasculhar', { k }))
+  const moedas = [[-10.6, 5.3], [-17.6, 17.2], [5.6, -24.4], [-20.7, 9], [-25.4, -23.2], [13.8, -18.2], [51.7, -13.9], [33.1, 5.5], [27, -27.2], [-28.4, 27]]
+  S('sino', -14.6, 23.6, 2.2, 'Tocar o sino'); S('alvo', 5.5, 21.5, 2.3, 'Treinar no alvo')
+  ;[[-22.6, -15.2], [-15.2, -22.6], [-21.4, -21.4]].forEach(([x, z], k) => { P('dungeon/torch_mounted', x, z, .8, 1.5, .3); S('tocha', x, z, 1.9, 'Acender a tocha', { k }) })
+  P('mundo/placa', -12.6, 24.4, .8, 1, .35); S('placa', -12.6, 24.4, 1.8, 'Ler a placa', { fala: 'Três badaladas acordam quem dorme debaixo da igreja. Nem duas, nem quatro. Depois, silêncio.' })
+  P('mundo/placa', -17.4, -10.2, .8, 1, .35); S('placa', -17.4, -10.2, 1.8, 'Ler a placa', { fala: 'Três tochas apagadas guardam as ruínas. Quem acender todas antes da primeira esfriar verá o que a sombra esconde.' })
+  P('mundo/placa', 1.8, 4.2, .8, 1, .35); S('placa', 1.8, 4.2, 1.8, 'Ler o mural', { fala: 'PROCURA-SE: dez moedas antigas perdidas pela vila e arredores. Dizem que gostam de se esconder atrás das casas, nas ruínas, no trigo, na ponte e até na ilha. E quem vasculha barris e caixotes sempre acha alguma coisa.' })
+  baus.push({ x: 9.4, z: -25.6, bom: false, nv: 2, est: 'bosque', rot: .3 }, { x: -24.8, z: 16.4, bom: false, nv: 3, est: 'bosque', rot: 1.2 }); blocos.push([9.4, -25.6, .8], [-24.8, 16.4, .8])
+  for (let i = 0; i < 4; i++) P('vila/fence_wood_straight', 9.4 + i * 2.6, -10.2, 0, 4.4); P('vila/tent', 13.6, 18.4, -.4, 5.4, 1.5); P('dungeon/keg', 11.2, 17, 2, 1, .5); P('dungeon/table_medium_broken', -16.6, -16.4, .5, 1, .9); P('dungeon/banner_red', -21, -27.1, 0, 1.2); P('dungeon/candle_triple', -18.9, -18.2, 0, 1.3)
   const base = (x, z) => Math.abs(x) < 70 && z > -70 && z < 72 && !(x < -26.6 && z < -9.5 && x > -28.4 && z > -28.4) && !(z < -26.6 && x < -9.5 && z > -28.4 && x > -28.4)
   return {
-    zona: 0, pecas, blocos, dentro: (x, z) => base(x, z) && !agua(x, z), dentroAr: base, agua, regiao, anel, pontes, lago: LAGO, inicio: [0, 0], segredos: seg, coletas, armadilhas: [],
+    zona: 0, pecas, blocos, dentro: (x, z) => base(x, z) && !agua(x, z), dentroAr: base, agua, regiao, anel, pontes, lago: LAGO, inicio: [0, 0], segredos: seg, moedas, coletas, armadilhas: [],
     acoes: [{ t: 'descer', x: -21, z: -25.4, raio: 2.1, texto: 'Entrar na dungeon' }], baus, chefes: [], ninhos,
   }
 }

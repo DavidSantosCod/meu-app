@@ -60,3 +60,11 @@ Cenários e armas: KayKit, de Kay Lousberg (CC0). Heróis: Meshy. Interface e co
 
 - Ajustes > Estilo visual: Normal, Desenho (padrão), Gibi, Contorno, Aquarela, Cores vivas, Pixel e Livro antigo. Tudo em `src/estilo.js` (`ESTILOS`): luz em degraus (troca o cálculo da luz dos materiais, entra ao abrir o jogo) e um passe de tela cheia com contorno pela profundidade, cores, retícula, lavado e pixels.
 - Para criar outro estilo, acrescente uma linha em `ESTILOS`.
+
+## Conta, salvamento automático, som e exploração da vila
+- **Conta** (`src/conta.js` + `src/nuvem.js`): Firebase, projeto `eldoria-e4f96` (Auth com Google e e-mail/senha; Firestore em São Paulo). Cada herói é um documento em `usuarios/{uid}/herois/{id}`; as regras só deixam o dono ler e gravar. `nuvem.js` é um pacote separado, baixado só por quem usa conta. Ao entrar, os heróis do aparelho e da nuvem são juntados (vale o que mudou por último, campo `mod`).
+- **Salvamento automático**: a cada mudança e a cada 20 s no aparelho; na nuvem no máximo a cada 40 s e ao sair da partida ou fechar a aba.
+- **Som** (`src/som.js`): efeitos e música gerados por WebAudio, sem arquivos. Volumes em Ajustes.
+- **Vila**: 12 lugares para vasculhar, 10 moedas antigas, sino da igreja, tochas das ruínas, alvo de treino, 2 baús, 3 placas de pista.
+- **Celular**: o botão de interagir fica grande, do lado direito, acima das habilidades.
+- Testes: `t21.mjs` (conta com nuvem de mentira + exploração), `vila_ok.mjs` (posições livres).
