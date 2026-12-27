@@ -2,7 +2,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
-import { rng, MONSTROS, CLASSES, RARIDADES, HAB, ELEM, MATERIAIS, REGIOES, formaDe, visual } from './dados.js'
+import { rng, MONSTROS, CLASSES, RARIDADES, HAB, ELEM, MATERIAIS, REGIOES, formaDe, visual , habDe, FORMAS } from './dados.js'
 
 export const M = {} // modelos carregados
 const simples = g => { if (g.index) g = g.toNonIndexed(); const n = new T.BufferGeometry(), p = g.attributes.position, c = g.attributes.color, P = new Float32Array(p.count * 3), C = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { P.set([p.getX(i), p.getY(i), p.getZ(i)], i * 3); C.set([c.getX(i), c.getY(i), c.getZ(i)], i * 3) } n.setAttribute('position', new T.BufferAttribute(P, 3)); n.setAttribute('color', new T.BufferAttribute(C, 3)); return n }
@@ -27,11 +27,11 @@ for (const [f, g] of [['itens', [9, 3]], ['itens2', [9, 3]], ['equip', [22, 8]]]
   M.herois = [h, m].map(g => { g.scene.traverse(o => { if (o.isMesh) o.material = new T.MeshLambertMaterial({ map: o.material.map }) }); const cx = new T.Box3().setFromObject(g.scene, true); prepararClipes(g); return { cena: g.scene, clipes: g.animations, esc: 2.1 / (cx.max.y - cx.min.y), y: cx.min.y } })
 }
 // ---- Skins de corpo inteiro (skin/): set completo troca o modelo todo. Chave: set_classe_genero
-export const SKINS = { dragao_0_0: 1 }
+export const SKINS = { dragao_0: 1 }
 const skins = {}; let aoSkin = () => {}; export const quandoSkin = f => { aoSkin = f }
 // textura mais nitida de longe e um pouco mais clara
 const nitido = m => { m.color.setScalar(1.18); m.map.anisotropy = 8; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', T.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -1.4 )')) }; m.customProgramCacheKey = () => 'pele' }
-const chaveSkin = (s, c, g) => `${s}_${c}_${g}`
+const chaveSkin = (s, c, g) => `${s}_${g}`
 export function skinDe(s, c, g) { // devolve o corpo se ja carregou; senao comeca a carregar e avisa quando chegar
   const k = chaveSkin(s, c, g); if (!SKINS[k]) return null; if (skins[k]) return skins[k].cena ? skins[k] : null; const b = M.herois[g]; skins[k] = {}
   new GLTFLoader().loadAsync(`m/skin_${k}.glb?v=${VER}`).then(m => { m.scene.traverse(o => { if (o.isMesh) o.material = new T.MeshLambertMaterial({ map: o.material.map }) }); skins[k] = { cena: m.scene, clipes: b.clipes, esc: b.esc, y: b.y }; aoSkin(k) }).catch(() => { delete skins[k] }); return null
@@ -160,6 +160,7 @@ const suave = k => k * k * (3 - 2 * k)
 function tingir(m, cor) { const u = { value: new T.Color(cor) }; m.onBeforeCompile = s => { s.uniforms.tinta = u; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 tinta;').replace('#include <map_fragment>', '#include <map_fragment>\nfloat kt=smoothstep(.008,.03,max(diffuseColor.g,diffuseColor.b)-diffuseColor.r);float lt=dot(diffuseColor.rgb,vec3(.3,.55,.35));diffuseColor.rgb=mix(diffuseColor.rgb,tinta*clamp(lt*9.,.25,1.5),kt);') }; m.customProgramCacheKey = () => 'tinta'; m.needsUpdate = true }
 export class Heroi {
   constructor(genero, classe, vis = {}, npc) {
+    if (!npc && FORMAS[vis.f]) classe = FORMAS[vis.f].c // o jeito de lutar vem da arma na mao
     const pele = !npc && vis.s ? skinDe(vis.s, classe, genero) : null, M0 = pele || M.herois[genero], g = this.corpo = clone(M0.cena); this.raiz = new T.Group(); this.eixo = new T.Group(); this.classe = classe; g.scale.multiplyScalar(M0.esc); g.position.y = -M0.y * M0.esc - EIXO; this.eixo.position.y = EIXO; this.eixo.add(g); this.raiz.add(this.eixo)
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = o.material.clone(); if (pele) nitido(o.material); this.malha = o; const c = npc?.cor || (pele ? 0 : TINTA[vis.s]); if (c) tingir(o.material, c) } }); this.raiz.updateMatrixWorld(true)
     const O = this.o = {}; for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot']) O[n] = osso(g, n)
@@ -196,8 +197,8 @@ export class Heroi {
   // tipo: 'atq' (combo), 'ergue', 'giro', 'salto', 'tiro'
   gesto(tipo, d) { if (this.rola || !this.arma) return; this.ini = this.t; this.ate = this.t + d; this.seq = tipo === 'ergue' ? this.pose.ergue || this.pose.atq[0] : tipo === 'baixo' ? this.pose.atq.at(-1) : this.pose.atq[this.combo++ % this.pose.atq.length]; if (tipo === 'giro') this.giro = this.girod = d; if (tipo === 'salto') { this.pular(d * .8, 1.7); this.seq = this.pose.atq.at(-1) } }
   atacar(hab = -1, ritmo = 1) {
-    if (hab < 0) return this.gesto('atq', CLASSES[this.classe].espera * 1.02 / ritmo); const s = HAB[this.classe][hab], k = s.k
-    if (k === 'giro' || (s.segue && this.classe === 0)) this.classe === 0 ? this.gesto('giro', .5) : this.gesto('ergue', .6); else if (k === 'salto') this.gesto('salto', .55); else if (k === 'frente') this.gesto('baixo', .5); else if (['buff', 'cura', 'barreira', 'chuva', 'zona', 'orbe', 'muro'].includes(k) || s.ult || (this.classe === 0 && k === 'area')) this.gesto('ergue', s.ult ? .9 : .65); else this.gesto('atq', .5)
+    if (hab < 0) return this.gesto('atq', CLASSES[this.classe].espera * 1.02 / ritmo); const s = habDe(hab), k = s.k, guerreiro = hab < 27; if (!s) return
+    if (k === 'giro' || (s.segue && guerreiro)) guerreiro ? this.gesto('giro', .5) : this.gesto('ergue', .6); else if (k === 'salto') this.gesto('salto', .55); else if (k === 'frente') this.gesto('baixo', .5); else if (['buff', 'cura', 'barreira', 'chuva', 'zona', 'orbe', 'muro'].includes(k) || s.ult || (guerreiro && k === 'area')) this.gesto('ergue', s.ult ? .9 : .65); else this.gesto('atq', .5)
   }
   rolar(d = .42) { this.rola = { t: 0, d }; this.ate = 0; this.giro = 0 }
   flash() { this.fl = .14 }

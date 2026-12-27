@@ -32,3 +32,12 @@ Cenários e armas: KayKit, de Kay Lousberg (CC0). Heróis: Meshy. Interface e co
 3. `bash skin/faz.sh homem <nome>` esculpe o corpo, passa a pintura, põe os pesos do esqueleto e gera `skin/out_<nome>.glb` (precisa de `gcc -O3 -shared -fPIC -o skin/rast.so skin/rast.c -lm`).
 4. Reduza com `npx gltf-transform quantize`, salve em `site/m/skin_<set>_<classe>_<genero>.glb` e registre em `SKINS` (mundo3d.js). A pintura do inventário vai em `site/ui/pers_<classe>_<genero>_<set>.webp` (`skin/inv_recorta.py`) e em `PINTURAS` (ui.js).
 - `?demo=dragao` abre o jogo com um guerreiro de demonstração, sem gravar nada.
+
+## v4: classes, provas, subclasses e dificuldade
+
+- Cada classe tem 3 árvores. A primeira é escolha livre; a 2ª e a 3ª só abrem com todas as 9 habilidades das árvores abertas aprendidas e uma prova (elites + chefe). Regras em `src/dados.js` (`estadoArvore`, `novaProva`, `concluirProva`).
+- Subclasse (até 2): nível 100, todas as árvores completas e a Prova do Renascimento, na Capitã Helena. O nível volta a 1, as habilidades ficam, e cada renascimento vale `LEGADO` níveis de vida e dano (`renascer`).
+- Habilidades têm número único: `classe * 27 + árvore * 9 + posição`. Heróis antigos são convertidos em `atualizar`.
+- O ataque básico segue a arma na mão (`classeAtiva`), então um guerreiro-mago com cajado ataca como mago.
+- Dificuldade: fórmulas dos monstros em `src/sala.js` (`k`, `dano`), defesa em `danoRecebido`, poção com espera de 7 s, sem regeneração em combate, morte custa ouro e 6% da experiência do nível. Tabela de conferência: `node /tmp/bal.mjs` (copiada em `bal.mjs`).
+- Skins de conjunto agora são por gênero (`m/skin_<set>_<genero>.glb`), iguais para as 3 classes.

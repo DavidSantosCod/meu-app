@@ -1,0 +1,4 @@
+import * as D from './src/dados.js'
+for (const c of [0,1,2]) { console.log(D.CLASSES[c].nome)
+ for (const andar of [1,3,6,9,12,15,20,30]) { const nv=Math.min(100,Math.round(andar*2.2)+1), h=D.novoHeroi('x',0,c); h.nivel=nv; for(const t of D.ESPACOS)h.equip[t]=D.fazerItem(t,c,andar>6?2:1,andar+1,{}); const a=D.atributos(h), tema=D.temaDe(andar), tp=tema.tab[0], b=D.MONSTROS[tp], n=andar+1, k=2.3*(1+(n-1)*.55), mv=b.vida*k, md=b.dano*2.3*(1+(n-1)*.4), ch=D.MONSTROS[tema.chefe], ck=1.15*(1+(andar)*.36)
+  console.log(`andar ${andar} nv ${nv}: heroi vida ${a.vida} dano ${a.dano} def ${a.defesa} | ${tp} vida ${Math.round(mv)} golpes p/ matar ${(mv/a.dano).toFixed(1)} | leva ${D.danoRecebido(md,a.defesa)} = ${(a.vida/D.danoRecebido(md,a.defesa)).toFixed(0)} golpes p/ morrer | chefe vida ${Math.round(ch.vida*ck)} = ${(ch.vida*ck/a.dano).toFixed(0)} golpes, bate ${D.danoRecebido(ch.dano*1.6*(1+andar*.4),a.defesa)}`) } }
