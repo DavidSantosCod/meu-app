@@ -2,7 +2,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
-import { rng, MONSTROS, CLASSES, RARIDADES, HAB, ELEM, MATERIAIS, REGIOES, formaDe, visual , habDe, FORMAS } from './dados.js'
+import { rng, MONSTROS, CLASSES, RARIDADES, HAB, ELEM, MATERIAIS, REGIOES, formaDe, visual , habDe, FORMAS, SETS_NOVOS } from './dados.js'
 
 export const M = {} // modelos carregados
 const simples = g => { if (g.index) g = g.toNonIndexed(); const n = new T.BufferGeometry(), p = g.attributes.position, c = g.attributes.color, P = new Float32Array(p.count * 3), C = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { P.set([p.getX(i), p.getY(i), p.getZ(i)], i * 3); C.set([c.getX(i), c.getY(i), c.getZ(i)], i * 3) } n.setAttribute('position', new T.BufferAttribute(P, 3)); n.setAttribute('color', new T.BufferAttribute(C, 3)); return n }
@@ -18,7 +18,7 @@ const solto = g => { const n = new T.BufferGeometry(); for (const k of ['positio
 export async function carregar(progresso) {
   const L = new GLTFLoader(), p = [0, 0, 0, 0], pesos = [1.56, .57, .52, .25]
   const um = (u, i) => L.loadAsync(u, e => { p[i] = e.total ? e.loaded / e.total : .5; progresso(p.reduce((s, v, k) => s + v * pesos[k], 0) / 2.9) })
-for (const [f, g] of [['itens', [9, 3]], ['itens2', [9, 3]], ['equip', [22, 8]]]) { const t = await new T.TextureLoader().loadAsync('ui/' + f + '.webp').catch(() => null); if (t) { t.colorSpace = T.SRGBColorSpace; folhas[f] = { t, g } } }
+for (const [f, g] of [['itens', [9, 3]], ['itens2', [9, 3]], ['equip', [22, 8]], ['sets', [5, 11]]]) { const t = await new T.TextureLoader().loadAsync('ui/' + f + '.webp').catch(() => null); if (t) { t.colorSpace = T.SRGBColorSpace; folhas[f] = { t, g } } }
   const [cen, h, m, mo] = await Promise.all([um('m/cenario.glb?v=' + VER, 0), um('m/homem.glb?v=' + VER, 1), um('m/mulher.glb?v=' + VER, 2), um('m/monstros.glb?v=' + VER, 3), lerPacote('m/v3.bin?v=' + VER)])
   mats.cor = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }); mats.brilho = new T.MeshBasicMaterial({ vertexColors: true }); mo.scene.updateMatrixWorld(true)
   mo.scene.traverse(o => { if (o.isMesh) { const no = o.parent.userData?.name?.includes('/') ? o.parent : o; (feitos[no.userData.name] ||= { p: no.position.clone(), g: [] }).g.push([o.geometry, o.material.name]) } })
@@ -27,7 +27,7 @@ for (const [f, g] of [['itens', [9, 3]], ['itens2', [9, 3]], ['equip', [22, 8]]]
   M.herois = [h, m].map(g => { g.scene.traverse(o => { if (o.isMesh) o.material = new T.MeshLambertMaterial({ map: o.material.map }) }); const cx = new T.Box3().setFromObject(g.scene, true); prepararClipes(g); return { cena: g.scene, clipes: g.animations, esc: 2.1 / (cx.max.y - cx.min.y), y: cx.min.y } })
 }
 // ---- Skins de corpo inteiro (skin/): set completo troca o modelo todo. Chave: set_classe_genero
-export const SKINS = { dragao_0: 1, dragao_1: 1 }
+export const SKINS = Object.fromEntries('dragao gosma'.split(' ').flatMap(s => [[s + '_0', 1], [s + '_1', 1]]))
 const skins = {}; let aoSkin = () => {}; export const quandoSkin = f => { aoSkin = f }
 // textura mais nitida de longe e um pouco mais clara
 const nitido = m => { m.color.setScalar(1.18); m.map.anisotropy = 8; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', T.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -1.4 )')) }; m.customProgramCacheKey = () => 'pele' }
@@ -388,7 +388,8 @@ export const icone3d = (f, n, tam) => { const F = folhas[f], [c, l] = F.g, t = F
 // Posicao do icone de cada equipamento: [folha, indice]. Pecas de estilo proprio vem dos modelos 3D (ui/equip.webp).
 export const FORMAS_L = ['espada', 'machado', 'martelo', 'arco', 'arcolongo', 'besta', 'cajado', 'varinha', 'orbe'], EST_L = ['base', 'gosma', 'bosque', 'magma', 'espectro', 'solar', 'dragao', 'astral']
 export function iconeItem(i) {
-  const e = Math.max(0, EST_L.indexOf(i.est || 'base')), c = Math.max(0, i.classe)
+  const e = Math.max(0, EST_L.indexOf(i.est || 'base')), c = Math.max(0, i.classe), nv = SETS_NOVOS.indexOf(i.est)
+  if (nv >= 0 && i.tipo !== 'arma') { const k = ['elmo', 'armadura', 'luvas', 'botas', 'capa'].indexOf(i.tipo); if (k >= 0) return ['sets', nv * 5 + k] }
   if (i.tipo === 'arma') return ['equip', e * 22 + FORMAS_L.indexOf(formaDe(i))]; if (i.tipo === 'anel') return ['itens', 24]; if (i.tipo === 'amuleto') return ['itens', 25]; if (i.tipo === 'capa') return e ? ['equip', e * 22 + 21] : ['itens2', 23]
   if (e) return ['equip', e * 22 + { elmo: 9, armadura: 12, luvas: 15, botas: 18 }[i.tipo] + c]; return i.tipo === 'elmo' ? ['itens2', 18 + c] : i.tipo === 'armadura' ? ['itens', 21 + c] : i.tipo === 'luvas' ? ['itens2', c ? 22 : 21] : ['itens', 26]
 }
