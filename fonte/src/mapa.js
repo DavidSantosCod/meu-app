@@ -19,13 +19,18 @@ export function mapaVila() {
   for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) P('vila/building_grain', 11.5 + j * 4.7, -13 - i * 5.1, 0, 2.3)
   P('vila/bucket_water', 7.6, -11.4, 0, 6); P('vila/sack', 8, -16.6, .7, 6)
   // ruinas (entrada da dungeon), no fundo da tela
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (i + j < 6) P((i * 3 + j * 5) % 7 === 3 ? 'dungeon/floor_tile_large_rocks' : 'dungeon/floor_tile_large', -25 + i * 4, -25 + j * 4, 0, 1, 0, .03)
-  const tras = ['wall', 'wall_doorway', 'wall_cracked', 'wall_archedwindow_gated']
-  tras.forEach((m, i) => { P('dungeon/' + m, -25 + i * 4, -27.4, 0, 1); P('dungeon/' + tras[(i + 2) % 4], -27.4, -25 + i * 4, R90, 1) })
-  P('dungeon/pillar_decorated', -27.2, -27.2, .78, 1.05, 1.2); P('dungeon/pillar', -27.2, -11, 0, 1, 1); P('dungeon/pillar', -11, -27.2, 0, 1, 1)
-  P('dungeon/column', -18.6, -18.6, 0, 1.4, .6); P('dungeon/column', -12.4, -18.4, 0, 1.2, .6); P('dungeon/column', -18.4, -12.4, 0, 1.2, .6)
-  P('dungeon/torch_lit', -23.4, -25.6, 0, 1.5, .3); P('dungeon/torch_lit', -18.6, -25.6, 0, 1.5, .3)
-  P('dungeon/crates_stacked', -25, -13.4, R90, .9, 1.2); P('dungeon/barrel_large', -13.4, -25.2, 0, .8, .9)
+  // praca de pedra aberta: nada no meio, portao no centro do muro do fundo, caminho de pedra ate a vila
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) if (!(j === 3 && (i === 0 || i === 4))) P('dungeon/floor_tile_large', -25 + i * 4, -25 + j * 4, 0, 1, 0, .03)
+  P('dungeon/floor_tile_large', -17, -9, 0, 1, 0, .03); P('dungeon/floor_tile_small', -17, -6, 0, 1, 0, .03); P('dungeon/floor_tile_small', -17, -4, 0, 1, 0, .03)
+  ;['wall_archedwindow_gated', 'wall', 'wall_doorway', 'wall', 'wall_archedwindow_gated'].forEach((m, i) => P('dungeon/' + m, -25 + i * 4, -27.4, 0, 1))
+  ;['wall', 'wall_archedwindow_gated', 'wall', 'wall_half'].forEach((m, i) => P('dungeon/' + m, -27.4, -25 + i * 4, R90, 1))
+  P('dungeon/pillar_decorated', -27.2, -27.2, .78, 1.05, 1.2); P('dungeon/pillar', -27.2, -11, 0, 1, 1); P('dungeon/pillar_decorated', -6.9, -27.2, .78, 1.05, 1.2)
+  P('dungeon/pillar_decorated', -19.7, -26.5, 0, .95, .7); P('dungeon/pillar_decorated', -14.3, -26.5, 0, .95, .7)
+  P('dungeon/torch_lit', -20.9, -25.3, 0, 1.6, .3); P('dungeon/torch_lit', -13.1, -25.3, 0, 1.6, .3)
+  P('dungeon/banner_red', -23, -27.1, 0, 1.25); P('dungeon/banner_patternA_blue', -11, -27.1, 0, 1.25); P('dungeon/sword_shield', -17, -27.05, 0, 1.3, 0, 3.55)
+  P('dungeon/column', -26, -10.4, 0, 1.2, .6); P('dungeon/column', -8, -10.4, 0, 1.2, .6)
+  P('dungeon/crates_stacked', -25.4, -13.6, R90, .9, 1.2); P('dungeon/barrel_large', -8.6, -25.2, 0, .8, .9)
+  const brilhos = [[-20.9, -25.3, 0xff9a3d, 3, 1.8], [-13.1, -25.3, 0xff9a3d, 3, 1.8], [-17, -27.1, 0x9a4dff, 5.5, 1.5, 1], [-17, -26.6, 0xd9a8ff, 2.2, 1.3, 1]]
   // segredos da vila
   const seg = [], S = (id, x, z, raio, texto, o = {}) => seg.push({ id, x, z, raio, texto, ...o })
   ;[[12.6, -8.4], [-9.2, 3.4], [12.4, 15.6], [-1.6, -17.6]].forEach(([x, z], k) => { const el = ['raio', 'fogo', 'gelo', 'agua'][k]; P('mundo/menir_' + el, x, z, .8, 1, .55); S('menir', x, z, 2.1, 'Tocar o menir', { el }) })
@@ -59,19 +64,19 @@ export function mapaVila() {
   // exploracao da vila: coisas para vasculhar, moedas antigas escondidas, sino, tochas das ruinas, alvo de treino e baus escondidos
   const novos = [['dungeon/keg', -15.6, 11.6, .4, 1.1], ['dungeon/barrel_small_stack', -5.6, 22.8, 1, 1], ['vila/crate_A_big', -20.4, 24.6, .7, 5], ['vila/barrel', 8.6, -23.6, 0, 5], ['vila/sack', -3.8, -11.8, 1.2, 6], ['vila/crate_A_big', 12.4, 21.6, .2, 5]]
   for (const [m, x, z, rot, e] of novos) P(m, x, z, rot, e, .6)
-  ;[[-13.6, 5.4], [-8.9, 12.2], [1.6, 10.6], [8, -16.6], [-25, -13.4], [-13.4, -25.2], ...novos.map(n => [n[1], n[2]])].forEach(([x, z], k) => S('vasc', x, z, k === 4 || k === 5 ? 2.4 : 1.9, 'Vasculhar', { k }))
-  const moedas = [[-10.6, 5.3], [-17.6, 17.2], [5.6, -24.4], [-20.7, 9], [-25.4, -23.2], [13.8, -18.2], [51.7, -13.9], [33.1, 5.5], [27, -27.2], [-28.4, 27]]
+  ;[[-13.6, 5.4], [-8.9, 12.2], [1.6, 10.6], [8, -16.6], [-25.4, -13.6], [-8.6, -25.2], ...novos.map(n => [n[1], n[2]])].forEach(([x, z], k) => S('vasc', x, z, k === 4 || k === 5 ? 2.4 : 1.9, 'Vasculhar', { k }))
+  const moedas = [[-10.6, 5.3], [-17.6, 17.2], [5.6, -24.4], [-20.7, 9], [-9.4, -13.2], [13.8, -18.2], [51.7, -13.9], [33.1, 5.5], [27, -27.2], [-28.4, 27]]
   S('sino', -14.6, 23.6, 2.2, 'Tocar o sino'); S('alvo', 5.5, 21.5, 2.3, 'Treinar no alvo')
-  ;[[-22.6, -15.2], [-15.2, -22.6], [-21.4, -21.4]].forEach(([x, z], k) => { P('dungeon/torch_mounted', x, z, .8, 1.5, .3); S('tocha', x, z, 1.9, 'Acender a tocha', { k }) })
+  ;[[-25.3, -19.5], [-8.7, -19.5], [-25.3, -24.4]].forEach(([x, z], k) => { P('dungeon/torch_mounted', x, z, .8, 1.5, .3); S('tocha', x, z, 1.9, 'Acender a tocha', { k }) })
   P('mundo/placa', -12.6, 24.4, .8, 1, .35); S('placa', -12.6, 24.4, 1.8, 'Ler a placa', { fala: 'Três badaladas acordam quem dorme debaixo da igreja. Nem duas, nem quatro. Depois, silêncio.' })
-  P('mundo/placa', -17.4, -10.2, .8, 1, .35); S('placa', -17.4, -10.2, 1.8, 'Ler a placa', { fala: 'Três tochas apagadas guardam as ruínas. Quem acender todas antes da primeira esfriar verá o que a sombra esconde.' })
+  P('mundo/placa', -13.4, -9.6, .8, 1, .35); S('placa', -13.4, -9.6, 1.8, 'Ler a placa', { fala: 'Três tochas apagadas guardam as ruínas. Quem acender todas antes da primeira esfriar verá o que a sombra esconde.' })
   P('mundo/placa', 1.8, 4.2, .8, 1, .35); S('placa', 1.8, 4.2, 1.8, 'Ler o mural', { fala: 'PROCURA-SE: dez moedas antigas perdidas pela vila e arredores. Dizem que gostam de se esconder atrás das casas, nas ruínas, no trigo, na ponte e até na ilha. E quem vasculha barris e caixotes sempre acha alguma coisa.' })
   baus.push({ x: 9.4, z: -25.6, bom: false, nv: 2, est: 'bosque', rot: .3 }, { x: -24.8, z: 16.4, bom: false, nv: 3, est: 'bosque', rot: 1.2 }); blocos.push([9.4, -25.6, .8], [-24.8, 16.4, .8])
-  for (let i = 0; i < 4; i++) P('vila/fence_wood_straight', 9.4 + i * 2.6, -10.2, 0, 4.4); P('vila/tent', 13.6, 18.4, -.4, 5.4, 1.5); P('dungeon/keg', 11.2, 17, 2, 1, .5); P('dungeon/table_medium_broken', -16.6, -16.4, .5, 1, .9); P('dungeon/banner_red', -21, -27.1, 0, 1.2); P('dungeon/candle_triple', -18.9, -18.2, 0, 1.3)
-  const base = (x, z) => Math.abs(x) < 70 && z > -70 && z < 72 && !(x < -26.6 && z < -9.5 && x > -28.4 && z > -28.4) && !(z < -26.6 && x < -9.5 && z > -28.4 && x > -28.4)
+  for (let i = 0; i < 4; i++) P('vila/fence_wood_straight', 9.4 + i * 2.6, -10.2, 0, 4.4); P('vila/tent', 13.6, 18.4, -.4, 5.4, 1.5); P('dungeon/keg', 11.2, 17, 2, 1, .5);
+  const base = (x, z) => Math.abs(x) < 70 && z > -70 && z < 72 && !(x < -26.6 && z < -9.5 && x > -28.4 && z > -28.4) && !(z < -26.6 && x < -5.5 && z > -28.4 && x > -28.4)
   return {
     zona: 0, pecas, blocos, dentro: (x, z) => base(x, z) && !agua(x, z), dentroAr: base, agua, regiao, anel, pontes, lago: LAGO, inicio: [0, 0], segredos: seg, moedas, coletas, armadilhas: [],
-    acoes: [{ t: 'descer', x: -21, z: -25.4, raio: 2.1, texto: 'Entrar na dungeon' }], baus, chefes: [], ninhos,
+    brilhos, acoes: [{ t: 'descer', x: -17, z: -25.2, raio: 2.4, texto: 'Entrar na dungeon' }], baus, chefes: [], ninhos,
   }
 }
 

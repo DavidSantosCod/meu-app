@@ -63,7 +63,7 @@ export function montarZona(mapa) {
   const vivos = []
   if (!mapa.zona) { chao(raiz, mapa); galinhas(raiz, vivos); nuvens(raiz, vivos) }
   for (const [x, y, z] of mapa.luzes || []) { const cl = { bosque: '#b8ff7a', gelo: '#6fd0ff', templo: '#ffd98a' }[mapa.tema?.id] || '#ff8a34', cb = chaoBrilho(cl, 7.5, .42); cb.position.set(x, .07, z); raiz.add(cb); const s = brilho(cl, 3.4); s.position.set(x, y, z); raiz.add(s); vivos.push(t => s.scale.setScalar(3.2 + Math.sin(t * 9 + x) * .25 + Math.sin(t * 23 + z) * .15)) }
-  if (!mapa.zona) for (const [x, z] of [[-23.4, -25.6], [-18.6, -25.6]]) { const s = brilho(0xff9a3d, 3); s.position.set(x, 1.7, z); raiz.add(s) }
+  for (const [x, z, cor, tam, y, pulsa] of mapa.brilhos || []) { const s = brilho(cor, tam); s.position.set(x, y, z); raiz.add(s); if (pulsa) { const e = s.scale.x; vivos.push(t => s.scale.setScalar(e * (1 + .12 * Math.sin(t * 2.3 + tam)))) } }
   for (const a of mapa.acoes) if (a.portal || a.t === 'descer') {
     const cor = a.portal || 0xffa53a, y = .12, anel = new T.Mesh(new T.TorusGeometry(1.15, .13, 5, 14), new T.MeshBasicMaterial({ color: cor })); anel.rotation.x = -Math.PI / 2; anel.position.set(a.x, y + .06, a.z); raiz.add(anel)
     const d = new T.Mesh(new T.CircleGeometry(1.1, 14), new T.MeshBasicMaterial({ color: cor, transparent: true, opacity: .4 })); d.rotation.x = -Math.PI / 2; d.position.set(a.x, y + .03, a.z); raiz.add(d)
