@@ -205,6 +205,9 @@ export class Heroi {
   pular(d, h) { this.pulo = this.pulod = d; this.pulah = h }
   mundoDe(v, o) { return v.applyMatrix4(o.matrixWorld) }
   // gira um osso em torno de um eixo do heroi
+  // inclinacao para a frente (rad) de um osso, medida no eixo do heroi
+  caida(b) { b.updateWorldMatrix(true, false); this.eixo.getWorldQuaternion(tq2).invert(); tv.set(0, 1, 0).applyQuaternion(b.getWorldQuaternion(tq)).applyQuaternion(tq2); return Math.atan2(tv.z, tv.y) }
+  ergue() { const o = this.o; if (!o.Neck || !o.Head) return; const pn = this.caida(o.Neck); if (pn > .2) this.dobra(o.Neck, .2 - pn); const ph = this.caida(o.Head); if (ph > .07) this.dobra(o.Head, .07 - ph); else if (ph < -.1) this.dobra(o.Head, -.1 - ph) }
   dobra(b, ang, eixo = 0) { if (!b || !ang) return; b.parent.updateWorldMatrix(true, false); b.parent.getWorldQuaternion(tq); this.eixo.getWorldQuaternion(tq2); tv.set(eixo === 0 ? 1 : 0, eixo === 1 ? 1 : 0, eixo === 2 ? 1 : 0).applyQuaternion(tq2); tq2.setFromAxisAngle(tv, ang); b.quaternion.premultiply(tq.clone().invert().multiply(tq2).multiply(tq)); b.updateMatrixWorld(true) }
   // aponta um osso para um ponto do mundo
   mirar(b, filho, alvo) { b.getWorldPosition(tv); filho.getWorldPosition(tv2).sub(tv).normalize(); tv3.copy(alvo).sub(tv).normalize(); tq2.setFromUnitVectors(tv2, tv3); b.parent.getWorldQuaternion(tq); b.quaternion.premultiply(tq.clone().invert().multiply(tq2).multiply(tq)); b.updateMatrixWorld(true) }
@@ -249,6 +252,7 @@ export class Heroi {
     c.R.lerp(R, k); if (L) c.L.lerp(L, k); c.q.slerp(q, k); c.g += (g - c.g) * k; c.i += (i - c.i) * k; c.puxa = pu
     if (!rl) {
       this.dobra(this.o.Spine, c.g * .45, 1); this.dobra(this.o.Spine1, c.g * .35, 1); this.dobra(this.o.Spine2, c.g * .2, 1); this.dobra(this.o.Spine1, c.i * .6); this.dobra(this.o.Spine2, c.i * .4); this.dobra(this.o.Neck, -c.g * .75, 1); this.dobra(this.o.Neck, -c.i * .5)
+      this.ergue() // postura: pescoco e cabeca erguidos, sem olhar para o chao
       // o alvo da mao acompanha pulo e altura do corpo
       const ALT = this.eixo.position.y - EIXO, rR = V3().copy(c.R); rR.y += ALT; this.braco('Right', rR)
       if (lw != null) { const lp = V3(0, lw, 0).applyQuaternion(c.q).add(rR).add(V3(.02, -.02, -.06)); this.braco('Left', lp) } else { const l = V3().copy(c.L); l.y += ALT; this.braco('Left', l) }
