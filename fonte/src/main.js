@@ -1,3 +1,4 @@
+import { abertura } from './intro.js'
 import * as T from 'three'
 import { CLASSES, MONSTROS, HAB, MATERIAIS, RECEITAS, TROFEUS, RARIDADES, NPCS, HISTORIA, REGIOES, SEGREDOS, COLETAS, ELEM, ORDEM_MENIR, NIVEL_MAX, ATALHOS, atributos as calc, atualizar, danoRecebido, xpPara, pontos, rank, visual, somaMat, resgatado, historiaDe, sortearMissao, sortearReceita, titulo, temaDe, nomeItem, formaDe, habDe, classeAtiva, FORMAS, provaPronta, SETS, PECAS_SET, novoHeroi, fabricar, receitasDe, fazerItem } from './dados.js'
 import { cacheMapas, mover } from './mapa.js'
@@ -347,4 +348,4 @@ window.__jogo = { get J() { return J }, save, mudarZona, atacar, usar, esquivar,
 save.ler(); aplicar()
 // ?demo=dragao&g=1&c=2 (g: 0 homem, 1 mulher; c: 0 guerreiro, 1 arqueiro, 2 mago): heroi de demonstracao com o conjunto completo. Nada e gravado neste aparelho.
 const qs = new URLSearchParams(location.search), demo = qs.get('demo'); if (SETS[demo]) { const dg = +qs.get('g') ? 1 : 0, dc = Math.min(2, +qs.get('c') || 0), h = novoHeroi('Demo', dg, dc); Object.assign(h, { nivel: 30, andar: 13, ouro: 5000, pocoes: 9 }); for (const p of PECAS_SET) h.equip[p] = SETS[demo].receita ? fabricar(h, receitasDe(dc).find(r => r.tipo === p && r.est === demo)) : { ...fazerItem(p, dc, 4, 25, { est: demo }), set: demo }; h.equip.arma = SETS[demo].receita ? fabricar(h, receitasDe(dc).find(r => r.tipo === 'arma')) : fazerItem('arma', dc, 4, 25, { est: demo }); save.herois = [h]; save.atual = 0; save.gravar = () => {} }
- await carregar(p => $('#carga i').style.width = p * 100 + '%'); abrirMenu(); requestAnimationFrame(laco); $('#carga').style.opacity = 0; setTimeout(() => $('#carga').remove(), 500)
+ await carregar(p => $('#carga i').style.width = p * 100 + '%'); abrirMenu(); requestAnimationFrame(laco); $('#menu').style.visibility = 'hidden'; const fimIntro = abertura(); $('#carga').style.opacity = 0; setTimeout(() => $('#carga').remove(), 600); fimIntro.then(() => { $('#menu').style.visibility = '' })

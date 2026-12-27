@@ -524,3 +524,15 @@ export function boneco(tela, h) {
   tela.onpointerdown = e => { arr = e.clientX; tela.setPointerCapture(e.pointerId) }; tela.onpointermove = e => { if (arr != null) { giro += (e.clientX - arr) * .012; arr = e.clientX } }; tela.onpointerup = () => { arr = null }
   return { trocar, fim() { vivo = false; R.dispose(); R.forceContextLoss() } }
 }
+// ---- estilo desenho (cel shading): sombra em degraus e contorno escuro. Troca os materiais do objeto e acrescenta a casca do contorno.
+let rampa; const contornos = new Map(), cascas = new Map()
+export function desenho(raiz, esp = .013, cor = '#3b2313') {
+  rampa ||= (() => { const t = new T.DataTexture(new Uint8Array([120, 120, 120, 255, 190, 190, 190, 255, 255, 255, 255, 255]), 3, 1); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t })()
+  const lista = []; raiz.updateWorldMatrix(true, true); raiz.traverse(o => { if (o.isMesh && !o.userData.casca && o.material && !o.material.isMeshBasicMaterial && !o.material.transparent) lista.push(o) })
+  for (const o of lista) {
+    const m = o.material, t = new T.MeshToonMaterial({ map: m.map || null, vertexColors: m.vertexColors, color: m.color?.clone() || new T.Color('#fff'), gradientMap: rampa }); if (m.map && m.onBeforeCompile) { t.onBeforeCompile = m.onBeforeCompile; t.customProgramCacheKey = () => 'toon-nitido' } o.material = t
+    let geo = o.geometry; if (!geo.attributes.normal) { geo = cascas.get(o.geometry); if (!geo) { geo = o.geometry.clone(); geo.computeVertexNormals(); cascas.set(o.geometry, geo) } o.geometry = geo } const e = esp / (o.isSkinnedMesh ? Math.cbrt(Math.abs(o.skeleton.bones[0].matrixWorld.determinant())) || 1 : o.getWorldScale(new T.Vector3()).x), k = e.toFixed(4) + cor
+    let c = contornos.get(k); if (!c) { c = new T.MeshBasicMaterial({ color: cor, side: T.BackSide }); c.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${e.toFixed(5)};`) }; c.customProgramCacheKey = () => 'casca' + k; contornos.set(k, c) }
+    const h = o.isSkinnedMesh ? new T.SkinnedMesh(geo, c) : new T.Mesh(geo, c); if (o.isSkinnedMesh) h.bind(o.skeleton, o.bindMatrix); h.userData.casca = 1; h.frustumCulled = false; o.isSkinnedMesh ? o.parent.add(h) : o.add(h)
+  }
+}

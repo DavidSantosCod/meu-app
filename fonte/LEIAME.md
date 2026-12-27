@@ -49,3 +49,9 @@ Cenários e armas: KayKit, de Kay Lousberg (CC0). Heróis: Meshy. Interface e co
 - Ícones das peças dos novos: `site/ui/sets.webp` (5 x 11), feitos por `skin/icones.py` a partir da própria skin.
 - Como fazer um conjunto novo: conceito no GPT sobre a folha do herói (`skin/base_folha.png` / `base_mulher.png`), salvar em `skin/<set>_<h|m>_gpt.png`, `bash skin/novo.sh <homem|mulher> <set>_<h|m> '{"cabeca":[172,8]}'` (encaixa o desenho na folha, modela e pinta), `bash skin/instala.sh`, `python3 skin/icones.py <set>`. `cabeca` engrossa o topo da cabeça para coroas, chifres e cristas (use 14 a 24 para peças altas).
 - Ver no jogo sem gravar nada: `?demo=<set>&g=<0|1>&c=<0|1|2>`.
+
+## Abertura e nome
+
+- O jogo se chama **Eldoria** (`NOME` em `src/intro.js`, `site/index.html` e o manifesto em `construir.mjs`).
+- `src/intro.js`: dicas do carregamento, logo ApoloPlay em pixels e a tela de título sobre `site/ui/abertura.webp` (ilustração do GPT). `?semintro` pula a abertura; os testes pulam sozinhos.
+- `desenho(obj)` em `src/mundo3d.js` aplica o estilo desenho (sombra em degraus + contorno). Ainda não está ligado no jogo; amostra em `closes4.js` (`toon`).
