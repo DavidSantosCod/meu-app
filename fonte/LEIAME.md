@@ -68,3 +68,8 @@ Cenários e armas: KayKit, de Kay Lousberg (CC0). Heróis: Meshy. Interface e co
 - **Vila**: 12 lugares para vasculhar, 10 moedas antigas, sino da igreja, tochas das ruínas, alvo de treino, 2 baús, 3 placas de pista.
 - **Celular**: o botão de interagir fica grande, do lado direito, acima das habilidades.
 - Testes: `t21.mjs` (conta com nuvem de mentira + exploração), `vila_ok.mjs` (posições livres).
+
+## Som gravado, retratos, ícone e novidades
+- `site/s/m_*.mp3`: músicas (as mesmas faixas da pasta `Arquivos do Game/musicas`, do Pixabay) recodificadas a 80 kbps. `site/s/*.mp3`: efeitos dos pacotes RPG Audio e Interface Sounds do Kenney (CC0). `src/som.js` mistura os gravados com alguns sintetizados (magia, sino, portal).
+- `src/notas.js`: novidades por versão; a mais nova aparece uma vez ao abrir o jogo depois de atualizar. Para lançar: novo bloco no topo com `v` maior.
+- Retratos (`ui/rosto_*.webp`) e ícone (`icone*.png`) vieram do GPT.
