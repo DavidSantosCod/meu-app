@@ -16,7 +16,7 @@ const BIBLES = [
 ];
 const baseTheme = {
   bg: { type: 'anim', id: 'aurora', color: '#101116', media: '', dim: 0, loop: true },
-  font: 'Montserrat', bold: true, size: 100, color: '#ffffff', chorusColor: '#ffe9a8', align: 'center', valign: 'center',
+  font: 'Montserrat', bold: true, size: 100, color: '#ffffff', chorusColor: '#ffe9a8', chorusOn: false, align: 'center', valign: 'center',
   upper: false, shadow: true, outline: 0, outlineColor: '#000000', anim: 'rise', lineHeight: 1.22, margin: 7,
   maxLines: 0, footer: true, layout: 'full', posX: 0, posY: 0,
 };

@@ -175,7 +175,7 @@
       if (!slide || !slide.text || !theme) return;
       var layer = el('div', '', texts), anim = opts.still ? 'none' : theme.anim, lower = theme.layout === 'lower';
       if (tStyle !== 'cut' && tTime > 0) { layer.style.opacity = '0'; layer.style.transition = 'opacity ' + (tTime - wait) + 's ease ' + wait + 's'; requestAnimationFrame(function () { requestAnimationFrame(function () { layer.style.opacity = '1'; }); }); }
-      var color = slide.chorus ? theme.chorusColor : theme.color, items = [], box, txt, txt2 = null, boxW, boxH, max = theme.size;
+      var color = slide.chorus && theme.chorusOn ? theme.chorusColor : theme.color, items = [], box, txt, txt2 = null, boxW, boxH, max = theme.size;
       if (lower) {
         box = el('div', 'st-lower' + (anim === 'none' ? '' : ' in'), layer); box.style.setProperty('--st-accent', theme.chorusColor);
         if (theme.footer && slide.footer) el('div', 'st-ref', box).textContent = slide.footer;
@@ -243,7 +243,7 @@
       var showText = !hidden && slide && !media;
       // Tirar e voltar a letra é um fade suave, sem refazer a animação de entrada.
       texts.style.transition = 'opacity ' + (view.fade == null ? 0.6 : view.fade) + 's ease'; texts.style.opacity = mode === 'clear' || view.countdown ? '0' : '1';
-      var textKey = showText ? JSON.stringify([view.key, slide.text, slide.text2, slide.footer, slide.chorus, theme && [theme.font, theme.bold, theme.size, theme.color, theme.chorusColor, theme.align, theme.valign, theme.upper, theme.shadow, theme.outline, theme.outlineColor, theme.anim, theme.lineHeight, theme.margin, theme.footer, theme.layout, theme.posX, theme.posY]]) : '';
+      var textKey = showText ? JSON.stringify([view.key, slide.text, slide.text2, slide.footer, slide.chorus, theme && [theme.font, theme.bold, theme.size, theme.color, theme.chorusColor, theme.chorusOn, theme.align, theme.valign, theme.upper, theme.shadow, theme.outline, theme.outlineColor, theme.anim, theme.lineHeight, theme.margin, theme.footer, theme.layout, theme.posX, theme.posY]]) : '';
       if (textKey !== keys.text) { keys.text = textKey; setText(showText ? slide : null, theme); }
       black.classList.toggle('on', mode === 'black');
       var alert = hidden ? '' : view.alert || '';
