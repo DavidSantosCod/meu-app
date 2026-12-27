@@ -1,16 +1,16 @@
 // Regras do jogo: classes, habilidades, monstros, itens, sets, encantamento, moradores e missoes. Mexa aqui para balancear.
 export const CLASSES = [
   { nome: 'Guerreiro', icone: 'icone_guerreiro', vida: 120, porNivel: 24, dano: 18, danoNivel: 5, espera: .5, raio: 2.3, alcance: 1.4 },
-  { nome: 'Arqueiro', icone: 'icone_arqueiro', vida: 90, porNivel: 18, dano: 16, danoNivel: 4.6, espera: .55, alcance: 11 },
-  { nome: 'Mago', icone: 'icone_mago', vida: 80, porNivel: 16, dano: 17, danoNivel: 5, espera: .8, raio: 2.4, alcance: 9.5 },
+  { nome: 'Arqueiro', icone: 'icone_arqueiro', vida: 90, porNivel: 18, dano: 16, danoNivel: 4.6, espera: .55, alcance: 11, crit: 12, critD: .3 },
+  { nome: 'Mago', icone: 'icone_mago', vida: 80, porNivel: 16, dano: 21, danoNivel: 6.2, espera: .7, raio: 2.4, alcance: 9.5 },
 ]
 // Formas de arma: cada uma muda ritmo, alcance e area do ataque.
 export const FORMAS = {
-  espada: { c: 0, nome: 'Espada', dano: 1, vel: 1, raio: 1, alc: 1, d: 'Equilibrada, com escudo' }, machado: { c: 0, nome: 'Machado', dano: 1.3, vel: .8, raio: 1.1, alc: 1.1, d: 'Forte e mais lento' }, martelo: { c: 0, nome: 'Martelo', dano: 1.5, vel: .66, raio: 1.4, alc: 1.1, d: 'Lento, com área grande' },
+  espada: { c: 0, nome: 'Espada', dano: 1, vel: 1, raio: 1, alc: 1, d: 'Equilibrada, com escudo' }, machado: { c: 0, nome: 'Machado', dano: 1.3, vel: .8, raio: 1.1, alc: 1.1, d: 'Forte e mais lento' }, martelo: { c: 0, nome: 'Martelo', dano: 1.5, vel: .66, raio: 1.4, alc: 1.1, d: 'Lento, com área grande' }, espadao: { c: 0, nome: 'Espadão', dano: 1.36, vel: .76, raio: 1.3, alc: 1.32, d: 'Duas mãos, golpe largo e longo' },
   arco: { c: 1, nome: 'Arco', dano: 1, vel: 1, raio: 1, alc: 1, d: 'Equilibrado' }, arcolongo: { c: 1, nome: 'Arco longo', dano: 1.42, vel: .7, raio: 1, alc: 1.3, d: 'Longe e forte' }, besta: { c: 1, nome: 'Besta', dano: .72, vel: 1.5, raio: 1, alc: .8, d: 'Rápida e curta' },
   cajado: { c: 2, nome: 'Cajado', dano: 1, vel: 1, raio: 1, alc: 1, d: 'Equilibrado' }, varinha: { c: 2, nome: 'Varinha', dano: .7, vel: 1.55, raio: .8, alc: 1, d: 'Muito rápida' }, orbe: { c: 2, nome: 'Orbe', dano: 1.25, vel: .8, raio: 1.4, alc: .95, d: 'Explosões maiores' },
 }
-const FC = [['espada', 'machado', 'martelo'], ['arco', 'arcolongo', 'besta'], ['cajado', 'varinha', 'orbe']]
+const FC = [['espada', 'machado', 'martelo', 'espadao'], ['arco', 'arcolongo', 'besta'], ['cajado', 'varinha', 'orbe']]
 export const formaDe = i => i?.forma || FC[Math.max(0, i?.classe ?? 0)][0]
 export const ELEM = {
   fogo: { nome: 'Fogo', cor: '#ff7a1f', cs: ['#ffd24a', '#ff8a1f', '#ff4a12'], d: 'queima por 3 s' }, gelo: { nome: 'Gelo', cor: '#8fe0ff', cs: ['#e6fbff', '#8fe0ff', '#4fb4ff'], d: 'deixa lento' }, raio: { nome: 'Raio', cor: '#ffe54a', cs: ['#ffffff', '#ffe54a', '#8fb8ff'], d: 'salta para outro monstro' },
@@ -53,6 +53,7 @@ export const MATERIAIS = {
   erva: { nome: 'Erva rosa', f: 'itens2', i: 10, de: 'plantas do caminho' }, erva_fria: { nome: 'Erva fria', f: 'itens2', i: 11, de: 'Cripta Gelada' }, erva_sol: { nome: 'Erva do sol', f: 'itens2', i: 12, de: 'Templo do Sol' },
   p_fogo: { nome: 'Pedra de fogo', f: 'itens2', i: 5, de: 'Forja Vulcânica' }, p_gelo: { nome: 'Pedra de gelo', f: 'itens2', i: 6, de: 'Cripta Gelada' }, p_raio: { nome: 'Pedra de raio', f: 'itens2', i: 7, de: 'Bosque dos Esporos' }, p_agua: { nome: 'Pedra de água', f: 'itens2', i: 8, de: 'Masmorra Real' }, p_luz: { nome: 'Pedra de luz', f: 'itens2', i: 9, de: 'Templo do Sol' },
   e_arma: { nome: 'Encantar arma', f: 'itens2', i: 0, de: 'escriba e monstros' }, b_arma: { nome: 'Bênção de arma', f: 'itens2', i: 1, de: 'chefes' }, e_armadura: { nome: 'Encantar armadura', f: 'itens2', i: 2, de: 'escriba e monstros' }, b_armadura: { nome: 'Bênção de armadura', f: 'itens2', i: 3, de: 'chefes' },
+  mapa: { nome: 'Mapa da dungeon', f: 'itens2', i: 4, de: 'Seu Bento, baús e segredos' },
   coroa: { nome: 'Coroa quebrada', f: 'itens', i: 9, de: 'Rei Gosma' }, coracao: { nome: 'Coração ancião', f: 'itens', i: 10, de: 'Matriarca' }, nucleo: { nome: 'Núcleo de magma', f: 'itens', i: 11, de: 'Colosso' }, foice: { nome: 'Foice partida', f: 'itens', i: 12, de: 'Ceifador' }, mascara: { nome: 'Máscara solar', f: 'itens2', i: 24, de: 'Guardião Solar' },
 }
 export const TROFEUS = ['coroa', 'coracao', 'nucleo', 'foice', 'mascara']
@@ -142,7 +143,7 @@ export const somaMat = (h, m) => { h.mat ||= {}; for (const k in m) if (m[k]) h.
 // ---------------- lojas dos moradores: [o que recebe, custo]
 export const PRECO_POCAO = 25
 export const LOJAS = {
-  mercador: [{ n: 'Poção de vida', f: 'itens', i: 16, d: 'Cura metade da vida.', ouro: 25, da: { pocao: 1 } }, { n: '5 poções de vida', f: 'itens2', i: 16, d: 'Pacote com 5.', ouro: 115, da: { pocao: 5 } }],
+  mercador: [{ n: 'Poção de vida', f: 'itens', i: 16, d: 'Cura metade da vida.', ouro: 25, da: { pocao: 1 } }, { n: '5 poções de vida', f: 'itens2', i: 16, d: 'Pacote com 5.', ouro: 115, da: { pocao: 5 } }, { n: 'Mapa da dungeon', f: 'itens2', i: 4, d: 'Revela um andar inteiro: salas, baús, saída e chefe. Use na aba Dungeon do mapa.', ouro: 120, da: { mapa: 1 } }],
   herborista: [{ n: 'Erva rosa', f: 'itens2', i: 10, d: 'Base das poções.', ouro: 30, da: { erva: 1 } }, { n: 'Erva fria', f: 'itens2', i: 11, d: 'Para poções de defesa.', ouro: 70, da: { erva_fria: 1 } }, { n: 'Erva do sol', f: 'itens2', i: 12, d: 'Para o elixir maior.', ouro: 110, da: { erva_sol: 1 } }, { n: 'Esporos', f: 'itens', i: 1, d: 'Dois esporos.', ouro: 40, da: { esporo: 2 } }],
   alquimista: [{ n: '3 poções de vida', f: 'itens2', i: 16, d: 'Curam metade da vida.', ouro: 10, mat: { erva: 2 }, da: { pocao: 3 } }, { n: 'Poção de velocidade', f: 'itens2', i: 14, d: 'Mais 25% de velocidade por 5 min.', ouro: 40, mat: { erva: 2, gosma: 3 }, buff: ['veloz', { vel: 25, velAtq: 10 }, 300] }, { n: 'Poção de defesa', f: 'itens2', i: 15, d: 'Recebe 20% menos dano por 5 min.', ouro: 60, mat: { erva_fria: 2, runa: 2 }, buff: ['pedra', { dureza: .2 }, 300] }, { n: 'Elixir de força', f: 'itens2', i: 17, d: 'Mais 25% de dano por 5 min.', ouro: 60, mat: { erva: 2, esporo: 3, cristal: 1 }, buff: ['elixir', { danoP: .25 }, 300] }, { n: 'Elixir do sol', f: 'itens2', i: 25, d: 'Mais 20% de dano e recarga por 8 min.', ouro: 150, mat: { erva_sol: 2, cristal: 2 }, buff: ['solar', { danoP: .2, recarga: 20 }, 480] }],
   mineradora: [{ n: 'Ferro', f: 'itens', i: 4, d: 'Duas barras.', ouro: 45, da: { ferro: 2 } }, { n: 'Ouro bruto', f: 'itens2', i: 13, d: 'Para peças épicas.', ouro: 95, da: { ouro_b: 1 } }, { n: 'Cristal arcano', f: 'itens', i: 7, d: 'Para peças épicas e lendárias.', ouro: 160, da: { cristal: 1 } }, { n: 'Pedra rúnica', f: 'itens', i: 3, d: 'Duas pedras.', ouro: 70, da: { runa: 2 } }],
@@ -233,7 +234,7 @@ export const setInteiro = h => { const s = h.equip.elmo?.set; return s && PECAS_
 // Resumo do visual, enviado aos outros aparelhos
 export const visual = h => { const a = h.equip.arma; return { f: formaDe(a || { classe: h.classe }), e: a?.est || 'base', q: a?.q || 0, m: a?.mais || 0, l: a?.el ? [a.el.t, a.el.n] : 0, s: h.semSkin ? 0 : setInteiro(h) || 0, c: h.equip.capa ? SETS[h.equip.capa.est]?.capa || h.equip.capa.est || 'base' : 0 } }
 export function atributos(h, bs = []) {
-  const c = CLASSES[h.classe], nb = h.nivel - 1 + (h.leg || 0) * LEGADO, s = { vida: c.vida + c.porNivel * nb, dano: c.dano + c.danoNivel * nb, defesa: 0, crit: 8, critD: 1.8, vel: 0, velAtq: 0, recarga: 0, roubo: 0, evasao: 0, queima: 0, perfura: 0, dureza: 0, regen: 0, area: 0, folego: 0, congela: 0, elem: 0, danoP: 0, vidaP: 0, esqP: 0 }
+  const c = CLASSES[h.classe], nb = h.nivel - 1 + (h.leg || 0) * LEGADO, s = { vida: c.vida + c.porNivel * nb, dano: c.dano + c.danoNivel * nb, defesa: 0, crit: 8 + (c.crit || 0), critD: 1.8 + (c.critD || 0), vel: 0, velAtq: 0, recarga: 0, roubo: 0, evasao: 0, queima: 0, perfura: 0, dureza: 0, regen: 0, area: 0, folego: 0, congela: 0, elem: 0, danoP: 0, vidaP: 0, esqP: 0 }
   const soma = (o, k = 1) => { for (const e in o) s[e] = (s[e] || 0) + o[e] * k }
   for (const i of Object.values(h.equip)) if (i) { s[TIPOS[i.tipo].attr] += valorItem(i); for (const [e, v] of i.extra || []) s[e] += v; if (i.pod) soma(i.pod) }
   for (const [e, n] of Object.entries(conjunto(h))) for (const k in SETS[e].b) if (n >= +k) soma(SETS[e].b[k])

@@ -1,6 +1,16 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 8, data: '27/12/2026', titulo: 'Mapa novo e mapa das dungeons', itens: [
+    'O mapa do mundo foi redesenhado em pergaminho, com casas, pontes, árvores, montanhas e os nomes das regiões.',
+    'Nova aba Dungeon no mapa: o andar vai sendo desenhado conforme você explora.',
+    'Novo item Mapa da dungeon: revela o andar inteiro, os baús, a saída, a descida e o chefe. Seu Bento vende por 120 de ouro e os baús da dungeon às vezes guardam um.',
+    'Músicas de RPG e efeitos sonoros gravados no lugar dos sons simples.',
+    'Nova arma do guerreiro: Espadão, de duas mãos, com golpe largo e longo. Cai dos monstros e pode ser forjado.',
+    'Mago mais forte: ataque básico mais rápido e com mais dano, e todas as magias de mago causam 30% a mais.',
+    'Arqueiro com mais crítico: 20% de chance de base e críticos mais pesados.',
+    'O chapéu inicial do mago agora tem a cor da roupa.',
+  ] },
   { v: 7, data: '27/12/2026', titulo: 'Som, conta e uma vila cheia de segredos', itens: [
     'Música de fundo e efeitos sonoros: taverna na vila, tema celta nas regiões, clima próprio na dungeon e música de chefe. Volumes em Ajustes.',
     'Conta: entre com Google ou e-mail para guardar seus heróis na nuvem e continuar em qualquer aparelho.',

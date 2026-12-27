@@ -141,7 +141,7 @@ export function mapaDungeon(semente, andar) {
   baus.forEach(b => blocos.push([b.x, b.z, .9]))
   const px = X(fim.x + fim.w - 1), pz = X(fim.y), sx = X(ini.cx), sz = X(ini.cy)
   return {
-    zona: andar, tema: T, pecas, blocos, luzes, baus, ninhos, coletas, armadilhas, npc, inicio: [sx, sz + 1.2],
+    zona: andar, tema: T, pecas, blocos, luzes, baus, ninhos, coletas, armadilhas, npc, inicio: [sx, sz + 1.2], grade: g, N, C, forte: [X(fim.cx), X(fim.cy), chefe ? 1 : 0],
     dentro: (x, z) => at(Math.floor(x / C + N / 2), Math.floor(z / C + N / 2)) > 0,
     acoes: [{ t: 'vila', x: X(ini.x), z: X(ini.y + ini.h - 1), raio: 1.9, texto: 'Voltar para a vila', portal: 0x5ad0ff }, { t: 'descer', x: px, z: pz, raio: 1.9, texto: 'Descer para o andar ' + (andar + 1), portal: 0xffa53a }],
   }

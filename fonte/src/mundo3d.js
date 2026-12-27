@@ -153,11 +153,15 @@ for (const k in PEGA) POSES[k].pega = PEGA[k]
 POSES.espada.ergue = [[0, K_([-.36, 1.2, .2], [-.1, .9, .4], [0, 0, 1], ESC)], [.3, K_([-.24, 1.72, .06], [0, 1, .05], [0, 0, 1], { L: [.4, 1.2, .24], i: -.14 })], [.8, K_([-.24, 1.72, .06], [0, 1, .05], [0, 0, 1], { L: [.4, 1.2, .24], i: -.12 })]]; POSES.pesada.ergue = [[0, K_([-.2, 1.2, .3], [0, 1, 0], [-1, 0, 0], { Lw: -.2 })], [.3, K_([-.1, 1.62, .1], [0, 1, 0], [-1, 0, 0], { Lw: -.2, i: -.14 })], [.8, K_([-.1, 1.62, .1], [0, 1, 0], [-1, 0, 0], { Lw: -.2, i: -.14 })]]
 POSES.arco.ergue = [[0, K_([-.3, 1.2, .2], [0, 1, 0], [0, 0, 1], { L: [.3, 1.2, .3] })], [.3, K_([-.26, 1.66, .1], [0, 1, 0], [0, 0, 1], { L: [.28, 1.7, .1], i: -.14 })], [.8, K_([-.26, 1.66, .1], [0, 1, 0], [0, 0, 1], { L: [.28, 1.7, .1], i: -.14 })]]; POSES.besta.ergue = [[0, K_([-.2, 1.2, .3], [0, 1, 0], [0, 0, 1], { L: [.1, 1.2, .4] })], [.3, K_([-.18, 1.62, .15], [0, .3, -.95], [0, .95, .3], { L: [.12, 1.66, .2], i: -.14 })], [.8, K_([-.18, 1.62, .15], [0, .3, -.95], [0, .95, .3], { L: [.12, 1.66, .2], i: -.14 })]]
 POSES.orbe.ergue = [[0, K_([-.3, 1.2, .2], [0, 1, 0], [0, 0, 1], { L: [.3, 1.2, .2] })], [.3, K_([-.26, 1.72, .1], [0, 1, 0], [0, 0, 1], { L: [.26, 1.72, .1], i: -.16 })], [.8, K_([-.26, 1.72, .1], [0, 1, 0], [0, 0, 1], { L: [.26, 1.72, .1], i: -.16 })]]
-const ESTILO = { espada: 'espada', machado: 'pesada', martelo: 'pesada', arco: 'arco', arcolongo: 'arco', besta: 'besta', cajado: 'cajado', varinha: 'cajado', orbe: 'orbe' }
+const ESTILO = { espada: 'espada', machado: 'pesada', martelo: 'pesada', espadao: 'pesada', arco: 'arco', arcolongo: 'arco', besta: 'besta', cajado: 'cajado', varinha: 'cajado', orbe: 'orbe' }
 const TINTA = { gosma: '#7a3cc4', bosque: '#4a8c34', magma: '#7a2418', espectro: '#40288a', solar: '#e8d8b0' }
 const suave = k => k * k * (3 - 2 * k)
 // Troca a cor da roupa sem mexer na textura: so onde o pano e verde ou azul.
 function tingir(m, cor) { const u = { value: new T.Color(cor) }; m.onBeforeCompile = s => { s.uniforms.tinta = u; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 tinta;').replace('#include <map_fragment>', '#include <map_fragment>\nfloat kt=smoothstep(.008,.03,max(diffuseColor.g,diffuseColor.b)-diffuseColor.r);float lt=dot(diffuseColor.rgb,vec3(.3,.55,.35));diffuseColor.rgb=mix(diffuseColor.rgb,tinta*clamp(lt*9.,.25,1.5),kt);') }; m.customProgramCacheKey = () => 'tinta'; m.needsUpdate = true }
+export const modeloArma = f => f === 'espadao' ? 'espada' : f
+// chapeu do mago na cor da roupa: troca so o pano azul, guardando claro e escuro
+const chapeus = {}
+function chapeuDe(cor) { const ch = feito('item/chapeu'); if (!cor) return ch; ch.children.forEach((o, k) => { const ck = cor + k; if (!chapeus[ck]) { const g = o.geometry.clone(), c = g.attributes.color.clone(), t = new T.Color(cor); for (let i = 0; i < c.count; i++) { const r = c.getX(i), gg = c.getY(i), b = c.getZ(i); if (b > r * 1.04 && b > gg * .8) { const l = Math.max(.6, Math.min(1.7, (r * .3 + gg * .4 + b * .3) / .17)); c.setXYZ(i, t.r * l, t.g * l, t.b * l) } } g.setAttribute('color', c); chapeus[ck] = g } o.geometry = chapeus[ck] }); return ch }
 export class Heroi {
   constructor(genero, classe, vis = {}, npc) {
     if (!npc && FORMAS[vis.f]) classe = FORMAS[vis.f].c // o jeito de lutar vem da arma na mao
@@ -178,11 +182,11 @@ export class Heroi {
     this.mix = new T.AnimationMixer(g); this.ac = {}; for (const c of M0.clipes) this.ac[c.name] = this.mix.clipAction(c)
     this.atual = 'parado'; this.ac.parado.play(); this.ate = 0; this.ini = 0; this.t = Math.random() * 3; this.giro = 0; this.x = this.z = this.r = 0; this.vel = 0; this.pulo = 0; this.pulod = .3; this.fl2 = 0; this.combo = 0; this.cur = null; this.capaA = .1
     if (npc) { const a = feito('npc/' + npc.id); prender(a, O.Spine2 || O.Spine1); return }
-    this.vis = vis; const f = vis.f || ['espada', 'arco', 'cajado'][classe], e = vis.e || 'base'; this.forma = f; this.pose = POSES[ESTILO[f]]; const w = this.arma = new T.Group(); w.add(feito(`arma/${f}_${e}`)); w.scale.setScalar({ varinha: .85, orbe: 1, besta: .82, cajado: .84, arcolongo: .95 }[f] || .9); this.raiz.add(w)
+    this.vis = vis; const f = vis.f || ['espada', 'arco', 'cajado'][classe], e = vis.e || 'base'; this.forma = f; this.pose = POSES[ESTILO[f]]; const w = this.arma = new T.Group(); w.add(feito(`arma/${modeloArma(f)}_${e}`)); w.scale.setScalar({ espadao: 1.42, varinha: .85, orbe: 1, besta: .82, cajado: .84, arcolongo: .95 }[f] || .9); this.raiz.add(w)
     if (f === 'espada') { this.escudo = feito('arma/escudo_' + e); this.raiz.add(this.escudo) }
     if (/^arco/.test(f)) { this.flecha = flechaMesh(); this.flecha.visible = false; this.raiz.add(this.flecha) }
     this.pele = !!pele; if (pele) {} else if (vis.s) for (const [p, b] of [['elmo', 'Head'], ['ombro_e', 'LeftArm'], ['ombro_d', 'RightArm'], ['peito', 'Spine2'], ['saia', 'Hips'], ['luva_e', 'LeftForeArm'], ['luva_d', 'RightForeArm'], ['bota_e', 'LeftLeg'], ['bota_d', 'RightLeg']]) prender(feito(`set/${p}_${vis.s}_${classe}`), O[b] || O.Spine1)
-    else { if (classe === 2) { const ch = feito('item/chapeu'); ch.scale.setScalar(.98); ch.position.set(pos(O.Head).x, 1.79, pos(O.Head).z - .02); ch.rotation.x = -.3; prender(ch, O.Head) } if (classe === 1 && !vis.c) { const q = peca('armas/quiver'), b = O.Spine2 || O.Spine1; q.scale.setScalar(.95); q.position.copy(pos(b)).add(V3(-.05, .08, -.3)); q.rotation.set(.1, 0, .5); prender(q, b) } }
+    else { if (classe === 2) { const ch = chapeuDe(genero ? null : '#4f8a34'); ch.scale.setScalar(.98); ch.position.set(pos(O.Head).x, 1.79, pos(O.Head).z - .02); ch.rotation.x = -.3; prender(ch, O.Head) } if (classe === 1 && !vis.c) { const q = peca('armas/quiver'), b = O.Spine2 || O.Spine1; q.scale.setScalar(.95); q.position.copy(pos(b)).add(V3(-.05, .08, -.3)); q.rotation.set(.1, 0, .5); prender(q, b) } }
     if (vis.c) { const c = this.capa = new T.Group(), m = feito('set/capa_' + vis.c); c.position.copy(m.position); m.position.set(0, 0, 0); c.add(m); prender(c, O.Spine2 || O.Spine1); this.capaQ = c.quaternion.clone() }
     this.encanto(vis)
     const A = this.aura = brilho(0xffffff, 3); A.position.y = .5; A.visible = false; this.raiz.add(A); if (vis.s) { this.cs = feitosCor[vis.s]; const c = chaoBrilho(this.cs, 3.2, .38); this.raiz.add(c); this.halo = c }
@@ -394,7 +398,7 @@ export const FORMAS_L = ['espada', 'machado', 'martelo', 'arco', 'arcolongo', 'b
 export function iconeItem(i) {
   const e = Math.max(0, EST_L.indexOf(i.est || 'base')), c = Math.max(0, i.classe), nv = SETS_NOVOS.indexOf(i.est)
   if (nv >= 0 && i.tipo !== 'arma') { const k = ['elmo', 'armadura', 'luvas', 'botas', 'capa'].indexOf(i.tipo); if (k >= 0) return ['sets', nv * 5 + k] }
-  if (i.tipo === 'arma') return ['equip', e * 22 + FORMAS_L.indexOf(formaDe(i))]; if (i.tipo === 'anel') return ['itens', 24]; if (i.tipo === 'amuleto') return ['itens', 25]; if (i.tipo === 'capa') return e ? ['equip', e * 22 + 21] : ['itens2', 23]
+  if (i.tipo === 'arma') return ['equip', e * 22 + FORMAS_L.indexOf(modeloArma(formaDe(i)))]; if (i.tipo === 'anel') return ['itens', 24]; if (i.tipo === 'amuleto') return ['itens', 25]; if (i.tipo === 'capa') return e ? ['equip', e * 22 + 21] : ['itens2', 23]
   if (e) return ['equip', e * 22 + { elmo: 9, armadura: 12, luvas: 15, botas: 18 }[i.tipo] + c]; return i.tipo === 'elmo' ? ['itens2', 18 + c] : i.tipo === 'armadura' ? ['itens', 21 + c] : i.tipo === 'luvas' ? ['itens2', c ? 22 : 21] : ['itens', 26]
 }
 export function lootMesh(l) {
@@ -403,7 +407,7 @@ export function lootMesh(l) {
   else if (l.rec) { o = new T.Group(); const s = feito('item/pergaminho'); s.scale.setScalar(1.6); s.position.y = .3; o.add(s); g.add(chaoBrilho('#e0357a', 3.6, 1)); feixe('#ff6aa8', 9) }
   else if (l.mat) { const m = MATERIAIS[l.mat], raro = /^b_|estrela/.test(l.mat) || m.i === 24 || (m.f === 'itens' && m.i > 8), c = raro ? '#ffb52a' : m.nome.startsWith('Pedra de') ? ELEM[l.mat.slice(2)].cor : l.mat === 'cristal' ? '#b76bff' : /^e_/.test(l.mat) ? '#8fd0ff' : '#fff0c8'; o = new T.Group(); const s = icone3d(m.f, m.i, raro ? 1.05 : .72); s.position.y = raro ? .7 : .5; o.add(s); g.add(chaoBrilho(c, raro ? 3 : 1.5, raro ? .9 : .5)); if (raro) feixe(c, 6) }
   else {
-    const c = RARIDADES[l.item.q].cor; o = new T.Group(); let a; if (l.item.tipo === 'arma') { a = feito(`arma/${formaDe(l.item)}_${l.item.est || 'base'}`); a.scale.setScalar(.62); a.position.y = .5; a.rotation.z = .5 } else { a = icone3d(...iconeItem(l.item), .95); a.position.y = .62 } o.add(a)
+    const c = RARIDADES[l.item.q].cor; o = new T.Group(); let a; if (l.item.tipo === 'arma') { a = feito(`arma/${modeloArma(formaDe(l.item))}_${l.item.est || 'base'}`); a.scale.setScalar(formaDe(l.item) === 'espadao' ? .9 : .62); a.position.y = .5; a.rotation.z = .5 } else { a = icone3d(...iconeItem(l.item), .95); a.position.y = .62 } o.add(a)
     g.add(chaoBrilho(c, 1.8 + l.item.q * .7, .9)); if (l.item.q > 1) feixe(c, l.item.q > 2 ? 8 : 5)
   }
   g.add(o); g.position.set(l.x, 0, l.z); g.userData.o = o; return g
