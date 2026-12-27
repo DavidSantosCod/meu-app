@@ -7,6 +7,8 @@ G,CONC,CFG,OUT=sys.argv[1:5]; cfg=json.load(open(CFG)); TX=cfg.get('tex',1024)
 bpy.ops.wm.open_mainfile(filepath='/tmp/skin1_'+G+'.blend'); arm=[o for o in bpy.data.objects if o.type=='ARMATURE'][0]; me=[o for o in bpy.data.objects if o.name.startswith('model')][0]; sk=bpy.data.objects['skin']; M=np.load('/tmp/skin_prep_'+G+'.npz')['M']
 img=cv2.imread(CONC)[:,:,::-1].copy(); hsv=cv2.cvtColor(img,cv2.COLOR_RGB2HSV)
 V=np.array([v.co[:] for v in sk.data.vertices]); F=[tuple(p.vertices) for p in sk.data.polygons]; nb=len(V); PL=[None]*nb
+vol=sum(np.dot(V[f[0]],np.cross(V[f[k]],V[f[k+1]])) for f in F for k in range(1,len(f)-1)); print('volume',vol/6)
+if vol<0: F=[f[::-1] for f in F] # faces viradas para dentro: desvira
 # ---- saiote: casca propria, recortada pela barra desenhada no conceito
 if cfg.get('saiote'):
     q=cfg['saiote']; vest=((hsv[:,:,1]>105)&((hsv[:,:,0]<32)|(hsv[:,:,0]>165))|(hsv[:,:,1]>150))&(M>0); nt,nz=84,8; zt,th=q['topo'],np.linspace(-np.pi,np.pi,nt,endpoint=False)
@@ -60,14 +62,16 @@ def rast(tr,w,h,pad=0.):
 t=np.concatenate([uv[LT]*TX,np.zeros(LT.shape+(1,))],2); t[:,:,1]=TX-t[:,:,1]; _,ti,bc=rast(t,TX,TX,.02); ok=ti>=0; T=ti[ok]; b3=np.c_[bc[ok],1-bc[ok].sum(1)]; P=np.einsum('ij,ijk->ik',b3,V[VT[T]]); Nt=np.einsum('ij,ijk->ik',b3,Nn[VT[T]]); Nt/=np.linalg.norm(Nt,axis=1,keepdims=True)+1e-9
 # imagens sem borda cinza: fora da silhueta repete a cor de dentro
 er=cv2.erode(M,np.ones((3,3),np.uint8),iterations=2); ii=nd.distance_transform_edt(er==0,return_distances=False,return_indices=True); I=img[ii[0],ii[1]].astype(np.float32)
-C=np.zeros((len(P),3)); S=np.zeros(len(P))
+C=np.zeros((len(P),3)); S=np.zeros(len(P)); VD=np.zeros(len(P),bool)
 for nome,sx,dv in (('frente',1,(0,-1,0)),('costas',-1,(0,1,0)),('lado',1,(1,0,0)),('lado',1,(-1,0,0))):
     cx=VISTAS[nome][1]; dv=np.array(dv,float); lat=V[:,1] if nome=='lado' else sx*V[:,0]; u=cx+lat*ESC; v=PE-V[:,2]*ESC; dep=-(V@dv); zb,_,_=rast(np.stack([u[VT],v[VT],dep[VT]],2),W,H)
     lp=P[:,1] if nome=='lado' else sx*P[:,0]; pu=cx+lp*ESC; pv=PE-P[:,2]*ESC; zz=zb[np.clip(pv.astype(int),0,H-1),np.clip(pu.astype(int),0,W-1)]; vis=(-(P@dv)-zz<1.3); nv=np.clip(Nt@dv,0,1); w=nv**7*vis*(nv>.18)
-    if nome=='lado': w*=.8
-    cor=np.stack([nd.map_coordinates(I[:,:,k],[pv-.5,pu-.5],order=1,mode='nearest') for k in range(3)],1); C+=cor*w[:,None]; S+=w
+    cor=np.stack([nd.map_coordinates(I[:,:,k],[pv-.5,pu-.5],order=1,mode='nearest') for k in range(3)],1)
+    if nome=='lado': # olhos e joias dos ombros ja vem da frente e das costas: de lado repetiriam
+        w*=.8; vd=(cor[:,1]>cor[:,0]*1.15)&(cor[:,1]>cor[:,2]*1.15); vd=vd&(np.abs(P[:,0])>22)&(P[:,2]>98)&(P[:,2]<146); w[vd]=0; VD=vd if nome=='lado' and dv[0]>0 else VD|vd
+    C+=cor*w[:,None]; S+=w; print(nome,'vis',vis.mean(),'nv',(nv>.18).mean(),'w',(w>0).mean(),'dz',np.percentile(-(P@dv)-zz,[5,50,95]))
 # partes que se escondem entre si (dentro das pernas e dos bracos): a mesma pintura vista de lado
-rest=(S<.03)&(np.abs(Nt[:,0])>.45)&((P[:,2]<58)|(np.abs(P[:,0])>30)); pu=VISTAS['lado'][1]+P[rest,1]*ESC; pv=PE-P[rest,2]*ESC; C[rest]=np.stack([nd.map_coordinates(I[:,:,k],[pv-.5,pu-.5],order=1,mode='nearest') for k in range(3)],1); S[rest]=1; bom=S>.004; C[bom]/=S[bom,None]; print('coberto',bom.mean()); kd=cKDTree(np.c_[P[bom]]); d,j=kd.query(P[~bom],k=6,workers=2)
+rest=(S<.03)&(np.abs(Nt[:,0])>.45)&((P[:,2]<58)|(np.abs(P[:,0])>30))&~VD; pu=VISTAS['lado'][1]+P[rest,1]*ESC; pv=PE-P[rest,2]*ESC; C[rest]=np.stack([nd.map_coordinates(I[:,:,k],[pv-.5,pu-.5],order=1,mode='nearest') for k in range(3)],1); S[rest]=1; bom=S>.004; C[bom]/=S[bom,None]; print('coberto',bom.mean()); kd=cKDTree(np.c_[P[bom]]); d,j=kd.query(P[~bom],k=6,workers=2)
 if cfg.get('tubos'): # cabelo perto dos chifres nao herda a cor deles
     tb=np.array([q for t in cfg['tubos'] for q in t]); tb=np.vstack([tb,tb*[-1,1,1,1]]); lon=lambda p:np.min(np.linalg.norm(p[:,None]-tb[None,:,:3],axis=2)-tb[None,:,3],1)>2.2
     q=np.where(~bom)[0]; al=q[(P[q,2]>168)]; al=al[lon(P[al])]; cor=C; f=np.where(bom&(P[:,2]>150))[0]; f=f[(C[f,0]<150)&(C[f,0]>C[f,2]*1.2)&(C[f,0]<C[f,1]*2)]; dd,jj=cKDTree(P[f]).query(P[al],k=6); fix=(al,C[f][jj].mean(1))

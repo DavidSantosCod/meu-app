@@ -27,7 +27,7 @@ for (const [f, g] of [['itens', [9, 3]], ['itens2', [9, 3]], ['equip', [22, 8]]]
   M.herois = [h, m].map(g => { g.scene.traverse(o => { if (o.isMesh) o.material = new T.MeshLambertMaterial({ map: o.material.map }) }); const cx = new T.Box3().setFromObject(g.scene, true); prepararClipes(g); return { cena: g.scene, clipes: g.animations, esc: 2.1 / (cx.max.y - cx.min.y), y: cx.min.y } })
 }
 // ---- Skins de corpo inteiro (skin/): set completo troca o modelo todo. Chave: set_classe_genero
-export const SKINS = { dragao_0: 1 }
+export const SKINS = { dragao_0: 1, dragao_1: 1 }
 const skins = {}; let aoSkin = () => {}; export const quandoSkin = f => { aoSkin = f }
 // textura mais nitida de longe e um pouco mais clara
 const nitido = m => { m.color.setScalar(1.18); m.map.anisotropy = 8; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', T.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -1.4 )')) }; m.customProgramCacheKey = () => 'pele' }

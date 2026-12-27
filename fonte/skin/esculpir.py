@@ -42,7 +42,7 @@ T=np.full(N,cfg['base'],np.float32); ax=np.abs(X)
 for a,b,y0,y1,z0,z1,t in cfg['regioes']:
     T[np.ix_((ax>=a)&(ax<=b),(Y>=y0)&(Y<=y1),(Z>=z0)&(Z<=z1))]=t
 T=nd.gaussian_filter(T,5.5); V=S-T
-V=np.maximum(V,fr[:,None,:]); V=np.maximum(V,l[None,:,:])
+V=np.maximum(V,fr[:,None,:]); V=np.maximum(V,l[None,:,:]); V=np.minimum(V,S-.3) # o desenho nunca corta dentro do corpo: sem buracos
 tic('espessura')
 def esfera(p,r):
     i=[slice(max(0,int((p[k]-r-3-lo[k])/D)),int((p[k]+r+3-lo[k])/D)+1) for k in range(3)]; g=np.sqrt((X[i[0]][:,None,None]-p[0])**2+(Y[i[1]][None,:,None]-p[1])**2+(Z[i[2]][None,None,:]-p[2])**2)-r; V[tuple(i)]=np.minimum(V[tuple(i)],g)
