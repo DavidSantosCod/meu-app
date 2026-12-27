@@ -41,3 +41,11 @@ Cenários e armas: KayKit, de Kay Lousberg (CC0). Heróis: Meshy. Interface e co
 - O ataque básico segue a arma na mão (`classeAtiva`), então um guerreiro-mago com cajado ataca como mago.
 - Dificuldade: fórmulas dos monstros em `src/sala.js` (`k`, `dano`), defesa em `danoRecebido`, poção com espera de 7 s, sem regeneração em combate, morte custa ouro e 6% da experiência do nível. Tabela de conferência: `node /tmp/bal.mjs` (copiada em `bal.mjs`).
 - Skins de conjunto agora são por gênero (`m/skin_<set>_<genero>.glb`), iguais para as 3 classes.
+
+## Conjuntos: 18 visuais completos (homem e mulher)
+
+- 7 conjuntos antigos + 11 novos (`SETS` em `src/dados.js`; os novos têm `capa`, `tr` e `pd` e só saem na ferraria, por pergaminho). `SETS_PRONTOS` diz quais novos entram no jogo.
+- Skins em `site/m/skin_<set>_<0|1>.glb` (0 homem, 1 mulher), carregadas só quando alguém veste o conjunto; não entram na lista do modo offline.
+- Ícones das peças dos novos: `site/ui/sets.webp` (5 x 11), feitos por `skin/icones.py` a partir da própria skin.
+- Como fazer um conjunto novo: conceito no GPT sobre a folha do herói (`skin/base_folha.png` / `base_mulher.png`), salvar em `skin/<set>_<h|m>_gpt.png`, `bash skin/novo.sh <homem|mulher> <set>_<h|m> '{"cabeca":[172,8]}'` (encaixa o desenho na folha, modela e pinta), `bash skin/instala.sh`, `python3 skin/icones.py <set>`. `cabeca` engrossa o topo da cabeça para coroas, chifres e cristas (use 14 a 24 para peças altas).
+- Ver no jogo sem gravar nada: `?demo=<set>&g=<0|1>&c=<0|1|2>`.

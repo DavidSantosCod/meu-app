@@ -86,7 +86,7 @@ export const SETS = {
 }
 export const SETS_NOVOS = Object.keys(SETS).filter(k => SETS[k].capa)
 // so entram no jogo os conjuntos novos que ja tem modelo e icones prontos
-export const SETS_PRONTOS = ''.split(' ')
+export const SETS_PRONTOS = 'geada trovao abismo sombra fenix engrenagem fera xogum farao corsario arcano'.split(' ')
 for (const k of SETS_NOVOS) if (!SETS_PRONTOS.includes(k)) delete SETS[k]
 export const PECAS_SET = ['elmo', 'armadura', 'luvas', 'botas', 'capa']
 let _n = 0
