@@ -2,6 +2,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
+import { trilhas, LIM } from './mapa.js'
 import { rng, MONSTROS, CLASSES, RARIDADES, HAB, ELEM, MATERIAIS, REGIOES, formaDe, visual , habDe, FORMAS, SETS_NOVOS } from './dados.js'
 
 export const M = {} // modelos carregados
@@ -52,16 +53,17 @@ function brilho(cor, tam) {
 const L = (cor, o = {}) => new T.MeshLambertMaterial({ color: cor, flatShading: true, ...o })
 const caixa = (w, h, d, m, x = 0, y = 0, z = 0) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; return b }
 
+let mundoFixo // a vila e as regioes nao mudam: monta uma vez e reaproveita ao voltar das dungeons
 export function montarZona(mapa) {
-  const mur = [], raiz = new T.Group(), lotes = {}, mx = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler()
-  for (const [n, x, y, z, rot, esc, ey] of mapa.pecas) {
+  const pronto = !mapa.zona && mundoFixo, fixo = pronto ? mundoFixo : new T.Group(), raiz = new T.Group(), lotes = {}, mx = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler()
+  if (!pronto) for (const [n, x, y, z, rot, esc, ey] of mapa.pecas) {
     const p = geos[n]; if (!p) { const F = feitos[n]; if (!F) { console.warn('sem modelo', n); continue } mx.compose(new T.Vector3(x, y, z), q.setFromEuler(e.set(0, rot, 0)), new T.Vector3(esc || 1, esc || 1, esc || 1)); for (const [gg, m] of F.g) { const k = m + Math.floor((x + 200) / 26) + '_' + Math.floor((z + 200) / 26); (lotes[k] ||= { m: mats[m], g: [], b: m === 'brilho' }).g.push(simples(gg).translate(F.p.x, F.p.y, F.p.z).applyMatrix4(mx)) } continue }
     const g = p.g.clone().applyMatrix4(mx.compose(new T.Vector3(x, y, z), q.setFromEuler(e.set(0, rot, 0)), new T.Vector3(esc, esc * (ey || 1), esc)))
     const k = p.m.name + Math.floor((x + 200) / 26) + '_' + Math.floor((z + 200) / 26); (lotes[k] ||= { m: p.m, g: [] }).g.push(g)
   }
-  for (const l of Object.values(lotes)) { const m = new T.Mesh(mergeGeometries(l.g), l.m); m.castShadow = m.receiveShadow = !l.b; raiz.add(m) }
+  for (const l of Object.values(lotes)) { const m = new T.Mesh(mergeGeometries(l.g), l.m); m.castShadow = m.receiveShadow = !l.b; fixo.add(m) } raiz.add(fixo)
   const vivos = []
-  if (!mapa.zona) { chao(raiz, mapa); galinhas(raiz, vivos); nuvens(raiz, vivos) }
+  if (!mapa.zona) { if (!pronto) { chao(fixo, mapa); mundoFixo = fixo } raiz.userData.agua = fixo.userData.agua; galinhas(raiz, vivos); nuvens(raiz, vivos) }
   for (const [x, y, z] of mapa.luzes || []) { const cl = { bosque: '#b8ff7a', gelo: '#6fd0ff', templo: '#ffd98a' }[mapa.tema?.id] || '#ff8a34', cb = chaoBrilho(cl, 7.5, .42); cb.position.set(x, .07, z); raiz.add(cb); const s = brilho(cl, 3.4); s.position.set(x, y, z); raiz.add(s); vivos.push(t => s.scale.setScalar(3.2 + Math.sin(t * 9 + x) * .25 + Math.sin(t * 23 + z) * .15)) }
   for (const [x, z, cor, tam, y, pulsa] of mapa.brilhos || []) { const s = brilho(cor, tam); s.position.set(x, y, z); raiz.add(s); if (pulsa) { const e = s.scale.x; vivos.push(t => s.scale.setScalar(e * (1 + .12 * Math.sin(t * 2.3 + tam)))) } }
   for (const a of mapa.acoes) if (a.portal || a.t === 'descer') {
@@ -71,27 +73,30 @@ export function montarZona(mapa) {
   }
   raiz.userData.agua && vivos.push(t => raiz.userData.agua.uniforms.t.value = t)
   const baus = mapa.baus.map(b => { const nm = b.bom ? 'dungeon/chest_gold' : 'dungeon/chest', m = new T.Group(), tp = peca(nm + '_tampa'); m.add(peca(nm), tp); tp.position.set(...PIVO_TAMPA); m.userData.tampa = tp; m.scale.setScalar(.95); m.position.set(b.x, .05, b.z); m.rotation.y = b.rot; raiz.add(m); return m })
-  return { raiz, vivos, baus, limpar() { raiz.traverse(o => { if (o.isMesh && !Object.values(geos).some(p => p.g === o.geometry) && o.geometry !== PL) o.geometry.dispose() }) } }
+  return { raiz, vivos, baus, limpar() { if (!mapa.zona) raiz.remove(fixo); raiz.traverse(o => { if (o.isMesh && !Object.values(geos).some(p => p.g === o.geometry) && o.geometry !== PL) o.geometry.dispose() }) } }
 }
-const CH = { vila: [.275, .5, .43], bosque: [.31, .48, .32], praia: [.115, .62, .72], picos: [.57, .45, .9], queimada: [.03, .16, .24] }
+const CH = { vila: [.275, .5, .43], bosque: [.31, .48, .32], praia: [.115, .62, .72], picos: [.57, .45, .9], queimada: [.03, .16, .24], pantano: [.24, .26, .25], ilhas: [.12, .62, .74], cristal: [.74, .34, .7], ossos: [.09, .52, .58] }
 function chao(raiz, mapa) {
-  const TAM = 170, N = 124, g = new T.PlaneGeometry(TAM, TAM, N, N).rotateX(-Math.PI / 2).toNonIndexed(), p = g.attributes.position, c = new Float32Array(p.count * 3), r = rng(5), k = new T.Color()
-  const cam = [[0, 0, -20, -20, 1.9], [0, 0, -9, 11, 1.7], [2, 8, 0, 17, 1.4], [0, 0, 2, 13, 1.3], [0, 0, 8, -13, 1.5], [0, 0, 33, 5, 1.4], [33, 5, 46, 3, 1.3], [0, 0, 2, 33, 1.3], [2, 33, 8, 48, 1.2], [8, -13, 8.6, -33, 1.2], [8.6, -33, 0, -50, 1.2], [-9, 5, -33, 4, 1.2], [0, 0, -9, 5, 1.2], [-33, 4, -48, -2, 1.2]]
+  const TAM = LIM * 2 + 8, N = Math.round(TAM * .73), g = new T.PlaneGeometry(TAM, TAM, N, N).rotateX(-Math.PI / 2).toNonIndexed(), p = g.attributes.position, c = new Float32Array(p.count * 3), r = rng(5), k = new T.Color()
+  const cam = trilhas
   const dist = (x, z, [a, b, u, v]) => { const dx = u - a, dz = v - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a - dx * t, z - b - dz * t) }
   for (let i = 0; i < p.count; i += 3) {
     const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3, o = Math.sin(x * .16) * Math.cos(z * .13) * .5 + .5, v = r() * .035, rg = mapa.regiao(x + r() * 3 - 1.5, z + r() * 3 - 1.5), [h, s0, l0] = CH[rg]
-    const pr = Math.hypot(x, z); if (pr < 10.6 && pr > 9.7 && !cam.some(l => dist(x, z, l) < l[4])) k.setHSL(.09, .36, .5 + v); else if (pr < 10 || cam.some(l => dist(x, z, l) < l[4])) rg === 'picos' ? k.setHSL(.57, .25, .78 + v) : rg === 'queimada' ? k.setHSL(.04, .2, .34 + v) : k.setHSL(.1, .5, .6 + v); else k.setHSL(h - o * .025, s0, l0 + o * .05 + v)
+    const pr = Math.hypot(x, z); if (pr < 10.6 && pr > 9.7 && !cam.some(l => dist(x, z, l) < l[4])) k.setHSL(.09, .36, .5 + v); else if (pr < 10 || cam.some(l => dist(x, z, l) < l[4])) rg === 'picos' ? k.setHSL(.57, .25, .78 + v) : rg === 'queimada' ? k.setHSL(.04, .2, .34 + v) : rg === 'pantano' ? k.setHSL(.09, .24, .36 + v) : rg === 'cristal' ? k.setHSL(.78, .3, .84 + v) : rg === 'ossos' ? k.setHSL(.1, .55, .72 + v) : k.setHSL(.1, .5, .6 + v); else k.setHSL(h - o * .025, s0, l0 + o * .05 + v)
     if (mapa.anel(x, z) > 30.8 && mapa.anel(x, z) < 35.4 && rg !== 'picos') k.lerp(new T.Color('#c9a86a'), .55)
-    for (let j = 0; j < 3; j++) { k.toArray(c, (i + j) * 3); if (mapa.agua(p.getX(i + j), p.getZ(i + j)) || (p.getZ(i + j) > 67) || Math.hypot(p.getX(i + j) - mapa.lago[0], p.getZ(i + j) - mapa.lago[1]) < mapa.lago[2] - .8 && Math.hypot(p.getX(i + j) - mapa.lago[0], p.getZ(i + j) - mapa.lago[1]) > 3) p.setY(i + j, -.85) }
+    for (let j = 0; j < 3; j++) { k.toArray(c, (i + j) * 3); if (mapa.fundo(p.getX(i + j), p.getZ(i + j)) || Math.max(Math.abs(p.getX(i + j)), Math.abs(p.getZ(i + j))) > LIM + 1) p.setY(i + j, -.85) }
   }
-  for (const [x, z, h] of mapa.pontes) for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i) - x) < 3 && Math.abs(p.getZ(i) - z) < 3 && mapa.anel(p.getX(i), p.getZ(i)) > 31.8 && mapa.anel(p.getX(i), p.getZ(i)) < 34.4) p.setY(i, -.85)
-  g.setAttribute('color', new T.BufferAttribute(c, 3)); g.computeVertexNormals(); const m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true })); m.receiveShadow = true; raiz.add(m)
+  g.setAttribute('color', new T.BufferAttribute(c, 3)); g.computeVertexNormals()
+  { // em 36 pedacos, para desenhar so o que aparece
+    const mt = new T.MeshLambertMaterial({ vertexColors: true }), Q = Array.from({ length: 36 }, () => []); for (let i = 0; i < p.count; i += 3) Q[Math.min(5, Math.floor((p.getX(i) / TAM + .5) * 6)) + 6 * Math.min(5, Math.floor((p.getZ(i) / TAM + .5) * 6))].push(i)
+    for (const l of Q) { const h = new T.BufferGeometry(); for (const n of ['position', 'normal', 'color']) { const s = g.attributes[n].array, o = new Float32Array(l.length * 9); l.forEach((i, a) => o.set(s.subarray(i * 3, i * 3 + 9), a * 9)); h.setAttribute(n, new T.BufferAttribute(o, 3)) } const m = new T.Mesh(h, mt); m.receiveShadow = true; raiz.add(m) } g.dispose() }
   // agua com brilho andando
   const mw = new T.ShaderMaterial({ uniforms: { t: { value: 0 } }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float t;varying vec3 p;float o(vec2 q){return sin(q.x*1.3+t)+sin(q.y*1.7-t*1.2)+sin((q.x+q.y)*.9+t*.7);}void main(){float a=o(p.xz),b=o(p.xz*2.3+7.);float e=smoothstep(2.1,2.5,a)+smoothstep(2.2,2.6,b)*.6;vec3 c=mix(vec3(.16,.52,.78),vec3(.24,.68,.86),a*.16+.5);gl_FragColor=vec4(c+vec3(.75,.85,.8)*e*.5,1.);}' }), w = new T.Mesh(new T.PlaneGeometry(TAM + 60, TAM + 60).rotateX(-Math.PI / 2), mw); w.position.y = -.32; raiz.add(w); raiz.userData.agua = mw
-  const livre = (x, z) => Math.hypot(x, z) > 11 && !cam.some(l => dist(x, z, l) < l[4] + .4) && !(x < -10 && z < -10 && x > -29 && z > -29) && !mapa.agua(x, z) && (mapa.anel(x, z) < 31 || mapa.anel(x, z) > 35)
-  const inst = (geo, mat, n, esc, cores, onde) => { const o = new T.Object3D(), L4 = [[], [], [], []]; let q = 0; for (let i = 0; i < n * 6 && q < n; i++) { const x = r() * 140 - 70, z = r() * 136 - 70; if (!livre(x, z) || !onde.includes(mapa.regiao(x, z))) continue; o.position.set(x, 0, z); o.rotation.y = r() * 6; o.scale.setScalar(esc * (.7 + r() * .7)); o.updateMatrix(); L4[(x > 0 ? 1 : 0) + (z > 0 ? 2 : 0)].push([o.matrix.clone(), cores && cores[Math.floor(r() * cores.length)]]); q++ } for (const l of L4) if (l.length) { const I = new T.InstancedMesh(geo, mat, l.length); l.forEach(([m, c], i) => { I.setMatrixAt(i, m); if (c) I.setColorAt(i, k.set(c)) }); I.computeBoundingSphere(); raiz.add(I) } }
+  const livre = (x, z) => Math.hypot(x, z) > 11 && !cam.some(l => dist(x, z, l) < l[4] + .4) && !(x < -10 && z < -10 && x > -29 && z > -29) && !mapa.agua(x, z) && !mapa.fundo(x, z) && (mapa.anel(x, z) < 31 || mapa.anel(x, z) > 35)
+  const inst = (geo, mat, n, esc, cores, onde, W = 71) => { const o = new T.Object3D(), L4 = {}; let q = 0; for (let i = 0; i < n * 9 && q < n; i++) { const x = (r() * 2 - 1) * W, z = (r() * 2 - 1) * W; if (!livre(x, z) || !onde.includes(mapa.regiao(x, z))) continue; o.position.set(x, 0, z); o.rotation.y = r() * 6; o.scale.setScalar(esc * (.7 + r() * .7)); o.updateMatrix(); (L4[Math.floor((x + 200) / 36) + '_' + Math.floor((z + 200) / 36)] ||= []).push([o.matrix.clone(), cores && cores[Math.floor(r() * cores.length)]]); q++ } for (const l of Object.values(L4)) { const I = new T.InstancedMesh(geo, mat, l.length); l.forEach(([m, c], i) => { I.setMatrixAt(i, m); if (c) I.setColorAt(i, k.set(c)) }); I.computeBoundingSphere(); raiz.add(I) } }
   const tufo = mergeGeometries([[-.12, .2], [.1, -.25], [0, .1]].map(([x, a], i) => new T.ConeGeometry(.07, .42, 3).rotateZ(a).translate(x, .2, i * .06)))
-  inst(tufo, L('#4c9a3a'), 1100, 1, null, ['vila', 'bosque']); inst(new T.IcosahedronGeometry(.1, 0).translate(0, .26, 0), L('#ffffff'), 420, 1, ['#fff4cf', '#ff9ec0', '#ffd95a', '#ffffff', '#b9a7e8'], ['vila', 'bosque']); inst(new T.IcosahedronGeometry(.2, 0), L('#5a4a4c'), 260, 1, null, ['queimada']); inst(new T.IcosahedronGeometry(.34, 0).scale(1, .5, 1), L('#ffffff'), 260, 1, null, ['picos']); inst(new T.IcosahedronGeometry(.12, 0), L('#f0e0c0'), 200, 1, ['#fff4e0', '#ffc0a8', '#ffe0c8'], ['praia'])
+  inst(tufo, L('#4c9a3a'), 1100, 1, null, ['vila', 'bosque']); inst(new T.IcosahedronGeometry(.1, 0).translate(0, .26, 0), L('#ffffff'), 420, 1, ['#fff4cf', '#ff9ec0', '#ffd95a', '#ffffff', '#b9a7e8'], ['vila', 'bosque']); inst(new T.IcosahedronGeometry(.2, 0), L('#5a4a4c'), 260, 1, null, ['queimada']); inst(new T.IcosahedronGeometry(.34, 0).scale(1, .5, 1), L('#ffffff'), 260, 1, null, ['picos']); inst(new T.IcosahedronGeometry(.12, 0), L('#f0e0c0'), 200, 1, ['#fff4e0', '#ffc0a8', '#ffe0c8'], ['praia', 'ilhas'], 118)
+  inst(tufo, L('#5a7a3a'), 900, 1.25, null, ['pantano'], 118); inst(new T.IcosahedronGeometry(.11, 0).translate(0, .16, 0), new T.MeshBasicMaterial({ color: '#ffffff' }), 160, 1, ['#8affd8', '#b8ff8a'], ['pantano'], 118); inst(new T.ConeGeometry(.13, .5, 4).translate(0, .2, 0), L('#ffffff'), 700, 1, ['#d08aff', '#8ab0ff', '#ff9ae0', '#a88aff'], ['cristal'], 118); inst(new T.IcosahedronGeometry(.2, 0).scale(1, .6, 1), L('#ffffff'), 420, 1, ['#d8b070', '#c99a5a', '#f0e6d0'], ['ossos'], 118); inst(new T.ConeGeometry(.05, .5, 3).translate(0, .2, 0), L('#b8a050'), 380, 1, null, ['ossos'], 118)
 }
 function galinhas(raiz, vivos) {
   for (let i = 0; i < 5; i++) {
@@ -307,8 +312,8 @@ const PARTES = ['corpo', 'braco_e', 'braco_d', 'pe_e', 'pe_d']
 const mBarra = [new T.SpriteMaterial({ color: '#2c1a10', depthTest: false }), new T.SpriteMaterial({ color: '#e84c3d', depthTest: false }), new T.SpriteMaterial({ color: '#c06bff', depthTest: false })]
 export class Monstro {
   constructor(id, tipo, nivel, elite) {
-    this.id = id; this.tipo = tipo; const b = this.b0 = MONSTROS[tipo]; this.tam = b.tam * (elite ? 1.45 : 1); this.raiz = new T.Group(); this.corpo = new T.Group(); this.mat = mats.cor.clone(); this.pt = {}; for (const p of PARTES) if (feitos[tipo + '/' + p]) this.corpo.add(this.pt[p] = feito(tipo + '/' + p, this.mat)); this.corpo.scale.setScalar(this.tam); this.raiz.add(this.corpo)
-    this.alt = b.alt * this.tam + .25; this.w = b.chefe ? 2.6 : 1.15; this.st = 0; this.canta = 0; this.jeito = b.jeito; this.cor = b.luz
+    this.id = id; this.tipo = tipo; const b = this.b0 = MONSTROS[tipo]; this.tam = b.tam * (elite === 2 ? 2.7 : elite ? 1.45 : 1); this.raiz = new T.Group(); this.corpo = new T.Group(); this.mat = mats.cor.clone(); if (b.tf) this.mat.color.setRGB(...b.tf); else if (b.tinta) this.mat.color.set(b.tinta); this.pt = {}; const mod = b.mod || tipo; for (const p of PARTES) if (feitos[mod + '/' + p]) this.corpo.add(this.pt[p] = feito(mod + '/' + p, this.mat)); this.corpo.scale.setScalar(this.tam); this.raiz.add(this.corpo)
+    this.alt = b.alt * this.tam + .25; this.w = b.chefe || elite === 2 ? 2.6 : 1.15; this.st = 0; this.canta = 0; this.jeito = b.jeito; this.cor = b.luz
     this.f = new T.Sprite(mBarra[0]); this.b = new T.Sprite(mBarra[elite || b.chefe ? 2 : 1]); this.f.scale.set(this.w + .1, .2, 1); this.f.renderOrder = 9; this.b.renderOrder = 10; this.f.position.y = this.b.position.y = this.alt; this.raiz.add(this.f, this.b); this.t = Math.random() * 9; this.x = null
     if (b.luz) { const s = this.luz = chaoBrilho(b.luz, (b.chefe ? 5.2 : 2.3) * (elite ? 1.4 : 1), .5); this.raiz.add(s) } if (tipo === 'braseiro') { this.ch = feito('braseiro/chama'); this.ch.scale.setScalar(this.tam); this.ch.visible = false; this.raiz.add(this.ch); this.raiz.add(this.brl = chaoBrilho('#59e6ff', 7, .8)); this.brl.visible = false } if (elite) this.raiz.add(this.eli = chaoBrilho('#c06bff', 3.6, .6))
     if (tipo === 'orbe') { const s = brilho('#ffe28a', 4.5); s.position.y = .95; this.raiz.add(s) }

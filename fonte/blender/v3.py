@@ -459,6 +459,7 @@ def merc(M):
     gema(M,(0,-.42,2.0),.065,'#59d4ff'); petala(M,(0,-.4,2.05),(0,.2,1),.3,.16,'#ffffff',0); [varre([(0,-.42,1.63),(s*.12,-.44,1.60),(s*.22,-.42,1.68)],[(.03,.03),(.028,.028),(.004,.004)],'#4a2417',M,5) for s in(-1,1)]; aventalF(M,'#8a2f5a','#ffcf4a')
 np_('mercador',merc)
 exec(open('/home/claude/web/blender/oficios.py').read()); [f() for f in OFICIOS] # barracas dos oficios
+exec(open('/home/claude/web/blender/regioes.py').read()); [f() for f in REGS] # cenario das regioes de fora
 # itens soltos
 M=Malha(); tubo(M,(-.24,0,.2),(.24,0,.2),.09,.09,'#f6e6b8',9,.04); [tubo(M,(s*.24,0,.2),(s*.3,0,.2),.05,.04,'#b07a45',7) for s in(-1,1)]; tubo(M,(-.03,0,.2),(.03,0,.2),.1,.1,'#e3202b',9); M.objeto('item/pergaminho')
 for n,c in(('fogo','#ff6a1a'),('gelo','#8fe6ff'),('raio','#ffe83a'),('agua','#3f7ff0'),('luz','#fff6b8')): M=Malha(); gema(M,(0,0,.32),.2,c,1.3); M.objeto('item/pedra_'+n)

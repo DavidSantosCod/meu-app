@@ -2,6 +2,16 @@
 // Camera olha de (+x,+z) para (-x,-z): "fundo" da tela = -x e -z.
 import { rng, chefeDo, temaDe, npcDoAndar, REGIOES, ORDEM_MENIR, SECRETAS } from './dados.js'
 
+// ---------------- mundo de fora: ilhas do mar do sul, lagoas do pantano e passarelas. LIM = metade do tamanho do mundo
+export const LIM = 122, FORA = ['pantano', 'ilhas', 'cristal', 'ossos']
+const ILHAS = [[0, 78, 7], [18, 84, 8], [-19, 82, 8], [22, 102, 9], [-21, 101, 9], [0, 100, 8], [44, 88, 8], [-46, 90, 9]]
+const PASSA = [[0, 68.6, 0], [8.5, 81, 1], [-9, 80, 1], [20, 92.5, 0], [-20, 91, 0], [10.5, 101, 1], [-10, 101, 1]]
+const PEDRAS = [[27.9, 86], [31, 86.3], [34.1, 86.7], [-30.8, 95.2], [-33.4, 94.8], [-36, 94.3], [92.6, 17.4], [94.6, 19.6]]
+const LAGOAS = [[92, -14, 6], [99, 21, 7.4], [80, 44, 5.4], [112, 42, 6], [84, -58, 6.4], [108, -46, 5]] // a segunda tem uma ilhota com bau
+// caminhos de terra: [x1, z1, x2, z2, meia largura]
+export const trilhas = [[0, 0, -20, -20, 1.9], [0, 0, -9, 11, 1.7], [2, 8, 0, 17, 1.4], [0, 0, 2, 13, 1.3], [0, 0, 8, -13, 1.5], [0, 0, 33, 5, 1.4], [33, 5, 46, 3, 1.3], [0, 0, 2, 33, 1.3], [2, 33, 8, 48, 1.2], [8, -13, 8.6, -33, 1.2], [8.6, -33, 0, -50, 1.2], [-9, 5, -33, 4, 1.2], [0, 0, -9, 5, 1.2], [-33, 4, -48, -2, 1.2],
+  [46, 3, 62, 0, 1.3], [62, 0, 82, 4, 1.4], [82, 4, 106, 2, 1.3], [82, 4, 90, 34, 1.2], [90, 34, 98, 54, 1.2], [82, 4, 88, -30, 1.2], [8, 48, 0, 64, 1.3], [0, -50, -4, -78, 1.4], [-4, -78, 10, -104, 1.3], [-4, -78, -36, -92, 1.2], [10, -92, 48, -96, 1.2], [-48, -2, -80, -5, 1.4], [-80, -5, -96, 4, 1.3], [-96, 4, -96, 48, 1.2], [-86, -8, -100, -50, 1.2], [-100, -50, -98, -76, 1.2]]
+
 export function mapaVila() {
   const pecas = [], blocos = []
   const R90 = Math.PI / 2
@@ -39,10 +49,14 @@ export function mapaVila() {
   // o rio em volta da vila, com quatro pontes; pulando da para atravessar em qualquer lugar
   const pontes = [[33, 5, 1], [2, 33, 0], [8.6, -33, 0], [-33, 4, 1]], anel = (x, z) => Math.max(Math.abs(x), Math.abs(z)) + 1.2 * Math.sin(x * .21) + 1.0 * Math.sin(z * .27), LAGO = [53, -13, 7.6], pedras = [[47.6, -11.4, 1], [50.2, -15, .95]]
   for (const [x, z, h] of pontes) P('mundo/ponte', x, z, h ? Math.PI / 2 : 0, 1.35)
+  for (const [x, z, h] of PASSA) P('mundo/ponte', x, z, h ? Math.PI / 2 : 0, 1.35)
+  for (const [x, z] of PEDRAS) P('mundo/pedra', x, z, x, 1.75)
   for (const [x, z, q] of pedras) P('mundo/pedra', x, z, x, 1.7 * q); P('mundo/palmeira', 54.2, -14.2, 1, 1, .3)
-  const naPonte = (x, z) => pontes.some(([a, b, h]) => h ? Math.abs(z - b) < 1.35 && Math.abs(x - a) < 3.4 : Math.abs(x - a) < 1.35 && Math.abs(z - b) < 3.4)
-  const agua = (x, z) => { const d = anel(x, z); if (d > 31.8 && d < 34.4) return !naPonte(x, z); const l = Math.hypot(x - LAGO[0], z - LAGO[1]); if (l < LAGO[2] && l > 2.7) return !pedras.some(p => Math.hypot(x - p[0], z - p[1]) < .95); return z > 66 + Math.sin(x * .17) * 2 }
-  const regiao = (x, z) => anel(x, z) < 33 ? 'vila' : Math.abs(x) > Math.abs(z) ? x > 0 ? 'bosque' : 'queimada' : z > 0 ? 'praia' : 'picos'
+  const estrelas = [], clareiras = [], naPonte = (x, z) => [...pontes, ...PASSA].some(([a, b, h]) => h ? Math.abs(z - b) < 1.35 && Math.abs(x - a) < 3.4 : Math.abs(x - a) < 1.35 && Math.abs(z - b) < 3.4)
+  const agua = (x, z) => { const d = anel(x, z); if (d > 31.8 && d < 34.4) return !naPonte(x, z); const l = Math.hypot(x - LAGO[0], z - LAGO[1]); if (l < LAGO[2] && l > 2.7) return !pedras.some(p => Math.hypot(x - p[0], z - p[1]) < .95); return fundo2(x, z) && !PEDRAS.some(p => Math.hypot(x - p[0], z - p[1]) < 1) && !naPonte(x, z) }, fundo2 = (x, z) => { if (x > 72) { for (let k = 0; k < LAGOAS.length; k++) { const q = LAGOAS[k], l = Math.hypot(x - q[0], z - q[1]) + Math.sin(x * .9) * .35 + Math.cos(z * .8) * .35; if (l < q[2] && !(k === 1 && l < 2.6)) return true } } return z > 66 + Math.sin(x * .17) * 2 && z > Math.abs(x) - 3 && !ILHAS.some(i => Math.hypot(x - i[0], z - i[1]) + Math.sin(x * .8 + z * .5) * .4 < i[2]) },
+    // onde o chao afunda (rio, lago, mar), sem descontar pontes e pedras
+    fundo = (x, z) => { const d = anel(x, z), l = Math.hypot(x - LAGO[0], z - LAGO[1]); return d > 31.8 && d < 34.4 || l < LAGO[2] - .4 && l > 2.9 || fundo2(x, z) }
+  const longe = (x, z) => Math.max(Math.abs(x), Math.abs(z)) + 1.6 * Math.sin(x * .13 + z * .09) + 1.2 * Math.sin(z * .21 - x * .07) > 73, regiao = (x, z) => anel(x, z) < 33 ? 'vila' : Math.abs(x) > Math.abs(z) ? x > 0 ? longe(x, z) ? 'pantano' : 'bosque' : longe(x, z) ? 'ossos' : 'queimada' : z > 0 ? z > 66 && longe(x, z + 7) ? 'ilhas' : 'praia' : longe(x, z) ? 'cristal' : 'picos'
   // natureza
   const r = rng(11), arv = ['tree_single_A', 'tree_single_B', 'tree_single_A', 'trees_A_medium', 'tree_single_B'], ped = ['rock_single_A', 'rock_single_C', 'rock_single_E']
   for (let i = 0, n = 0; i < 700 && n < 34; i++) {
@@ -55,10 +69,11 @@ export function mapaVila() {
   altares.forEach(([x, z], k) => { const g = regiao(x, z); P('mundo/altar', x, z, .8, 1.25, .8); S('altar', x, z, 2.5, 'Tocar o altar', { reg: g }) })
   P('mundo/xis', 24, 58, .5, 1); S('xis', 24, 58, 2, 'Cavar'); P('mundo/placa', 6, 39, .8, 1, .35); S('placa', 6, 39, 2, 'Ler a placa', { fala: 'Da placa, vinte passos para o nascer do sol e vinte para o mar. Assinado: um pirata que esqueceu a pá.' }); P('mundo/placa', 39, 6, .8, 1, .35); S('placa', 39, 6, 2, 'Ler a placa', { fala: 'No meio do lago há uma ilha. O barco afundou. As pedras, não.' })
   const FL = { bosque: ['vila/tree_single_A', 'vila/tree_single_B', 'vila/trees_A_medium', 'bosque/prop_0', 'bosque/prop_1', 'bosque/prop_2', 'vila/tree_single_A', 'vila/tree_single_B'], praia: ['mundo/palmeira', 'mundo/palmeira', 'vila/rock_single_C', 'templo/prop_1', 'mundo/palmeira', 'templo/prop_0'], picos: ['gelo/prop_0', 'gelo/prop_2', 'vila/rock_single_A', 'gelo/prop_0', 'vila/rock_single_E'], queimada: ['vulcao/prop_0', 'vulcao/prop_1', 'vila/rock_single_C', 'vulcao/prop_1', 'vulcao/prop_2'] }
-  let n = 0; for (let i = 0; i < 4200 && n < 330; i++) {
-    const x = r() * 160 - 80, z = r() * 160 - 80, g = regiao(x, z), fora = Math.abs(x) > 70 || z < -70 || z > 74; if (g === 'vila' || anel(x, z) < 36 || naPonte(x, z) || (z > 60 && !fora) || (z > 70)) continue; if (!fora && (r() > .62 || !livre(x, z, 1.9) || pontes.some(p => Math.hypot(p[0] * 1.12 - x, p[1] * 1.12 - z) < 6) || Math.hypot(x - LAGO[0], z - LAGO[1]) < 9.4 || Math.hypot(x - 24, z - 58) < 3.5)) continue
+  const p0 = pecas.length; let n = 0; for (let i = 0; i < 4200 && n < 330; i++) {
+    const x = r() * 160 - 80, z = r() * 160 - 80, g = anel(x, z) < 33 ? 'vila' : Math.abs(x) > Math.abs(z) ? x > 0 ? 'bosque' : 'queimada' : z > 0 ? 'praia' : 'picos', fora = Math.abs(x) > 70 || z < -70 || z > 74; if (g === 'vila' || anel(x, z) < 36 || naPonte(x, z) || (z > 60 && !fora) || (z > 70)) continue; if (!fora && (r() > .62 || !livre(x, z, 1.9) || pontes.some(p => Math.hypot(p[0] * 1.12 - x, p[1] * 1.12 - z) < 6) || Math.hypot(x - LAGO[0], z - LAGO[1]) < 9.4 || Math.hypot(x - 24, z - 58) < 3.5)) continue
     const m = FL[g][Math.floor(r() * FL[g].length)], v = m.startsWith('vila/'), e = v ? /rock/.test(m) ? 5 + r() * 3 : 3.1 + r() * 1.6 : .9 + r() * .5; P(m, x, z, r() * 6.28, e, fora ? 0 : /medium/.test(m) ? 2 : /palm|tree/.test(m) ? .5 : .95 * (v ? .9 : e), /tree/.test(m) ? .3 : 0); n++
   }
+  for (let i = pecas.length - 1; i >= p0; i--) if (Math.abs(pecas[i][1]) > 70 || pecas[i][3] < -70 || pecas[i][3] > 64) pecas.splice(i, 1) // a borda antiga virou caminho
   ninhos.push(...[[18, 6], [22, 1], [17, 14], [24, 11], [19, -5], [25, -4], [25, 20], [18, 23]].map((a, i) => ({ x: a[0], z: a[1], tipo: i % 3 === 2 ? 'cogumelo' : 'gosma', nivel: 1 + (i > 3 ? 1 : 0) })))
   for (const g of ['bosque', 'praia', 'picos', 'queimada']) { const q = REGIOES[g]; let k = 0, c = 0; for (let i = 0; i < 900 && k < 11; i++) { const x = r() * 130 - 65, z = r() * 128 - 65; if (regiao(x, z) !== g || anel(x, z) < 38 || !livre(x, z, 1.4) || z > 63 || ninhos.some(o => Math.hypot(o.x - x, o.z - z) < 5)) continue; if (c < 2) { baus.push({ x, z, bom: c === 1, nv: q.nivel + 1, est: q.est, rot: .8 }); blocos.push([x, z, .9]); c++; continue } ninhos.push({ x, z, tipo: k ? q.tab[k % 3] : q.forte, nivel: q.nivel + (k % 3 === 0 ? 1 : 0), elite: !k }); k++ } }
   const coletas = []; for (let i = 0; i < 900 && coletas.length < 16; i++) { const x = r() * 130 - 65, z = r() * 120 - 62, g = regiao(x, z); if (g === 'vila' || anel(x, z) < 37 || !livre(x, z, 1.6)) continue; const t = { bosque: ['erva', 'erva', 'ferro'], praia: ['erva_sol', 'ouro'], picos: ['erva_fria', 'cristal', 'ferro'], queimada: ['ouro', 'ferro', 'cristal'] }[g]; coletas.push({ x, z, tipo: t[coletas.length % t.length], rot: r() * 6 }); blocos.push([x, z, .5]) }
@@ -88,10 +103,51 @@ export function mapaVila() {
   entradas[901] = [-21.8, 18]
   // sem ninhos de monstros em cima dos enigmas e dos moradores escondidos
   { const calmos = [...seg.filter(s => /oferta|memIni|mare|corr/.test(s.id)), ...ocultos, ...Object.values(entradas).map(([x, z]) => ({ x, z }))]; for (let i = ninhos.length - 1; i >= 0; i--) if (calmos.some(c => Math.hypot(c.x - ninhos[i].x, c.z - ninhos[i].z) < 9)) ninhos.splice(i, 1) }
-  P('mundo/placa', 4.8, 1.4, .8, 1, .35); S('placa', 4.8, 1.4, 1.8, 'Ler os rumores', { fala: 'RUMORES DA VILA. Um velho pesca sozinho na Praia do Sol e resmunga de uma chave. Um eremita nos Picos Gelados só responde charadas. Na Terra Queimada, quatro colunas piscam para quem toca o guardião. No Bosque, uma estátua de pedra tem fome. Na praia, três tambores esperam a conta certa. E dizem que quem junta quatro pedaços de coração fica mais forte para sempre.' })
-  const base = (x, z) => Math.abs(x) < 70 && z > -70 && z < 72 && !(x < -26.6 && z < -9.5 && x > -28.4 && z > -28.4) && !(z < -26.6 && x < -5.5 && z > -28.4 && x > -28.4)
+  // ================ MUNDO DE FORA: quatro regioes novas em volta das antigas. Sorteio proprio (r2), para nao mudar o que ja existia
+  { const r2 = rng(77), FL2 = { pantano: ['reg/arvmorta', 'reg/arvmorta', 'reg/cogluz', 'reg/taboa', 'bosque/prop_1', 'reg/arvmorta', 'vila/tree_single_A'], cristal: ['reg/cristalA', 'reg/arvcristal', 'reg/arvcristal', 'reg/cristalB', 'vila/rock_single_A', 'reg/arvcristal'], ossos: ['reg/cacto', 'reg/cacto', 'vila/rock_single_C', 'reg/costela', 'vila/rock_single_E', 'templo/prop_1'], ilhas: ['mundo/palmeira', 'mundo/palmeira', 'reg/coral', 'vila/rock_single_C', 'mundo/palmeira'] }
+    const sorte = l => l[Math.floor(r2() * l.length)], naTrilha = (x, z, f = .8) => trilhas.some(([a, b, u, v, w]) => { const dx = u - a, dz = v - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a - dx * t, z - b - dz * t) < w + f })
+    const chao = (x, z, d) => FORA.includes(regiao(x, z)) && Math.abs(x) < LIM - 4 && Math.abs(z) < LIM - 4 && livre(x, z, d) && [[d, 0], [-d, 0], [0, d], [0, -d]].every(([a, b]) => !agua(x + a, z + b)), vaga2 = (x, z, d = 1.8, g = regiao(x, z)) => { for (let R = 0; R < 20; R += .8) for (let a = 0; a < 6.3; a += .45) { const u = x + Math.sin(a) * R, v = z + Math.cos(a) * R; if (chao(u, v, d) && regiao(u, v) === g && !naTrilha(u, v, d * .6)) return [+u.toFixed(1), +v.toFixed(1)] } return [x, z] }
+    const sinal = (q, fala, raio = 1.7) => { P('mundo/placa', q[0], q[1], .8, 1, .35); S('placa', q[0], q[1], raio, 'Ler a placa', { fala }) }
+    // pedras de viagem: uma na praca e uma em cada regiao
+    for (const [g, x, z] of [['vila', -4.6, .4], ['bosque', 46, 9], ['praia', 12, 47], ['picos', 6, -47], ['queimada', -45, 12], ['pantano', 82, 9], ['ilhas', 0, 79], ['cristal', -1, -82], ['ossos', -84, -2]]) { const q = FORA.includes(g) ? vaga2(x, z, 1.5) : g === 'vila' ? [x, z] : vaga(x, z, 1.5); P('reg/viagem', q[0], q[1], .8, 1, .9); S('viagem', q[0], q[1], 2.5, 'Tocar a pedra de viagem', { reg: g }) }
+    entradas[904] = vaga(-24, 6, 1.8)
+    // pantano: fogos-fatuos que fogem, a bruxa e a raiz oca
+    ;[[88, 24], [98, 34], [106, 20], [100, 4], [110, -12]].forEach(([x, z], k) => { const q = vaga2(x, z, 1.4); S('fatuo', q[0], q[1], 1.8, 'Tocar o fogo-fátuo', { k }) })
+    { const q = vaga2(84, 28, 1.2); sinal(q, 'Cinco luzes dançam no brejo. Toque a primeira e corra: cada uma só espera quinze segundos pela próxima. Elas vão para o leste e depois para o fundo.') }
+    { const q = vaga2(104, 58, 2.6); ocultos.push({ id: 'bruxa', x: q[0], z: q[1], rot: .8 }); blocos.push([q[0], q[1], .6]); P('vila/tent', q[0] + 2.4, q[1] - 2, .4, 5.4, 1.6); P('reg/cogluz', q[0] - 1.8, q[1] - 1, 0, 1, .7); entradas[906] = vaga2(q[0] - 7, q[1] + 2, 2) }
+    // floresta de cristal: cinco cristais, do menor ao maior
+    { const c = vaga2(34, -96, 5); [.95, 1.7, .6, 1.3, 2.1].forEach((e, k) => { const a = k * 1.257, x = c[0] + Math.sin(a) * 4, z = c[1] + Math.cos(a) * 4; P(k % 2 ? 'reg/cristalA' : 'reg/cristalB', x, z, a, e * .8, .55 * Math.max(.8, e * .8)); S('nota', x, z, 1.4 + e * .35, 'Tocar o cristal', { k, ordem: [1, 3, 0, 2, 4][k] }) }); sinal([c[0], c[1]], 'Cinco cristais, cinco vozes. O pequeno canta primeiro e o maior fecha a canção.', 1.6) }
+    // deserto dos ossos: relogio de sol e dunas
+    { const c = vaga2(-98, 26, 5.5); [['Oeste', -4.6, 0], ['Norte', 0, -4.6], ['Leste', 4.6, 0], ['Sul', 0, 4.6]].forEach(([n, dx, dz], k) => { P('reg/pilar', c[0] + dx, c[1] + dz, .8, 1, .6); S('relogio', c[0] + dx, c[1] + dz, 2, 'Tocar o pilar do ' + n, { k }) }); sinal([c[0], c[1]], 'Comece onde o sol morre. Depois, de onde vem o frio. Então, onde o sol nasce. Termine para o lado do mar.') }
+    ;[[-84, -30], [-92, -44], [-106, -34], [-112, -14], [-100, -58], [-88, 40], [-110, 44], [-96, 64]].forEach(([x, z], k) => { const q = vaga2(x, z, 1.4); P('reg/duna', q[0], q[1], k, 1.15, .7); S('duna', q[0], q[1], 1.9, 'Cavar a duna', { k }) })
+    { const q = vaga2(-104, -2, 3.4); P('reg/caveira', q[0], q[1], .7, 1.7, 1.9); P('reg/costela', q[0] - 3.4, q[1] - 3, .8, 1.5, 1.4); sinal([q[0] + 2.8, q[1] + 2.2], 'Oito dunas escondem o que o dragão engoliu. Procure as que têm um osso espetado.') }
+    // ilhas dos naufragos: garrafas, o naufrago, o navio e o xis do pirata
+    ;[[-3.5, 81], [21, 88], [-23, 86], [27, 105], [-25, 105]].forEach(([x, z], k) => { const q = vaga2(x, z, 1); P('reg/garrafa', q[0], q[1], k, 1.1); S('garrafa', q[0], q[1], 1.7, 'Abrir a garrafa', { k }) })
+    P('mundo/xis', 1, 101, .5, 1); S('xis2', 1, 101, 2, 'Cavar'); sinal([3.4, 76], 'Aqui o mar levou tudo: navio, tesouro e juízo. Cinco garrafas boiaram até as ilhas. Juntas, contam onde cavar. Onde não há ponte, há pedra; onde não há pedra, pule.')
+    { const q = vaga2(-19, 80, 1.6); ocultos.push({ id: 'naufrago', x: q[0], z: q[1], rot: .8 }); blocos.push([q[0], q[1], .6]) }
+    P('reg/navio', -47, 90.5, 2.2, 1.25, 2.6); entradas[905] = [-42.6, 93.4]
+    // estrelas caidas: doze, espalhadas
+    ;[[76, 62], [116, 30], [90, -48], [114, -60], [58, -112], [14, -112], [-40, -106], [-62, -84], [-114, -70], [-112, 16], [44, 90], [-21, 101]].forEach(([x, z]) => estrelas.push(vaga2(x, z, 1)))
+    // baus: dois por regiao, mais um nas ilhas de pedra
+    const bau = (x, z, bom, nv, est, o = {}) => { baus.push({ x, z, bom, nv, est, rot: .8, ...o }); blocos.push([x, z, .85]) }
+    for (const [g, x, z, bom] of [['pantano', 112, 6, 0], ['pantano', 80, -36, 1], ['pantano', 116, 60, 1], ['cristal', -26, -90, 0], ['cristal', 60, -84, 1], ['cristal', -52, -114, 1], ['ossos', -80, 58, 0], ['ossos', -114, -46, 1], ['ossos', -90, -72, 1], ['ilhas', 24, 100, 0], ['ilhas', -16, 104, 1]]) { const q = vaga2(x, z, 1.5); bau(q[0], q[1], !!bom, REGIOES[g].nivel + 2, REGIOES[g].est) } bau(44.6, 87, true, 20, 'solar'); bau(LAGOAS[1][0], LAGOAS[1][1], true, 17, 'bosque')
+    // titas: um por regiao, com clareira
+    for (const [g, x, z] of [['pantano', 98, -34], ['cristal', -30, -104], ['ossos', -104, -86], ['ilhas', 23, 104]]) { const q = g === 'ilhas' ? [x, z] : vaga2(x, z, 4), R = REGIOES[g]; ninhos.push({ x: q[0], z: q[1], tipo: R.forte, nivel: R.nivel + 4, elite: true, tita: g }); clareiras.push([...q, g === 'ilhas' ? 4 : 7]) }
+    // natureza e bandos
+    const naClareira = (x, z, d = 0) => clareiras.some(c => Math.hypot(c[0] - x, c[1] - z) < c[2] + d), calmo2 = (x, z, d) => d > 6 && seg.some(s => s.id === 'viagem' && Math.hypot(s.x - x, s.z - z) < 14) || seg.some(s => /fatuo|nota|relogio|viagem|xis2/.test(s.id) && Math.hypot(s.x - x, s.z - z) < d) || ocultos.some(s => Math.hypot(s.x - x, s.z - z) < d) || Object.values(entradas).some(s => Math.hypot(s[0] - x, s[1] - z) < d)
+    let c2 = 0; for (let i = 0; i < 9000 && c2 < 560; i++) { const x = (r2() * 2 - 1) * (LIM + 6), z = (r2() * 2 - 1) * (LIM + 6), g = regiao(x, z), borda = Math.max(Math.abs(x), Math.abs(z)) > LIM - 2; if (!FORA.includes(g) || agua(x, z) || (borda && g === 'ilhas')) continue; if (!borda && (r2() > (g === 'ilhas' ? .9 : g === 'ossos' ? .5 : .72) || !chao(x, z, 1.7) || naTrilha(x, z) || naClareira(x, z) || calmo2(x, z, 3.4))) continue
+      const m = sorte(FL2[g]), v = m.startsWith('vila/'), e = v ? /rock/.test(m) ? 5 + r2() * 3 : 3.2 + r2() * 1.4 : m === 'reg/costela' ? 1 + r2() * .5 : .95 + r2() * .55; P(m, x, z, r2() * 6.28, e, borda ? 0 : /taboa/.test(m) ? 0 : /palm|tree|arv/.test(m) ? .5 : /costela/.test(m) ? 1.1 * e : /coral/.test(m) ? .45 : .7 * (v ? 1 : e), /tree/.test(m) ? .3 : 0); c2++ }
+    for (const [x, z, R] of LAGOAS) for (let k = 0; k < 3; k++) { const a = r2() * 6.28, d = R * (.62 + r2() * .2); pecas.push(['reg/vitoria', x + Math.sin(a) * d, -.26, z + Math.cos(a) * d, a, 1 + r2() * .5]) }
+    // bandos: tres a cinco monstros juntos. nas regioes novas e tambem nas antigas
+    const bando = (g, n, larg, nivel, min, lim) => { const q = REGIOES[g]; let k = 0; for (let i = 0; i < 2600 && k < n; i++) { const x = (r2() * 2 - 1) * lim, z = (r2() * 2 - 1) * lim; if (regiao(x, z) !== g || anel(x, z) < min || !livre(x, z, 1.4) || naClareira(x, z, 4) || calmo2(x, z, 9) || seg.some(s => /oferta|memIni|mare|corr/.test(s.id) && Math.hypot(s.x - x, s.z - z) < 9) || ninhos.some(o => Math.hypot(o.x - x, o.z - z) < larg)) continue
+      const t = g === 'vila' ? 2 : 3 + Math.floor(r2() * 3), base = sorte(q.tab || ['gosma', 'gosma', 'cogumelo']); for (let j = 0; j < t; j++) { const a = j * 6.28 / t + r2(), d = 1.5 + r2() * 1.4, u = x + Math.sin(a) * d, v = z + Math.cos(a) * d; if (!livre(u, v, .8) || agua(+u.toFixed(1), +v.toFixed(1))) continue; const chefinho = j === 0 && k % 4 === 0 && q.forte; ninhos.push({ x: +u.toFixed(1), z: +v.toFixed(1), tipo: chefinho ? q.forte : r2() < .7 ? base : sorte(q.tab || ['gosma']), nivel: nivel + (k % 3 === 0 ? 1 : 0), elite: !!chefinho && k % 8 === 0 }) } k++ } }
+    bando('vila', 4, 7, 2, 17, 30); for (const g of ['bosque', 'praia', 'picos', 'queimada']) bando(g, 6, 7.5, REGIOES[g].nivel + 1, 38, 72); for (const g of ['pantano', 'cristal', 'ossos']) bando(g, 15, 10.5, REGIOES[g].nivel, 0, LIM - 6); bando('ilhas', 11, 6, REGIOES.ilhas.nivel, 0, LIM - 6)
+    let c3 = 0; const CO = { pantano: ['erva', 'erva', 'ferro'], cristal: ['cristal', 'cristal', 'erva_fria'], ossos: ['ouro', 'ferro', 'cristal'], ilhas: ['erva_sol', 'ouro'] }; for (let i = 0; i < 2000 && c3 < 26; i++) { const x = (r2() * 2 - 1) * (LIM - 6), z = (r2() * 2 - 1) * (LIM - 6); if (!chao(x, z, 1.4) || naTrilha(x, z) || seg.some(s => Math.hypot(s.x - x, s.z - z) < 4)) continue; coletas.push({ x, z, tipo: sorte(CO[regiao(x, z)]), rot: r2() * 6 }); blocos.push([x, z, .5]); c3++ }
+  }
+  P('mundo/placa', 4.8, 1.4, .8, 1, .35); S('placa', 4.8, 1.4, 1.8, 'Ler os rumores', { fala: 'RUMORES DA VILA. Um velho pesca sozinho na Praia do Sol e resmunga de uma chave. Um eremita nos Picos Gelados só responde charadas. Na Terra Queimada, quatro colunas piscam para quem toca o guardião. No Bosque, uma estátua de pedra tem fome. Na praia, três tambores esperam a conta certa. E dizem que quem junta quatro pedaços de coração fica mais forte para sempre. Quem passa das quatro regiões acha outras quatro: brejo, cristal, ossos e mar. E em cada uma dorme um titã.' })
+  const base = (x, z) => Math.abs(x) < LIM && Math.abs(z) < LIM && !(x < -26.6 && z < -9.5 && x > -28.4 && z > -28.4) && !(z < -26.6 && x < -5.5 && z > -28.4 && x > -28.4)
   return {
-    zona: 0, pecas, blocos, dentro: (x, z) => base(x, z) && !agua(x, z), dentroAr: base, agua, regiao, anel, pontes, lago: LAGO, inicio: [0, 0], segredos: seg, moedas, ocultos, entradas, coletas, armadilhas: [],
+    zona: 0, pecas, blocos, dentro: (x, z) => base(x, z) && !agua(x, z), dentroAr: base, lim: LIM, agua, fundo, regiao, anel, pontes: [...pontes, ...PASSA], estrelas, lago: LAGO, inicio: [0, 0], segredos: seg, moedas, ocultos, entradas, coletas, armadilhas: [],
     brilhos, acoes: [{ t: 'descer', x: -17, z: -25.2, raio: 2.4, texto: 'Entrar na dungeon' }], baus, chefes: [], ninhos,
   }
 }
@@ -148,7 +204,7 @@ export function mapaDungeon(semente, andar) {
     if (quem && k === Math.max(1, Math.floor(salas.length / 2)) && !npc) { const [x, z] = canto(1, 0); npc = { id: quem.id, x: x - 1, z: z + 1 }; blocos.push([npc.x, npc.z, 1.15]) }
     if (!k) return
     if (!arena) for (let t = 0; t < 1 + (andar > 3 ? 1 : 0); t++) if (r() < .55) { const q = livre(); if (q) armadilhas.push({ x: q[0], z: q[1], r: 1.35, fase: r() * 4 }) }
-    const qt = 2 + Math.floor(r() * 2) + Math.min(3, Math.floor(andar / 3)) + (k === salas.length - 1 ? (chefeDo(andar) ? -9 : 0) : 1)
+    const qt = arena ? 0 : 3 + (andar > 2 ? 1 : 0) + Math.floor(r() * 3) + Math.min(4, Math.floor(andar / 3)) + (ult ? 0 : 1) + (s.w * s.h > 15 ? 1 : 0)
     for (let e = 0; e < qt; e++) ninhos.push({ x: X(s.x) + r() * (s.w - 1) * C, z: X(s.y) + r() * (s.h - 1) * C, tipo: tab[Math.floor(r() * tab.length)], nivel: andar + 1 })
     if (k === salas.length - 1 || r() < .45) { const [x, z] = canto(0, 1); baus.push({ x: x + .4, z: z - .6, bom: k === salas.length - 1, rot: Math.PI / 4 }) }
   })

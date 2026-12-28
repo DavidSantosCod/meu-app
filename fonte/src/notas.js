@@ -1,6 +1,14 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 17, data: '28/12/2026', titulo: 'O mundo ficou três vezes maior', itens: [
+    'Quatro regiões novas, além das antigas: Pântano dos Sussurros, Ilhas dos Náufragos, Floresta de Cristal e Deserto dos Ossos. Do nível 13 ao 25, com 16 monstros novos.',
+    'Pedras de viagem: toque para despertar e depois vá de uma a outra. A primeira fica na praça.',
+    'Um titã dorme em cada região nova. Melhor ir em dupla.',
+    'Bem mais monstros nas dungeons, e bandos espalhados pelo mundo. Cada monstro deixa um pouco menos coisa no chão, para não virar bagunça.',
+    'Quatorze segredos novos, dois moradores escondidos, três dungeons secretas e mais oito pedaços de coração.',
+    'O mapa agora tem a visão de perto e a do mundo todo.',
+  ] },
   { v: 16, data: '27/12/2026', titulo: 'Ícones novos dos conjuntos', itens: [
     'Os 18 conjuntos ganharam ícones refeitos a partir das armaduras novas: elmo, peitoral, luvas, botas e capa de cada um.',
   ] },

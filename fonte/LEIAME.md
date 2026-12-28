@@ -95,3 +95,11 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - Posição, lugar do morador (`pe`) e bloqueios (`bl`) ficam em `NPCS`, no `src/dados.js`. Fotos da vila: `node t42.mjs /tmp/v '[[x,z,zoom]]'`.
 - Tela de encantar: função `encanta` em `src/ui.js`, teste `t43.mjs`. Não use a classe CSS `pc` em peças da tela: ela marca o `body` no computador.
 - Ícones dos conjuntos: folhas do GPT em `skin/icones/`; `python3 skin/icones/recorta.py` recorta e monta `site/ui/conj.webp` (10 x 9, ordem em `ICO_SETS`). Fotos: `t44.mjs`.
+
+## Mundo de fora (v17)
+
+- `src/mapa.js`: `LIM` é a metade do tamanho do mundo; `ILHAS`, `PASSA` (pontes), `PEDRAS` e `LAGOAS` desenham a água; `trilhas` são os caminhos. O bloco MUNDO DE FORA usa um sorteio próprio (`r2`), para não mexer no que já existia. `bando(regiao, quantos, distancia, nivel, ...)` espalha grupos de monstros.
+- Regiões em `REGIOES`, monstros com `mod` (modelo aproveitado) e `tinta`/`tf` (cor) em `src/dados.js`. Titãs: ninho com `tita: <região>`.
+- Monstros por sala da dungeon: `qt` em `mapaDungeon`. A chance de item por monstro comum cai com `dg` em `src/sala.js`.
+- Cenários: `blender/regioes.py` (prévia: `ver_regioes.py`). O mundo é montado uma vez e reaproveitado (`mundoFixo` em `src/mundo3d.js`).
+- Testes: `node mundo_ok.mjs` (contagens, tudo alcançável, mapa em `/tmp/mundo.ppm`), `t45.mjs` (todos os segredos novos), `t46.mjs` (desfile dos monstros).
