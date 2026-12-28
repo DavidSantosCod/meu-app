@@ -1,6 +1,12 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 15, data: '27/12/2026', titulo: 'Praça dos ofícios', itens: [
+    'Corrigido: no computador a tela do jogo aparecia encolhida num canto.',
+    'Encantar ficou claro: o que você veste fica num quadro verde, e a mochila em outro. A peça escolhida mostra um selo de Equipado ou Na mochila.',
+    'Os moradores agora ficam em volta da praça, de frente para você, com o ofício escrito em cima.',
+    'Cada um ganhou seu lugar: forja acesa, tenda de armas, mercado, estufa de flores, biblioteca, caldeirão, boca de mina, círculo de cristal e mural de missões.',
+  ] },
   { v: 14, data: '27/12/2026', titulo: 'Menos bagunça, mais encantos', itens: [
     'Cai menos coisa no chão: o ouro vem em menos pilhas, com o mesmo total, e há menos materiais e peças comuns.',
     'Pergaminhos de encantar caem quase o dobro, e os chefes soltam mais bênçãos.',

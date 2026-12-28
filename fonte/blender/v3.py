@@ -458,17 +458,7 @@ def merc(M):
     for k,(rr,z) in enumerate(((.42,1.95),(.41,2.05),(.34,2.14),(.22,2.2))): tubo(M,(0,.0,z-.06),(0,.0,z+.06),rr,rr*.95,'#ff9a2a' if k%2==0 else '#f0801a',12); 
     gema(M,(0,-.42,2.0),.065,'#59d4ff'); petala(M,(0,-.4,2.05),(0,.2,1),.3,.16,'#ffffff',0); [varre([(0,-.42,1.63),(s*.12,-.44,1.60),(s*.22,-.42,1.68)],[(.03,.03),(.028,.028),(.004,.004)],'#4a2417',M,5) for s in(-1,1)]; aventalF(M,'#8a2f5a','#ffcf4a')
 np_('mercador',merc)
-def banca(n,c1,c2,itens):
-    M=Malha(); M.add(*pedra((0,0,.45),(1.2,.5,.42),3,.04,.0),'#8a5a32',.07); M.add(*pedra((0,0,.9),(1.3,.6,.05),3,.04,.0),'#b07a45',.05); [tubo(M,(s*1.15,y,0),(s*1.15,y,2.5 if y>0 else 2.2),.05,.05,'#6b4327',6) for s in(-1,1) for y in(.5,-.6)]
-    for i in range(8): x0=-1.36+i*.34; q=[V((x0,.62,2.6)),V((x0+.34,.62,2.6)),V((x0+.34,-.85,2.12)),V((x0,-.85,2.12))]; f=[V((x0,-.85,2.12)),V((x0+.34,-.85,2.12)),V((x0+.17,-.87,1.9))]; c=c1 if i%2 else c2; M.add(q,[(0,3,2,1)],c,.03); M.add([v-V((0,0,.02)) for v in q],[(0,1,2,3)],c,.03); M.add(f,[(0,2,1)],c); M.add([v+V((0,.01,0)) for v in f],[(0,1,2)],c)
-    itens(M); M.objeto('banca/'+n,sombra=.08)
-banca('ervas','#7dc04a','#fff4d8',lambda M:[petala(M,(x,-.1,.95),(math.sin(a),-math.cos(a),1.2),.32,.16,c,0) for x,c in((-.8,'#6fae2c'),(-.3,'#ff7ab8'),(.3,'#8fbf3a'),(.8,'#8fe6ff')) for a in(0,1.2,2.4,3.6,4.8)])
-def pots(M): [ (tubo(M,(x,-.1,.95),(x,-.1,1.12),.13,.13,c,9),tubo(M,(x,-.1,1.12),(x,-.1,1.24),.13,.045,c,9),tubo(M,(x,-.1,1.24),(x,-.1,1.32),.05,.05,'#b87a3c',7)) for x,c in((-.85,'#e3202b'),(-.42,'#3f8ff0'),(.0,'#ff9a2a'),(.42,'#7dde5c'),(.85,'#b76bff'))]
-banca('pocoes','#4a9a58','#eaffd8',pots)
-banca('minerios','#5a6a80','#ffb52a',lambda M:([cristal(M,(x,-.1,.93),.4,.11,c,(.2,i*.3-.4),b) for i,(x,c,b) in enumerate(((-.8,'#cfd6e0',False),(-.25,'#ffcf3a',False),(.3,'#b76bff',True),(.8,'#59d4ff',True)))]))
-banca('escriba','#6a2fb0','#f2e6c8',lambda M:[(tubo(M,(x-.16,y,z),(x+.16,y,z),.07,.07,'#f6e6b8',8),tubo(M,(x-.02,y,z),(x+.02,y,z),.078,.078,c,8)) for x,y,z,c in((-.8,-.2,1.02,'#e3202b'),(-.8,.0,1.02,'#3f8ff0'),(-.8,-.1,1.15,'#ffcf3a'),(.0,-.1,1.02,'#b76bff'),(.6,-.2,1.02,'#e3202b'),(.6,.05,1.02,'#7dde5c'))])
-banca('encantos','#2a4fb0','#bfe9ff',lambda M:[gema(M,(x,-.1,1.25),.15,c,1.4) for x,c in((-.9,'#ff6a1a'),(-.45,'#7fe0ff'),(0,'#ffe83a'),(.45,'#3f7ff0'),(.9,'#fff6b8'))])
-M=Malha(); M.add(*pedra((0,.05,1.3),(1.1,.08,.8),3,.04,.0),'#8a5a32',.07); [tubo(M,(s*1.05,.05,0),(s*1.05,.05,2.3),.07,.07,'#6b4327',6) for s in(-1,1)]; [placa(M,[(x-w,z-h),(x+w,z-h),(x+w,z+h),(x-w,z+h)],-.06,.02,'#f6e6b8',.04) for x,z,w,h in((-.6,1.5,.25,.32),(.05,1.35,.27,.36),(.68,1.55,.22,.3),(-.55,.85,.22,.2))]; [gema(M,(x,-.09,z),.035,'#e3202b',1,False) for x,z in((-.6,1.78),(.05,1.67),(.68,1.82))]; M.objeto('banca/quadro')
+exec(open('/home/claude/web/blender/oficios.py').read()); [f() for f in OFICIOS] # barracas dos oficios
 # itens soltos
 M=Malha(); tubo(M,(-.24,0,.2),(.24,0,.2),.09,.09,'#f6e6b8',9,.04); [tubo(M,(s*.24,0,.2),(s*.3,0,.2),.05,.04,'#b07a45',7) for s in(-1,1)]; tubo(M,(-.03,0,.2),(.03,0,.2),.1,.1,'#e3202b',9); M.objeto('item/pergaminho')
 for n,c in(('fogo','#ff6a1a'),('gelo','#8fe6ff'),('raio','#ffe83a'),('agua','#3f7ff0'),('luz','#fff6b8')): M=Malha(); gema(M,(0,0,.32),.2,c,1.3); M.objeto('item/pedra_'+n)

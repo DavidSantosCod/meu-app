@@ -88,3 +88,9 @@ Cenários e armas: KayKit, de Kay Lousberg (CC0). Heróis: Meshy. Interface e co
 
 ## Drops e encanto divino
 Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas, andares 1, 2, 4 e 5): 63 itens antes, 42 depois; pergaminhos comuns 3,3 -> 5,7; divinos 0,46. `d_arma`/`d_armadura`: `chance(n, 2)` = 100. Animação: `revelar()` em `src/ui.js`. Teste: `t41.mjs`.
+
+## Praça dos ofícios
+
+- As barracas ficam em `blender/oficios.py` (uma função por morador). Prévia rápida: `python3 blender/ver_oficios.py` gera `/tmp/of.png`. Para levar ao jogo: `python3 blender/v3.py && node empacotar_v3.mjs`.
+- Posição, lugar do morador (`pe`) e bloqueios (`bl`) ficam em `NPCS`, no `src/dados.js`. Fotos da vila: `node t42.mjs /tmp/v '[[x,z,zoom]]'`.
+- Tela de encantar: função `encanta` em `src/ui.js`, teste `t43.mjs`. Não use a classe CSS `pc` em peças da tela: ela marca o `body` no computador.

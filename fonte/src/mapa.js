@@ -8,8 +8,8 @@ export function mapaVila() {
   const P = (m, x, z, rot, esc, raio = 0, y = 0) => { pecas.push([m, x, y, z, rot, esc]); if (raio) blocos.push([x, z, raio]) }
   // vila
   P('vila/building_tavern_red', -12, 9, R90, 4.4, 2.9); P('vila/building_home_A_red', -9.5, 15.5, R90, 4.4, 2.2)
-  P('vila/building_home_B_red', -14.5, 1.5, R90, 4.2, 2.5); P('vila/building_blacksmith_blue', -2, 20.5, Math.PI, 4.2, 2.9)
-  P('vila/building_market_red', 4.5, 13, .75, 3.7, 3); P('vila/building_church_blue', -16.5, 21, 2.2, 4.6, 3)
+  P('vila/building_home_B_red', -16.5, -.2, R90, 4.2, 2.5); P('vila/building_blacksmith_blue', -2, 20.5, Math.PI, 4.2, 2.9)
+  P('vila/building_market_red', -11, 2.2, .85, 3.7, 2.3); P('vila/building_church_blue', -16.5, 21, 2.2, 4.6, 3)
   P('vila/building_home_A_blue', -20.5, 12, R90, 4.4, 2.2); P('vila/building_well_red', -5.8, 6.8, .5, 2.8, 1.2)
   P('vila/barrel', -13.6, 5.4, 0, 5, .6); P('vila/crate_A_big', -8.9, 12.2, .4, 5, .7); P('vila/sack', 1.6, 10.6, 0, 6)
   P('vila/wheelbarrow', 1.2, 16.8, 1, 5); P('vila/weaponrack', -5, 17.6, 2.4, 5); P('vila/target', 5.5, 21.5, -2.3, 5, .6)
@@ -33,7 +33,7 @@ export function mapaVila() {
   const brilhos = [[-20.9, -25.3, 0xff9a3d, 3, 1.8], [-13.1, -25.3, 0xff9a3d, 3, 1.8], [-17, -27.1, 0x9a4dff, 5.5, 1.5, 1], [-17, -26.6, 0xd9a8ff, 2.2, 1.3, 1]]
   // segredos da vila
   const seg = [], S = (id, x, z, raio, texto, o = {}) => seg.push({ id, x, z, raio, texto, ...o })
-  ;[[12.6, -8.4], [-9.2, 3.4], [12.4, 15.6], [-1.6, -17.6]].forEach(([x, z], k) => { const el = ['raio', 'fogo', 'gelo', 'agua'][k]; P('mundo/menir_' + el, x, z, .8, 1, .55); S('menir', x, z, 2.1, 'Tocar o menir', { el }) })
+  ;[[12.6, -8.4], [-5.6, 12.4], [12.4, 15.6], [-1.6, -17.6]].forEach(([x, z], k) => { const el = ['raio', 'fogo', 'gelo', 'agua'][k]; P('mundo/menir_' + el, x, z, .8, 1, .55); S('menir', x, z, 2.1, 'Tocar o menir', { el }) })
   P('mundo/placa', -3.4, -3.4, .8, 1, .35); S('placa', -3.4, -3.4, 2, 'Ler a placa', { fala: 'O fogo derrete o gelo. O gelo vira água. A água chama o raio. Quem ouvir as pedras nessa ordem será ouvido.' })
   S('poco', -5.8, 6.8, 2.5, 'Jogar 50 de ouro'); P('mundo/arco', -23.4, 22.6, 2.3, 1, 0); blocos.push([-24.3, 21.6, .5], [-22.5, 23.6, .5]); S('arco', -23.4, 22.6, 2.4, 'Olhar o arco')
   // o rio em volta da vila, com quatro pontes; pulando da para atravessar em qualquer lugar
@@ -49,6 +49,8 @@ export function mapaVila() {
     const x = r() * 58 - 29, z = r() * 58 - 29; if (x * x + z * z < 150 || (x < -5 && z < -5) || (z < -6 && x > -5 && x < 20) || (z > 0 && x < 10 && x > -26) || naPonte(x * 1.08, z * 1.08) || blocos.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + 1.8)) continue
     const e = 3 + r() * 1.3; if (n % 6 === 5) P('vila/' + ped[n % 3], x, z, r() * 6, e * 1.6, .7); else P('vila/' + arv[n % 5], x, z, r() * 6, e, n % 5 === 3 ? 2 : .55, .3); n++
   }
+  // nada de arvore na frente da praca dos oficios
+  for (let i = pecas.length - 1; i >= 0; i--) { const [m, x, , z] = pecas[i]; if (/tree|rock/.test(m) && x > 4 && z > -9 && Math.hypot(x, z) < 18.5) { const k = blocos.findIndex(b => b[0] === x && b[1] === z); if (k >= 0) blocos.splice(k, 1); pecas.splice(i, 1) } }
   const altares = [[60, 22], [-20, 57], [-24, -60], [-60, -22]], baus = [{ x: 53, z: -12.4, bom: true, nv: 8, est: 'bosque', rot: .8, ilha: 1 }], ninhos = [], livre = (x, z, d) => !blocos.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + d) && !agua(x, z)
   altares.forEach(([x, z], k) => { const g = regiao(x, z); P('mundo/altar', x, z, .8, 1.25, .8); S('altar', x, z, 2.5, 'Tocar o altar', { reg: g }) })
   P('mundo/xis', 24, 58, .5, 1); S('xis', 24, 58, 2, 'Cavar'); P('mundo/placa', 6, 39, .8, 1, .35); S('placa', 6, 39, 2, 'Ler a placa', { fala: 'Da placa, vinte passos para o nascer do sol e vinte para o mar. Assinado: um pirata que esqueceu a pá.' }); P('mundo/placa', 39, 6, .8, 1, .35); S('placa', 39, 6, 2, 'Ler a placa', { fala: 'No meio do lago há uma ilha. O barco afundou. As pedras, não.' })
@@ -65,14 +67,14 @@ export function mapaVila() {
   const novos = [['dungeon/keg', -15.6, 11.6, .4, 1.1], ['dungeon/barrel_small_stack', -5.6, 22.8, 1, 1], ['vila/crate_A_big', -20.4, 24.6, .7, 5], ['vila/barrel', 8.6, -23.6, 0, 5], ['vila/sack', -3.8, -11.8, 1.2, 6], ['vila/crate_A_big', 12.4, 21.6, .2, 5]]
   for (const [m, x, z, rot, e] of novos) P(m, x, z, rot, e, .6)
   ;[[-13.6, 5.4], [-8.9, 12.2], [1.6, 10.6], [8, -16.6], [-25.4, -13.6], [-8.6, -25.2], ...novos.map(n => [n[1], n[2]])].forEach(([x, z], k) => S('vasc', x, z, k === 4 || k === 5 ? 2.4 : 1.9, 'Vasculhar', { k }))
-  const moedas = [[-10.6, 5.3], [-17.6, 17.2], [5.6, -24.4], [-20.7, 9], [-9.4, -13.2], [13.8, -18.2], [51.7, -13.9], [33.1, 5.5], [27, -27.2], [-28.4, 27]]
+  const moedas = [[-14.6, 5], [-17.6, 17.2], [5.6, -24.4], [-20.7, 9], [-9.4, -13.2], [13.8, -18.2], [51.7, -13.9], [33.1, 5.5], [27, -27.2], [-28.4, 27]]
   S('sino', -14.6, 23.6, 2.2, 'Tocar o sino'); S('alvo', 5.5, 21.5, 2.3, 'Treinar no alvo')
   ;[[-25.3, -19.5], [-8.7, -19.5], [-25.3, -24.4]].forEach(([x, z], k) => { P('dungeon/torch_mounted', x, z, .8, 1.5, .3); S('tocha', x, z, 1.9, 'Acender a tocha', { k }) })
   P('mundo/placa', -12.6, 24.4, .8, 1, .35); S('placa', -12.6, 24.4, 1.8, 'Ler a placa', { fala: 'Três badaladas acordam quem dorme debaixo da igreja. Nem duas, nem quatro. Depois, silêncio.' })
   P('mundo/placa', -13.4, -9.6, .8, 1, .35); S('placa', -13.4, -9.6, 1.8, 'Ler a placa', { fala: 'Três tochas apagadas guardam as ruínas. Quem acender todas antes da primeira esfriar verá o que a sombra esconde.' })
   P('mundo/placa', 1.8, 4.2, .8, 1, .35); S('placa', 1.8, 4.2, 1.8, 'Ler o mural', { fala: 'PROCURA-SE: dez moedas antigas perdidas pela vila e arredores. Dizem que gostam de se esconder atrás das casas, nas ruínas, no trigo, na ponte e até na ilha. E quem vasculha barris e caixotes sempre acha alguma coisa.' })
   baus.push({ x: 9.4, z: -25.6, bom: false, nv: 2, est: 'bosque', rot: .3 }, { x: -24.8, z: 16.4, bom: false, nv: 3, est: 'bosque', rot: 1.2 }); blocos.push([9.4, -25.6, .8], [-24.8, 16.4, .8])
-  for (let i = 0; i < 4; i++) P('vila/fence_wood_straight', 9.4 + i * 2.6, -10.2, 0, 4.4); P('vila/tent', 13.6, 18.4, -.4, 5.4, 1.5); P('dungeon/keg', 11.2, 17, 2, 1, .5);
+  for (let i = 1; i < 4; i++) P('vila/fence_wood_straight', 9.4 + i * 2.6, -10.2, 0, 4.4); P('vila/tent', 13.6, 18.4, -.4, 5.4, 1.5); P('dungeon/keg', 11.2, 17, 2, 1, .5);
   // ---- mundo secreto: enigmas, moradores escondidos e entradas de dungeons secretas. vaga(): acha um lugar livre perto do ponto pedido
   const vaga = (x, z, d = 1.6) => { for (let R = 0; R < 14; R += .7) for (let a = 0; a < 6.3; a += .5) { const u = x + Math.sin(a) * R, v = z + Math.cos(a) * R; if (base0(u, v) && livre(u, v, d) && regiao(u, v) === regiao(x, z)) return [+u.toFixed(1), +v.toFixed(1)] } return [x, z] }, base0 = (x, z) => Math.abs(x) < 66 && z > -66 && z < 62
   const ocultos = [], entradas = {}, por = (m, q, rot, e, raio) => P(m, q[0], q[1], rot, e, raio)

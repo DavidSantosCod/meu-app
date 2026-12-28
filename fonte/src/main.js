@@ -35,7 +35,7 @@ let gente = [], colh = [], extras = {}
 function povoar() {
   gente = []; colh = []; extras = {}; const h = J?.h, raiz = zona3d.raiz; if (!h) return
   if (!mapaAtual.zona) {
-    for (const n of NPCS) if (resgatado(h, n.id)) { const fz = Math.cos(n.rot), fxx = Math.sin(n.rot); if (n.banca) { const b = feito('banca/' + n.banca); b.position.set(n.x, 0, n.z); b.rotation.y = n.rot; raiz.add(b); if (!mapaAtual.blocos.some(q => q[3] === n.id)) mapaAtual.blocos.push([n.x, n.z, 1.1, n.id]) } const ld = n.banca && n.banca !== 'quadro', q = morador(n, n.banca === 'quadro' ? n.x + fxx * 1.3 : ld ? n.x + fxx * 1.25 + fz * 1.15 : n.x, n.banca === 'quadro' ? n.z - fz * .2 : ld ? n.z + fz * 1.25 - fxx * 1.15 : n.z, n.rot); q.n = n; gente.push(q) }
+    for (const n of NPCS) if (resgatado(h, n.id)) { const [px, pz] = naBanca(n, ...n.pe), b = feito('banca/' + n.banca); b.position.set(n.x, 0, n.z); b.rotation.y = n.rot; raiz.add(b); if (!mapaAtual.blocos.some(q => q[3] === n.id)) for (const [l, f, r] of n.bl) mapaAtual.blocos.push([...naBanca(n, l, f), r, n.id]); const q = morador(n, px, pz, n.rot); q.n = n; gente.push(q); oficio(n) }
     for (const o of mapaAtual.ocultos) { const n = OCULTOS[o.id], q = morador({ ...n, rot: o.rot, x: o.x, z: o.z }, o.x, o.z, o.rot); q.n = { ...n, rot: o.rot, x: o.x, z: o.z }; q.sec = o.id; gente.push(q) }
     extras.ent = {}; for (const z of [901, 902, 903]) if (entradaAberta(h, z)) porEntrada(z)
     extras.moe = {}; mapaAtual.moedas.forEach(([x, z], k) => { if (h.moe?.[k]) return; const m = peca('dungeon/coin_stack_large', .8); m.position.set(x, 0, z); raiz.add(m); extras.moe[k] = m })
@@ -219,6 +219,16 @@ function vestir() { const j = J, k = chaveVis(j.h); if (j.hv && j.gv === k) retu
 // Troca de skin: clarao dourado que cobre o heroi enquanto o corpo muda
 function brilhoSet(x, z) { fx.pilarLuz(x, z, 1.5, 'luz', 1); fx.subir(x, z, '#ffd24a'); fx.clarao(x, 1.2, z, '#ffe9a0', 6, .5); fx.onda(x, z, 6, '#ffd24a', .8); fx.espera(.2, () => fx.onda(x, z, 4, '#fff0b0', .6)); P.jorro(x, 1, z, 50, 5, { cor: ['#ffd24a', '#fff2b0', '#ffffff'], t: 1.1, s0: .45, tp: 1, g: 3, vy: 3 }); Luz.clarao(x, 1.8, z, '#ffd24a', 70, 1) }
 quandoSkin(() => { if (previa) mostrarPrevia(); if (!J) return; if (J.hv && J.hv.vis.s && !J.hv.pele) { J.gv = 0; vestir() } for (const p of J.jog.values()) if (p.hv?.vis.s && !p.hv.pele) p.g = 0 })
+// ponto da barraca (lado, frente) no chao da vila
+function naBanca(n, l, f) { const s = Math.sin(n.rot), c = Math.cos(n.rot); return [n.x + c * l + s * f, n.z - s * l + c * f] }
+// a barraca trabalha: fumaca e fagulha na forja, bolhas no caldeirao, brilho no cristal
+function oficio(n) {
+  const v = { ferreiro: [-.75, -.8, 3.5], alquimista: [-.55, .4, 1.2], encantadora: [0, 0, 1.6] }[n.id]; if (!v) return; const [x, z] = naBanca(n, v[0], v[1]); let q = 0
+  zona3d.vivos.push((t, dt) => { if (!J || Math.hypot(J.x - x, J.z - z) > 20 || (q -= dt) > 0) return; const a = Math.random() - .5, b = Math.random() - .5
+    if (n.id === 'ferreiro') { q = .22; P.solta(x + a * .3, v[2], z + b * .3, { vy: .9, vx: .25, cor: '#8d8f99', t: 1.6, s0: .34, s1: .8 }); if (a > .1) { const [u, w] = naBanca(n, -.75, .1); P.solta(u + b * .5, .8, w, { vy: 1.5, vx: a, cor: '#ffb03a', t: .5, s0: .13, s1: 0 }) } }
+    else if (n.id === 'alquimista') { q = .3; P.solta(x + a * .7, v[2], z + b * .7, { vy: .7, cor: a > 0 ? '#7dff5a' : '#b8ff8a', t: 1.1, s0: .2, s1: .04 }) }
+    else { q = .2; P.solta(x + a * 1.6, .5 + Math.random() * 1.6, z + b * 1.6, { vy: .5, cor: ['#ff9a5a', '#7fe0ff', '#ffe83a', '#7fa8ff'][Math.floor(Math.random() * 4)], t: 1, s0: .16, s1: 0 }) } })
+}
 function mudarZona(z) {
   if (J?.hv) tocar('portal')
   const j = J, volta = j.zona && !z; j.golpes = []; j.pocas = []; j.rol = j.pulo = null; j.vistoChefe = 0; j.luta = false; for (const c of [j.mon, j.loot]) { for (const o of c.values()) cena.remove(o.raiz || o.m); c.clear() } for (const p of j.jog.values()) if (p.hv) { cena.remove(p.hv.raiz); p.hv = null }
@@ -294,7 +304,7 @@ let acao = null
 function verAcao() {
   const j = J; let a = null, md = 9; const tenta = (d, r, o) => { if (d < r && d < md) { md = d; a = o } }, D = o => Math.hypot(o.x - j.x, o.z - j.z)
   if (!j.morto) {
-    mapaAtual.baus.forEach((b, i) => { if (!j.baus[i]) tenta(D(b), 2.7, { t: 'bau', i, texto: 'Abrir baú' }) }); for (const q of mapaAtual.acoes) tenta(D(q), q.raio, q.t === 'descer' && chefeVivo() ? { t: 'preso', texto: 'Derrote o chefe para descer' } : q); for (const q of gente) tenta(D(q.n && !q.preso && !j.zona ? { x: q.n.x + Math.sin(q.n.rot) * .8, z: q.n.z + Math.cos(q.n.rot) * .8 } : q), q.preso ? 2.6 : 2.7, q.preso ? { t: 'solta', q, texto: 'Soltar ' + q.n.nome.split(',')[0] } : q.sec ? { t: 'seg', s: { id: 'oculto', k: q.sec, x: q.x, z: q.z }, texto: 'Falar com ' + q.n.nome } : { t: 'npc', q, texto: q.n.texto })
+    mapaAtual.baus.forEach((b, i) => { if (!j.baus[i]) tenta(D(b), 2.7, { t: 'bau', i, texto: 'Abrir baú' }) }); for (const q of mapaAtual.acoes) tenta(D(q), q.raio, q.t === 'descer' && chefeVivo() ? { t: 'preso', texto: 'Derrote o chefe para descer' } : q); for (const q of gente) tenta(D(q), q.preso ? 2.6 : 2.7, q.preso ? { t: 'solta', q, texto: 'Soltar ' + q.n.nome.split(',')[0] } : q.sec ? { t: 'seg', s: { id: 'oculto', k: q.sec, x: q.x, z: q.z }, texto: 'Falar com ' + q.n.nome } : { t: 'npc', q, texto: q.n.texto })
     for (const c of colh) if (c.m.visible) tenta(D(c), 2, { t: 'colhe', c, texto: COLETAS[c.tipo].texto }); if (extras.ent) for (const z in extras.ent) tenta(D(extras.ent[z]), 2.3, { t: 'ent', z: +z, texto: 'Entrar: ' + SECRETAS[z].nome }); if (extras.moe) for (const k in extras.moe) { const m = extras.moe[k].position; tenta(D(m), 1.7, { t: 'moeda', k, texto: 'Pegar a moeda antiga' }) } for (const s of mapaAtual.segredos || []) if (!(s.id === 'xis' && j.h.seg.xis) && !(s.id === 'vasc' && j.h.vasc?.[s.k]) && !(s.id === 'alvo' && j.h.seg.alvo) && !(s.id === 'tocha' && (j.h.seg.tochas || j.tochas?.[s.k] > j.t))) tenta(D(s) + .4, s.raio + .4, { t: 'seg', s, texto: s.texto }); if (extras.gal) tenta(D(extras.gal.position), 1.9, { t: 'gal', texto: 'Pegar a galinha!' })
   }
   if (!a && !j.morto) for (const p of j.jog.values()) if (p.hv && !p.morto) tenta(D(p.hv), 2.6, { t: 'troca', p, texto: 'Trocar com ' + p.h.nome })
@@ -334,7 +344,7 @@ const nomes = new Map()
 function rotulos(dt) {
   for (let i = NUM.length; i--;) { const n = NUM[i]; n.t += dt; if (n.t > .85) { n.s.remove(); NUM.splice(i, 1); continue } const [x, y] = tela2(n.x, n.y + n.t * 1.3, n.z); n.s.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%) scale(${n.t < .1 ? .6 + n.t * 6 : 1})`; n.s.style.opacity = n.t > .55 ? 1 - (n.t - .55) / .3 : 1 }
   const vis = new Set(), poe = (id, t, x, h, z, k) => { vis.add(id); let s = nomes.get(id); if (!s) { s = document.createElement('span'); $('#rotulos').append(s); nomes.set(id, s) } if (!s.isConnected) $('#rotulos').append(s); if (s.textContent !== t) s.textContent = t; if (s.className !== k) s.className = k; const [a, b] = tela2(x, h, z); s.style.transform = `translate(${a}px,${b}px) translate(-50%,-100%)` }
-  if (J) { for (const p of J.jog.values()) if (p.hv) poe(p.id, p.h.nome, p.hv.x, 2.75, p.hv.z, 'n'); const s = historiaDe(J.h), pronto = (s && (J.h.histP || 0) >= s.n) || J.h.mis.some(m => m.p >= m.n); for (const q of gente) if (Math.hypot(q.x - J.x, q.z - J.z) < 13) poe('npc' + q.n.id, q.preso ? 'Socorro!' : q.n.id === 'capita' && (pronto || J.h.mis.length < 1) ? (pronto ? '?' : '!') : q.nome.split(',')[0], q.x, 2.9, q.z, q.preso || (q.n.id === 'capita' && (pronto || J.h.mis.length < 1)) ? 'n ex' : 'n np') }
+  if (J) { for (const p of J.jog.values()) if (p.hv) poe(p.id, p.h.nome, p.hv.x, 2.75, p.hv.z, 'n'); const s = historiaDe(J.h), pronto = (s && (J.h.histP || 0) >= s.n) || J.h.mis.some(m => m.p >= m.n); for (const q of gente) if (Math.hypot(q.x - J.x, q.z - J.z) < 13) poe('npc' + q.n.id, q.preso ? 'Socorro!' : q.n.id === 'capita' && (pronto || J.h.mis.length < 1) ? (pronto ? '?' : '!') : q.sec ? q.nome.split(',')[0] : q.n.texto, q.x, q.sec || q.preso ? 2.9 : 3.25, q.z, q.preso || (q.n.id === 'capita' && (pronto || J.h.mis.length < 1)) ? 'n ex' : 'n np') }
   for (const [k, s] of nomes) if (!vis.has(k)) { s.remove(); nomes.delete(k) }
 }
 
