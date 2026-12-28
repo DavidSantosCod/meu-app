@@ -199,3 +199,12 @@ input:not([type=range]),textarea{width:100%;border:.17rem solid #b9793a;backgrou
 .recorde{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin:0}.recorde span{display:flex;flex-direction:column;align-items:center;font-size:.85rem;font-weight:700;min-width:5rem}.recorde b{font-size:1.9rem;line-height:1.05;color:#8a3a1c}.cred{text-align:center;display:flex;flex-direction:column;align-items:center;gap:.5rem}.cred h2,.cred h3,.cred p{margin:0}.cred h3{font-size:1.6rem;color:#8a3a1c}.rec.trava{opacity:.72}
 @media(orientation:portrait){.tor,.dias{grid-template-columns:1fr}.jan.conto{height:auto}.cim{height:14rem;flex:none}}
 .jan.baixa{height:auto}.jan.baixa .cont,.jan.baixa .corpo{flex:none}
+/* v21: barra leve, sem moldura: so os espacos, no mesmo jeito dos icones da direita */
+.pc #acoes{background:none;height:2.9rem;padding:0;gap:.45rem}
+.pc #acoes button{width:2.9rem;height:2.9rem;padding:.2rem;border-radius:.62rem;background:#2f1a0ecc;border:.13rem solid #d9a441;box-shadow:0 0 0 .08rem #2a170b,0 .12rem .3rem #0005}
+.pc #acoes .a-h.vazio{background:#2a170b59;border:.13rem solid #d9a44180!important;box-shadow:none}
+.pc #acoes .a-h.vazio kbd{opacity:.65}
+.pc #a-pocao{margin-right:0}.pc #a-carga{margin-right:.55rem}.pc #a-atq{margin-left:.55rem}
+.pc #acoes .cd{inset:0;border-radius:.5rem}
+.pc #b-acao{bottom:calc(var(--b) + 4.1rem)}body.apertado #b-acao,body.apertado #feed{bottom:calc(var(--b) + 4.1rem)}.pc #b-dupla{bottom:calc(var(--b) + 5rem)}
+.pc #acoes #a-pocao>b,.pc #acoes #a-carga>b{position:absolute;left:auto;bottom:auto;right:-.35rem;top:-.45rem;min-width:1.2rem;padding:0 .25rem;background:var(--marrom);color:var(--creme);border:.07rem solid #b9793a;border-radius:1rem;font-size:.75rem;line-height:1.05rem;text-align:center;z-index:1}

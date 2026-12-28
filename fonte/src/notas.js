@@ -1,6 +1,7 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 21, data: '28/12/2026', titulo: 'Barra mais leve', itens: ['No computador, a barra de ações perdeu a moldura de madeira: ficaram só os espaços, no mesmo estilo dos ícones da direita.'] },
   { v: 20, data: '28/12/2026', titulo: 'A rainha sem aurora', itens: [
     'A história ganhou quatro atos, uma vilã e um final. Vésper espera no Trono sem Sol; antes, acendam as oito lanternas, uma em cada região.',
     'Vocês têm uma casa na vila: troféus dos chefes, conjuntos expostos, lareira, cama e horta. A horta cresce com o jogo fechado, e regar a do parceiro adianta a colheita.',
