@@ -1,12 +1,12 @@
 // O que da vida ao mundo: cargas de alma, dupla, pets, casa, torre, chefe da semana e historia. X = o que o main.js empresta.
 import * as T from 'three'
-import { PETS, ALCANCE_PET, PLANTAS, CARGAS, SETS, MATERIAIS, REGIOES, HISTORIA, MONSTROS, CLASSES, OCULTOS, NPCS, ATOS, FIM, CASA, SEMANA, FINAL, TORRE, eTorre, eEspecial, atoDe, chefeSemana, semanaDe, faltaSemana, premioTorre, partidasTorre, nivelTorre, SECRETAS, temaDe, atributos, historiaDe } from './dados.js'
+import { eProva, nomeProva, concluirProva, ESPEC, PETS, ALCANCE_PET, PLANTAS, CARGAS, SETS, MATERIAIS, REGIOES, HISTORIA, MONSTROS, CLASSES, OCULTOS, NPCS, ATOS, FIM, CASA, SEMANA, FINAL, TORRE, eTorre, eEspecial, atoDe, chefeSemana, semanaDe, faltaSemana, premioTorre, partidasTorre, nivelTorre, SECRETAS, temaDe, atributos, historiaDe } from './dados.js'
 import { Pet, trofeu, Heroi, feito, skinDe, P, Luz, chaoBrilho } from './mundo3d.js'
 import { mover } from './mapa.js'
 import { $, el, aviso, feed, spr, sprMat, janela, fecharJanela, semJanela, esc, LIMITE } from './ui.js'
 import { tocar } from './som.js'
 
-export const nomeZona = z => !z ? 'vila' : z === CASA ? 'casa' : z === SEMANA ? 'chefe da semana' : z === FINAL ? 'Trono sem Sol' : eTorre(z) ? `torre ${z - TORRE}` : z >= 900 ? SECRETAS[z].nome : `andar ${z}`
+export const nomeZona = z => !z ? 'vila' : z === CASA ? 'casa' : z === SEMANA ? 'chefe da semana' : z === FINAL ? 'Trono sem Sol' : eProva(z) ? nomeProva(z) : eTorre(z) ? `torre ${z - TORRE}` : z >= 900 ? SECRETAS[z].nome : `andar ${z}`
 export function criarVida(X) {
   const { fx, hud, sujou, premiar, darMat, ganharXp, progresso, segredo, falar, numero, calc } = X, J = () => X.J, h = () => X.J.h
   // ------------------------------------------------ cargas de alma
@@ -73,6 +73,7 @@ export function criarVida(X) {
     if (n >= 10) { H.trof.torre = 1; ganharPet('coruja') } sujou()
   }
   function venceu(z) {
+    if (eProva(z)) { const j = J(), H = j.h, o = H.prova?.o[2]; j.protegido = j.t + 8; if (!o || o.a !== z) { premiar({ ouro: 400 + H.nivel * 20, xp: 300 + H.nivel * 60 }); return aviso('Vocês venceram a provação!', 1) } const E = ESPEC[H.prova.c][H.prova.e], seg = H.prova.seg; o.p = 1; concluirProva(H); H.trofP = (H.trofP || 0) + 1; tocar('nivel'); fx.pilarLuz(j.x, j.z, 1.6, 'luz', 1.6); aviso(`Agora você também é ${E.titulo}!`, 1); aviso(`A árvore ${E.nome} foi aberta.`); H.pt += 3; premiar({ ouro: seg ? 1200 : 3000, xp: 500 + H.nivel * 120, mat: { estrela: seg ? 3 : 6, cristal: 4, [seg ? 'b_arma' : 'd_arma']: 1 } }); aviso('Bônus: 3 pontos de habilidade'); sujou(); hud(); return }
     const j = J(), H = j.h; if (z === SEMANA) { if (H.sem === semanaDe()) return aviso('Prêmio desta semana já recebido.'); H.sem = semanaDe(); H.semN = (H.semN || 0) + 1; aviso('Chefe da semana vencido!', 1); premiar({ ouro: 1500 + H.nivel * 60, xp: 800 + H.nivel * 160, mat: { d_arma: 1, d_armadura: 2, estrela: 4, cristal: 5, carga_b: 300 }, rec: 1 }); if (H.semN >= 2) ganharPet('dragao'); else aviso('Um ovo quente ficou no chão. Vença mais uma semana para ele nascer.'); sujou() }
     else if (z === FINAL) { H.trof.vesper = 1; const antes = H.fim; H.fim = 1; sujou(); j.protegido = j.t + 60; setTimeout(() => { if (J() === j) conto(FIM, { img: 5, tit: antes ? 'Vésper, outra vez' : 'O fim, por enquanto', fim: () => creditos(j) }) }, 3200) }
   }
@@ -112,7 +113,7 @@ export function criarVida(X) {
   // ------------------------------------------------ eventos do anfitriao
   function evento(ev) {
     const [t, a, b, c, d] = ev, j = J()
-    if (t === 'carga') { if (a !== j.id) j.jog.get(a)?.hv?.carga(b) } else if (t === 'limpo') limpou(a, b); else if (t === 'venceu') venceu(a); else if (t === 'porta') abrirPorta(); else if (t === 'duplaG') duplaG(a, b, c, d)
+    if (t === 'carga') { if (a !== j.id) j.jog.get(a)?.hv?.carga(b) } else if (t === 'limpo') limpou(a, b); else if (t === 'venceu') venceu(a); else if (t === 'onda') { tocar('chefe'); aviso(c ? `${MONSTROS[c].nome} entrou na arena!` : `Onda ${a} de ${b}`, 1) } else if (t === 'porta') abrirPorta(); else if (t === 'duplaG') duplaG(a, b, c, d)
     else if (t === 'duplaP') { if (a === j.id) aviso('Chamando o parceiro... 5 segundos!'); else { j.chama = j.t + 5; aviso(`${b} chamou o golpe em dupla!`, 1); tocar('aviso', 0) } } else if (t === 'duplaN') { if (a === j.id) aviso('Fiquem perto um do outro para o golpe em dupla.') }
     else if (t === 'erguido') { const q = X.lugar(a); if (a === j.id) { if (!j.caido) return true; j.caido = 0; $('#caido').hidden = true; j.morto = false; j.vida = Math.round(j.at.vida * .45); j.protegido = j.t + 3; hud(); aviso('De pé!', 1) } if (q?.x != null) { fx.subir(q.x, q.z, '#ffe28a'); fx.pilarLuz(q.x, q.z, 1.2, 'luz', .9); tocar('nivel') } if (b === j.id) aviso('Parceiro de pé!', 1) }
     else if (t === 'luzI') aviso('As sombras vieram buscar a luz!', 1); else if (t === 'luzF') aviso('A lanterna esfriou. Fique perto dela até o fim.'); else if (t === 'luz') luzAcesa(a, b, c); else return false

@@ -1,5 +1,5 @@
 // Lugares de uma sala so: a casa, os andares da Torre sem Fim, a arena do chefe da semana e o Trono sem Sol.
-import { rng, TEMAS, CASA, SEMANA, FINAL, TORRE, semente, chefeSemana, nivelTorre, VASOS } from './dados.js'
+import { PROVA, TEMA_PROVA, eProva, rng, TEMAS, CASA, SEMANA, FINAL, TORRE, semente, chefeSemana, nivelTorre, VASOS } from './dados.js'
 const C = 4, N = 26, X = i => (i - N / 2) * C + C / 2, R90 = Math.PI / 2
 const SOMBRA = { ...TEMAS[4], id: 'templo', escuro: 1, nome: 'Trono sem Sol', el: 'sombra', fraco: 'luz', ceu: '#0c0720', hemi: ['#9a80ff', '#1c1244', .62], sol: ['#a898ff', .42], tab: ['sombra'], forte: 'sombrona' }
 const CASAT = { id: 'casa', nome: 'Casa', est: 'base', el: 'luz', fraco: 'fogo', tab: [], ceu: '#8fc46a', hemi: ['#fff4e0', '#b08a5a', 1.35], sol: ['#fff0cf', 1.9] }
@@ -50,4 +50,9 @@ export function mapaCasa() {
   return { zona: CASA, casa: 1, tema: CASAT, pecas, blocos, luzes: [[0, .9, -10.7]], baus: [], ninhos: [], coletas: [], armadilhas: [], npc: null, grade: g, N, C, semVolta: 1, inicio: [0, 7.6], manq, trof, vasos, dentro: at,
     acoes: [{ t: 'vila', x: 0, z: 10.2, raio: 1.7, texto: 'Sair para a vila', portal: 0x5ad0ff }, { t: 'cama', x: -7.6, z: -9, raio: 2.1, texto: 'Descansar' }, { t: 'cofre', x: -2.7, z: -10.3, raio: 2.2, texto: 'Abrir o meu baú' }, { t: 'pets', x: 3.6, z: 1.6, raio: 2.2, texto: 'Ver os pets' }, ...manq.map(([x, z, r], k) => ({ t: 'manq', k, x: x + Math.sin(r) * 1.2, z: z + Math.cos(r) * 1.2, raio: 1.9, texto: 'Escolher conjunto para expor' }))] }
 }
-export const mapaEspecial = (sem, z) => z > TORRE ? mapaTorre(sem, z) : z === CASA ? mapaCasa() : z === SEMANA ? mapaSemana(sem) : mapaFinal()
+// Provacao: ondas de monstros do tema e o chefe no fim. Quem cai recomeca.
+export function mapaProva(z) {
+  const c = Math.floor((z - PROVA) / 3), T = TEMAS[TEMA_PROVA[c][(z - PROVA) % 3]], r = rng(z * 77), m = salao(T, 7, 7, r); m.zona = z; m.prova = 1; m.inicio = [m.x0 + 4.6, m.z1 - 3.4]; saida(m)
+  const o = (n, el) => [...Array(n)].map((_, k) => ({ tipo: k < el ? T.forte : T.tab[k % T.tab.length], elite: k < el ? 1 : 0 })); m.ondas = [o(7, 0), o(8, 1), o(9, 2), o(10, 3)]; m.chefe = { tipo: T.chefe, escolta: 1 }; m.forte = [0, -2, 1]; return m
+}
+export const mapaEspecial = (sem, z) => eProva(z) ? mapaProva(z) : z > TORRE ? mapaTorre(sem, z) : z === CASA ? mapaCasa() : z === SEMANA ? mapaSemana(sem) : mapaFinal()

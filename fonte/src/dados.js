@@ -262,6 +262,7 @@ export function atualizar(h) {
   h.bau ||= []; h.setv ||= {}; h.luz ||= {}; h.pets ||= {}; h.torre ||= { s: 0, d: 0 }; h.trof ||= {}; h.horta ||= []; h.ss ??= 1
   if (!h.trofOk) { h.trofOk = 1; for (const [k, m] of Object.entries({ rei: 'coroa', matriarca: 'coracao', colosso: 'nucleo', ceifador: 'foice', guardiao: 'mascara' })) if (h.mat[m] || (h.hist || 0) > HISTORIA.findIndex(s => s.a === k)) h.trof[k] = 1; for (const e of Object.keys(SETS)) if (setInteiro(h) === e) h.setv[e] = 1 }
   h.pt ??= Math.max(h.nivel, gastos(h)); if (h.custo30 !== 1) { h.custo30 = 1; if (gastos(h) > h.pt) { refazer(h); h.mudou30 = 1 } } // habilidades ficaram mais caras: quem passou da conta recebe tudo de volta
+  if (h.provaV !== 1) { h.provaV = 1; if (h.prova && !h.prova.sub) delete h.prova; for (const c in h.esp) if (h.esp[c].length > 1) { h.esp[c] = [h.esp[c].slice().sort((x, y) => naArvore(h, c, y) - naArvore(h, c, x))[0]]; h.mudou31 = 1 } } // missoes novas: arvores extras pedem a missao; o que ja foi aprendido continua valendo
   h.atalhos = Array.from({ length: ATALHOS }, (_, k) => { const i = h.atalhos?.[k]; return i != null && habDe(i)?.a && h.hab[i] ? i : null }); return h
 }
 // ---- habilidades: numero unico = classe * 27 + arvore * 9 + posicao
@@ -273,14 +274,20 @@ export const gastos = h => { let s = 0; for (const i in h.hab || {}) for (let n 
 export const classeAtiva = h => FORMAS[formaDe(h.equip?.arma || { classe: h.classe })].c
 export const serve = (h, i) => i.classe < 0 || (h.cls || [h.classe]).includes(i.classe)
 export const completa = (h, c, e) => { for (let k = 0; k < 9; k++) if (!rank(h, c * 27 + e * 9 + k)) return false; return true }
-// Estado de uma arvore: 'aberta'; 'livre' (a primeira da classe, a escolha); 'prova' (as abertas estao completas: falta a missao); 'trancada'
-export function estadoArvore(h, c, e) { const ab = h.esp[c] || []; if (ab.includes(e)) return 'aberta'; if (!ab.length) return 'livre'; return ab.every(x => completa(h, c, x)) ? 'prova' : 'trancada' }
+// Estado de uma arvore: 'aberta'; 'livre' (a primeira da classe, a escolha); 'prova' (ja pode pegar a missao); 'trancada'
+export const PEDE_PROVA = [[20, 12], [40, 28]] // 2a e 3a arvore: nivel do heroi e niveis de habilidade ja aprendidos na classe
+export const faltaProva = (h, c) => { const [nv, n] = PEDE_PROVA[Math.min(1, (h.esp[c] || []).length - 1)] || [0, 0], t = [0, 1, 2].reduce((s, e) => s + naArvore(h, c, e), 0), f = []; if (h.nivel + (h.leg || 0) * 100 < nv) f.push(`Chegar ao nível ${nv} (está no ${h.nivel})`); if (t < n) f.push(`Ter ${n} níveis de habilidade em ${CLASSES[c].nome} (tem ${t})`); return f }
+export function estadoArvore(h, c, e) { const ab = h.esp[c] || []; return ab.includes(e) ? 'aberta' : !ab.length ? 'livre' : faltaProva(h, c).length ? 'trancada' : 'prova' }
 const CHEFE_ANDAR = { rei: 3, matriarca: 6, colosso: 9, ceifador: 12, guardiao: 15 }
-// Missao que abre a 2a e a 3a arvore de uma classe, e a que libera a subclasse
+// arena da provacao: uma por especializacao, com o tema dela. zona = PROVA + classe * 3 + especializacao
+export const PROVA = 960, eProva = z => z >= PROVA && z < PROVA + 9, TEMA_PROVA = [[2, 4, 0], [0, 1, 3], [2, 3, 4]]
+export const nomeProva = z => 'Provação: ' + ESPEC[Math.floor((z - PROVA) / 3)][(z - PROVA) % 3].titulo
+// Missao que abre a 2a e a 3a arvore: tres etapas, a ultima e a arena
 export function novaProva(h, c, e) {
-  const seg = (h.esp[c] || []).length < 2, ch = seg ? 'colosso' : 'guardiao', o = [{ t: 'elite', a: '*', n: seg ? 8 : 18, p: 0, d: `Derrote ${seg ? 8 : 18} monstros de elite` }, { t: 'mata', a: ch, n: 1, p: 0, d: `Derrote ${MONSTROS[ch].nome} (andar ${CHEFE_ANDAR[ch]})` }]
-  if (!seg) o.push({ t: 'junta', a: 'estrela', n: 5, p: 0, d: 'Junte 5 de Pó de estrela' }); return h.prova = { c, e, nome: `Prova: ${ESPEC[c][e].nome}`, o }
+  const seg = (h.esp[c] || []).length < 2, ch = seg ? 'matriarca' : 'ceifador', E = ESPEC[c][e]
+  return h.prova = { c, e, seg: seg ? 1 : 0, nome: `O caminho: ${E.titulo}`, o: [{ t: 'elite', a: '*', n: seg ? 8 : 15, p: 0, d: `Prove a sua força: derrote ${seg ? 8 : 15} monstros de elite` }, { t: 'mata', a: ch, n: 1, p: 0, d: `Traga o selo do mestre: derrote ${MONSTROS[ch].nome} (andar ${CHEFE_ANDAR[ch]})` }, { t: 'arena', a: PROVA + c * 3 + e, n: 1, p: 0, d: `Vença a arena: ${seg ? 3 : 4} ondas e um chefe, sem cair` }] }
 }
+export const arenaAberta = h => !!h.prova?.o[2] && h.prova.o[2].t === 'arena' && h.prova.o[0].p >= h.prova.o[0].n && h.prova.o[1].p >= h.prova.o[1].n
 export const provaPronta = h => !!h.prova && h.prova.o.every(o => o.p >= o.n)
 export function concluirProva(h) { const p = h.prova; if (!provaPronta(h)) return false; if (p.sub) h.subOk = 1; else (h.esp[p.c] ||= []).push(p.e); delete h.prova; return true }
 export const MAX_SUB = 2
@@ -382,7 +389,7 @@ export const HAB = [[
   A('Trovoada', 'chuva', 'raio', 15, [1.6, .25], { r: 7, n: 12, t: 3.4, rr: 1.9, st: { tonto: .4 }, fx: 'trovao', txt: (n, v) => `Doze raios caem em volta: ${v} do dano cada.` }), { nome: 'Luz restauradora', a: true, k: 'cura', el: 'luz', espera: 15, q: n => .18 + n * .05, d: n => `Cura ${pc(.18 + n * .05)} da vida de toda a dupla.` }, A('Buraco negro', 'zona', 'arcano', 45, [1, .17], { r: 7, t: 5, tick: .3, ult: 1, fx: 'buraco', st: { puxa: 1 }, fim: 4 }),
 ]]
 export function podeSubir(h, i) { const c = Math.floor(i / 27), e = Math.floor(i % 27 / 9), k = i % 9, [, lin, req] = LUGAR[k], st = estadoArvore(h, c, e); return h.cls.includes(c) && (st === 'aberta' || st === 'livre') && rank(h, i) < MAX_RANK && pontos(h) >= custoRank(i, rank(h, i)) && h.nivel + (h.leg || 0) * 100 >= nivelPede(i, rank(h, i)) && naArvore(h, c, e) >= (k === 8 ? ULT_PTS : LINHA_PTS[lin]) && (req == null || rank(h, i - k + req) > 0) }
-export function faltaPara(h, i) { const c = Math.floor(i / 27), e = Math.floor(i % 27 / 9), k = i % 9, [, lin, req] = LUGAR[k], g = k === 8 ? ULT_PTS : LINHA_PTS[lin], st = estadoArvore(h, c, e); if (st === 'trancada' || st === 'prova') return 'Esta árvore ainda está fechada.'; if (rank(h, i) >= MAX_RANK) return 'No máximo.'; if (naArvore(h, c, e) < g) return `Precisa de ${g} níveis de habilidade em ${ESPEC[c][e].nome}.`; if (h.nivel + (h.leg || 0) * 100 < nivelPede(i, rank(h, i))) return `Só no nível ${nivelPede(i, rank(h, i))} do herói.`; if (req != null && !rank(h, i - k + req)) return `Precisa de ${habDe(i - k + req).nome}.`; return pontos(h) < custoRank(i, rank(h, i)) ? `Custa ${custoRank(i, rank(h, i))} ${custoRank(i, rank(h, i)) > 1 ? 'pontos' : 'ponto'} e você tem ${Math.max(0, pontos(h))}. Cada nível do herói dá um.` : '' }
+export function faltaPara(h, i) { const c = Math.floor(i / 27), e = Math.floor(i % 27 / 9), k = i % 9, [, lin, req] = LUGAR[k], g = k === 8 ? ULT_PTS : LINHA_PTS[lin], st = estadoArvore(h, c, e); if (st === 'trancada' || st === 'prova') return 'Cumpra a missão desta árvore para continuar.'; if (rank(h, i) >= MAX_RANK) return 'No máximo.'; if (naArvore(h, c, e) < g) return `Precisa de ${g} níveis de habilidade em ${ESPEC[c][e].nome}.`; if (h.nivel + (h.leg || 0) * 100 < nivelPede(i, rank(h, i))) return `Só no nível ${nivelPede(i, rank(h, i))} do herói.`; if (req != null && !rank(h, i - k + req)) return `Precisa de ${habDe(i - k + req).nome}.`; return pontos(h) < custoRank(i, rank(h, i)) ? `Custa ${custoRank(i, rank(h, i))} ${custoRank(i, rank(h, i)) > 1 ? 'pontos' : 'ponto'} e você tem ${Math.max(0, pontos(h))}. Cada nível do herói dá um.` : '' }
 export function subirHab(h, i) { if (!podeSubir(h, i)) return false; const c = Math.floor(i / 27), e = Math.floor(i % 27 / 9); if (!(h.esp[c] || []).length) h.esp[c] = [e]; h.hab[i] = rank(h, i) + 1; if (habDe(i).a && h.hab[i] === 1) { const v = h.atalhos.indexOf(null); if (v >= 0) h.atalhos[v] = i } return true }
 export const PRECO_REFAZER = h => 30 + gastos(h) * 25
 export const refazer = h => { h.hab = {}; h.atalhos = Array(ATALHOS).fill(null) }

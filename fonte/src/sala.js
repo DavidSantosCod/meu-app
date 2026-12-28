@@ -8,7 +8,7 @@ export class Sala {
     this.jog.set(id, { id, h: this.resumo(heroi), x: 0, z: 0, r: 0, v: 0, vida: 100, max: 100, zona: 0, enviar })
     enviar({ t: 'oi', id, semente: this.semente })
   }
-  resumo(h) { return { id: h.id, nome: String(h.nome).slice(0, 14), genero: h.genero ? 1 : 0, classe: Math.min(2, Math.max(0, h.classe | 0)), cls: (h.cls || [h.classe]).slice(0, 3), nivel: h.nivel | 0, vis: h.vis || visual(h) } }
+  resumo(h) { return { id: h.id, nome: String(h.nome).slice(0, 14), genero: h.genero ? 1 : 0, classe: Math.min(2, Math.max(0, h.classe | 0)), cls: (h.cls || [h.classe]).slice(0, 3), nivel: h.nivel | 0, pv: h.prova && h.prova.seg === 0 ? 2 : 0, vis: h.vis || visual(h) } }
   cl(p) { const c = p.h.cls || [p.h.classe]; return c[Math.floor(Math.random() * c.length)] }
   sair(id) { this.fimTroca(id); this.jog.delete(id) }
   // Troca entre dois jogadores. Quem decide que fechou e o anfitriao, e so quando os dois confirmam exatamente as mesmas ofertas.
@@ -37,6 +37,7 @@ export class Sala {
   }
   receber(id, m) {
     const p = this.jog.get(id); if (!p) return
+    if (m.t === 'ficha') { p.h.nivel = Math.max(1, m.nv | 0); p.h.pv = m.pv | 0; return } // nivel e missao de agora: a sala usa para a forca dos monstros
     if (m.t === 'p') { // estado do jogador
       if (m.zona !== p.zona) this.zona(m.zona)
       Object.assign(p, { x: +m.x || 0, z: +m.z || 0, r: +m.r || 0, v: +m.v || 0, vida: m.vida, max: m.max, zona: m.zona | 0, morto: m.morto, fl: m.fl | 0 }); if (m.vis) p.h.vis = m.vis; if (m.nivel) p.h.nivel = m.nivel
@@ -169,7 +170,7 @@ export class Sala {
     if (b.chefe && e.vida > 0) this.fase(Z, e)
     if (e.vida > 0) return
     Z.mon.splice(Z.mon.indexOf(e), 1); Z.ev.push(['morreu', e.id, e.n.temp ? Math.round(e.xp / 3) : e.xp, e.tipo, e.n.tita ? 2 : e.n.elite ? 1 : 0, o.dono, e.n.nivel])
-    if (e.n.temp) return; if (Z.m.semana || Z.m.final) { for (const o of [...Z.mon]) if (o.n.temp) { o.vida = 0; Z.mon.splice(Z.mon.indexOf(o), 1); Z.ev.push(['some', o.id]) } Z.ev.push(['venceu', Z.m.zona]); return }
+    if (e.n.temp) return; if (Z.m.semana || Z.m.final || Z.m.prova && b.chefe) { for (const o of [...Z.mon]) if (o.n.temp) { o.vida = 0; Z.mon.splice(Z.mon.indexOf(o), 1); Z.ev.push(['some', o.id]) } Z.ev.push(['venceu', Z.m.zona]); return }
     const g = b.ouro, nv = e.n.nb || e.n.nivel, el = e.n.elite, est = tm?.est || 'base', forte = el || b.chefe, dg = (Z.m.zona ? .66 : .8) * this.dif.premio, sorte = v => Math.random() < v * (forte ? 1 : dg); if (forte || sorte(.45)) this.largar(Z, e.x, e.z, { ouro: Math.round((g[0] + Math.random() * (g[1] - g[0])) * (1 + nv * .2) * (el ? 3 : b.chefe ? 1 : 1 / .45)) }) // menos pilhas, mesmo total
     const q = b.chefe ? 2 : sorte(b.item * (el ? 5.5 : .5)) ? 1 : 0, js = [...this.jog.values()], cl = js.map(p => this.cl(p)), sc = () => cl[Math.floor(Math.random() * cl.length)], esp = () => [e.x + Math.random() * 3 - 1.5, e.z + Math.random() * 3 - 1.5], mat = (k, n = 1) => this.largar(Z, ...esp(), { mat: k, n })
     for (let i = 0; i < q; i++) this.largar(Z, e.x + Math.random() * 2 - 1, e.z + 1 + Math.random(), { item: rolarItem(nv, b.chefe ? 2.5 : el ? 1.4 : 0, sc(), est) })
@@ -250,6 +251,9 @@ export class Sala {
       Z.loot = Z.loot.filter(l => (l.vida -= dt) > 0)
       if (Z.m.porta && !Z.porta) { const w = Z.m.porta.placas.map(q => vivos.find(p => Math.hypot(p.x - q[0], p.z - q[1]) < 1.35)); if (w[0] && w[1] && w[0] !== w[1]) { Z.porta = 1; Z.m.blocos = Z.m.blocos.filter(b => b !== Z.m.porta.b); Z.ev.push(['porta']) } }
       if (eTorre(zn) && !Z.limpo && !Z.mon.some(e => !e.n.temp)) { Z.limpo = 1; Z.ev.push(['limpo', Z.m.torre, aqui.map(p => p.h.nome)]) }
+      if (Z.m.prova && !Z.fim && !Z.mon.some(e => !e.n.temp)) { // provacao: a proxima onda entra 2,5 s depois da anterior
+        const seg = aqui.some(p => p.h.pv === 2) ? 4 : 3; if (Z.prx == null) Z.prx = this.t + 2.5; else if (this.t >= Z.prx) { Z.prx = null; const k = Z.onda = (Z.onda || 0) + 1, nv = Math.max(4, Math.round(2 + Math.max(...ps.map(p => p.h.nivel)) * .3)), ch = k > seg, l = ch ? [Z.m.chefe] : Z.m.ondas[k - 1]; if (ch) Z.fim = 1; l.forEach((n, i) => { const w = i / l.length * 6.28 + k, d = ch ? 0 : 6 + i % 2 * 2.5, [x, z] = mover(Z.m, 0, -1, Math.sin(w) * d, Math.cos(w) * d, .6); this.nascer(Z, { ...n, x, z, nivel: ch ? nv - 1 : nv, vk: ch ? .8 : 1 }) }); Z.ev.push(['onda', k, seg, ch ? Z.m.chefe.tipo : 0]) }
+      }
       if (!zn && Z.luz) this.luzes(Z)
       for (const e of [...Z.mon]) {
         if (!zn && !aqui.some(p => Math.hypot(p.x - e.x, p.z - e.z) < 34)) continue

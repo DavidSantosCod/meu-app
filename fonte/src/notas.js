@@ -1,6 +1,11 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 31, data: '28/12/2026', titulo: 'Missões para abrir novos caminhos', itens: [
+    'As outras árvores de habilidade agora se conquistam com missões da Capitã Helena, na praça. A segunda a partir do nível 20 e a terceira a partir do 40.',
+    'São três etapas: caçar monstros de elite, derrotar um chefe e vencer uma arena com ondas de monstros e um chefe no fim. Caiu? Volta para a vila e tenta de novo.',
+    'Cada missão abre a árvore e dá 3 pontos de habilidade, ouro, experiência e materiais raros.',
+    'Quem já tinha as árvores extras abertas mantém tudo o que aprendeu. Para subir mais nelas, cumpra a missão.'] },
   { v: 30, data: '28/12/2026', titulo: 'Grades, fusão do mesmo item e habilidades que custam', itens: [
     'Fusão refeita: junte 3 peças iguais e da mesma raridade e a mais forte sobe de raridade. Continua sendo o mesmo item, com o mesmo nome, encanto, elemento e bônus. Vale até para a peça que você está usando.',
     'Grades: toda peça mostra uma letra, NG, D, C, B, A ou S. S é a mais forte. O Poder é o número que compara duas peças de qualquer tipo, e a mochila organiza por ele.',
