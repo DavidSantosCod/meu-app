@@ -1,4 +1,5 @@
 // Regras do jogo: classes, habilidades, monstros, itens, sets, encantamento, moradores e missoes. Mexa aqui para balancear.
+import { PASSOS, PETS, semente as _sem, diaDe } from './aventura.js'
 export const CLASSES = [
   { nome: 'Guerreiro', icone: 'icone_guerreiro', vida: 120, porNivel: 24, dano: 18, danoNivel: 5, espera: .5, raio: 2.3, alcance: 1.4 },
   { nome: 'Arqueiro', icone: 'icone_arqueiro', vida: 90, porNivel: 18, dano: 16, danoNivel: 4.6, espera: .55, alcance: 11, crit: 12, critD: .3 },
@@ -48,6 +49,9 @@ export const MONSTROS = {
   colosso: { nome: 'Colosso de Magma', vida: 5200, dano: 34, xp: 640, ouro: [130, 220], vel: 1.7, tam: 2.2, alcance: 3.1, visao: 17, item: 1, chefe: true, trofeu: 'nucleo', capanga: 'golemlava', golpes: ['fissuras', 'investida', 'magma', 'investida', 'tremor'], corGolpe: '#ff8a1f', alt: 2, peso: 1, luz: '#ff7a20', dica: 'A rocha segura os golpes. Faça ele investir contra um pilar!' },
   ceifador: { nome: 'Ceifador Espectral', vida: 5200, dano: 38, xp: 820, ouro: [170, 280], vel: 3, tam: 1.9, alcance: 3.2, visao: 17, item: 1, chefe: true, trofeu: 'foice', capanga: 'fantasmagelo', golpes: ['foice', 'sumir', 'estrela', 'orbes'], corGolpe: '#4fe3ff', alt: 2.05, jeito: 'flutua', luz: '#3fd8ff', dica: 'Ele só vira carne na luz. Acenda os 4 braseiros!' },
   guardiao: { nome: 'Guardião Solar', vida: 5600, dano: 42, xp: 1100, ouro: [220, 360], vel: 2.2, tam: 2.1, alcance: 3.2, visao: 18, item: 1, chefe: true, trofeu: 'mascara', capanga: 'escaravelho', golpes: ['orbe', 'raios', 'orbe', 'sois', 'orbe', 'estrela'], corGolpe: '#ffd24a', alt: 2.2, jeito: 'flutua', luz: '#ffd24a', dica: 'O halo protege tudo. Bata no orbe de luz e devolva para ele!' },
+  // sombras das lanternas da aurora e a rainha
+  sombra: m0('Sombra', 54, 13, 30, [4, 9], 3.6, 1, 1.4, 30, 'essencia', { mod: 'fantasma', tf: [.42, .3, .62], alt: 1.8, jeito: 'flutua', luz: '#a45cff', tiro: 7 }), sombrona: m0('Sombra Antiga', 170, 21, 64, [10, 20], 2.4, 1.5, 2, 30, 'runa', { mod: 'golem', tf: [.4, .3, .7], alt: 1.95, peso: 1, luz: '#a45cff' }),
+  vesper: { nome: 'Vésper, a Rainha sem Aurora', vida: 7400, dano: 42, xp: 2600, ouro: [600, 900], vel: 2.8, tam: 1.9, alcance: 3.2, visao: 22, item: 1, chefe: true, trofeu: 'coroa_v', capanga: 'sombra', golpes: ['estrela', 'sumir', 'sois', 'foice', 'raios', 'invoca', 'orbes'], corGolpe: '#b07aff', alt: 2.2, jeito: 'flutua', luz: '#a97aff', dica: 'A noite dela engole os golpes. Acenda as 4 lanternas!' },
   // objetos das lutas de chefe
   broto: { nome: 'Cogumelo-guarda', vida: 90, dano: 0, xp: 5, ouro: [1, 2], vel: 0, tam: 1.1, alcance: 0, visao: 0, item: 0, fixo: 1, obj: 1, alt: 1.2 }, pilar: { nome: 'Pilar', vida: 1e9, dano: 0, xp: 0, ouro: [0, 0], vel: 0, tam: 1.2, alcance: 0, visao: 0, item: 0, fixo: 1, obj: 1, imune: 1, alt: 2.9 }, braseiro: { nome: 'Braseiro', vida: 1e9, dano: 0, xp: 0, ouro: [0, 0], vel: 0, tam: 1.1, alcance: 0, visao: 0, item: 0, fixo: 1, obj: 1, alt: 1.6 }, orbe: { nome: 'Orbe de Luz', vida: 1e9, dano: 0, xp: 0, ouro: [0, 0], vel: 6, tam: 1.2, alcance: 0, visao: 0, item: 0, obj: 1, alt: 1.6, luz: '#ffe28a' },
 }
@@ -61,6 +65,7 @@ export const MATERIAIS = {
   d_arma: { nome: 'Encanto divino de arma', f: 'itens2', i: 1, de: 'chefes, elites e baús dourados' }, d_armadura: { nome: 'Encanto divino de armadura', f: 'itens2', i: 3, de: 'chefes, elites e baús dourados' },
   mapa: { nome: 'Mapa da dungeon', f: 'itens2', i: 4, de: 'Seu Bento, baús e segredos' },
   coroa: { nome: 'Coroa quebrada', f: 'itens', i: 9, de: 'Rei Gosma' }, coracao: { nome: 'Coração ancião', f: 'itens', i: 10, de: 'Matriarca' }, nucleo: { nome: 'Núcleo de magma', f: 'itens', i: 11, de: 'Colosso' }, foice: { nome: 'Foice partida', f: 'itens', i: 12, de: 'Ceifador' }, mascara: { nome: 'Máscara solar', f: 'itens2', i: 24, de: 'Guardião Solar' },
+  coroa_v: { nome: 'Coroa de Vésper', f: 'itens3', i: 3, de: 'Vésper' }, carga: { nome: 'Carga de alma', f: 'itens3', i: 0, de: 'Seu Bento, torre e monstros' }, carga_b: { nome: 'Carga abençoada', f: 'itens3', i: 1, de: 'Doutor Ático, torre e missões do dia' },
 }
 export const TROFEUS = ['coroa', 'coracao', 'nucleo', 'foice', 'mascara']
 export const matBase = () => ['ferro', 'madeira', 'couro'][Math.floor(Math.random() * 3)]
@@ -150,9 +155,9 @@ export const somaMat = (h, m) => { h.mat ||= {}; for (const k in m) if (m[k]) h.
 // ---------------- lojas dos moradores: [o que recebe, custo]
 export const PRECO_POCAO = 25
 export const LOJAS = {
-  mercador: [{ n: 'Poção de vida', f: 'itens', i: 16, d: 'Cura metade da vida.', ouro: 25, da: { pocao: 1 } }, { n: '5 poções de vida', f: 'itens2', i: 16, d: 'Pacote com 5.', ouro: 115, da: { pocao: 5 } }, { n: 'Mapa da dungeon', f: 'itens2', i: 4, d: 'Revela um andar inteiro: salas, baús, saída e chefe. Use na aba Dungeon do mapa.', ouro: 120, da: { mapa: 1 } }],
+  mercador: [{ n: 'Poção de vida', f: 'itens', i: 16, d: 'Cura metade da vida.', ouro: 25, da: { pocao: 1 } }, { n: '5 poções de vida', f: 'itens2', i: 16, d: 'Pacote com 5.', ouro: 115, da: { pocao: 5 } }, { n: 'Mapa da dungeon', f: 'itens2', i: 4, d: 'Revela um andar inteiro: salas, baús, saída e chefe. Use na aba Dungeon do mapa.', ouro: 120, da: { mapa: 1 } }, { n: '100 cargas de alma', f: 'itens3', i: 0, d: 'Cada ataque gasta uma e bate 50% mais forte. Ligue no botão da carga.', ouro: 90, da: { carga: 100 } }],
   herborista: [{ n: 'Erva rosa', f: 'itens2', i: 10, d: 'Base das poções.', ouro: 30, da: { erva: 1 } }, { n: 'Erva fria', f: 'itens2', i: 11, d: 'Para poções de defesa.', ouro: 70, da: { erva_fria: 1 } }, { n: 'Erva do sol', f: 'itens2', i: 12, d: 'Para o elixir maior.', ouro: 110, da: { erva_sol: 1 } }, { n: 'Esporos', f: 'itens', i: 1, d: 'Dois esporos.', ouro: 40, da: { esporo: 2 } }],
-  alquimista: [{ n: '3 poções de vida', f: 'itens2', i: 16, d: 'Curam metade da vida.', ouro: 10, mat: { erva: 2 }, da: { pocao: 3 } }, { n: 'Poção de velocidade', f: 'itens2', i: 14, d: 'Mais 25% de velocidade por 5 min.', ouro: 40, mat: { erva: 2, gosma: 3 }, buff: ['veloz', { vel: 25, velAtq: 10 }, 300] }, { n: 'Poção de defesa', f: 'itens2', i: 15, d: 'Recebe 20% menos dano por 5 min.', ouro: 60, mat: { erva_fria: 2, runa: 2 }, buff: ['pedra', { dureza: .2 }, 300] }, { n: 'Elixir de força', f: 'itens2', i: 17, d: 'Mais 25% de dano por 5 min.', ouro: 60, mat: { erva: 2, esporo: 3, cristal: 1 }, buff: ['elixir', { danoP: .25 }, 300] }, { n: 'Elixir do sol', f: 'itens2', i: 25, d: 'Mais 20% de dano e recarga por 8 min.', ouro: 150, mat: { erva_sol: 2, cristal: 2 }, buff: ['solar', { danoP: .2, recarga: 20 }, 480] }],
+  alquimista: [{ n: '3 poções de vida', f: 'itens2', i: 16, d: 'Curam metade da vida.', ouro: 10, mat: { erva: 2 }, da: { pocao: 3 } }, { n: 'Poção de velocidade', f: 'itens2', i: 14, d: 'Mais 25% de velocidade por 5 min.', ouro: 40, mat: { erva: 2, gosma: 3 }, buff: ['veloz', { vel: 25, velAtq: 10 }, 300] }, { n: 'Poção de defesa', f: 'itens2', i: 15, d: 'Recebe 20% menos dano por 5 min.', ouro: 60, mat: { erva_fria: 2, runa: 2 }, buff: ['pedra', { dureza: .2 }, 300] }, { n: 'Elixir de força', f: 'itens2', i: 17, d: 'Mais 25% de dano por 5 min.', ouro: 60, mat: { erva: 2, esporo: 3, cristal: 1 }, buff: ['elixir', { danoP: .25 }, 300] }, { n: 'Elixir do sol', f: 'itens2', i: 25, d: 'Mais 20% de dano e recarga por 8 min.', ouro: 150, mat: { erva_sol: 2, cristal: 2 }, buff: ['solar', { danoP: .2, recarga: 20 }, 480] }, { n: '100 cargas abençoadas', f: 'itens3', i: 1, d: 'Cada ataque gasta uma e bate com o dobro da força.', ouro: 160, mat: { cristal: 2, essencia: 4 }, da: { carga_b: 100 } }],
   mineradora: [{ n: 'Ferro', f: 'itens', i: 4, d: 'Duas barras.', ouro: 45, da: { ferro: 2 } }, { n: 'Ouro bruto', f: 'itens2', i: 13, d: 'Para peças épicas.', ouro: 95, da: { ouro_b: 1 } }, { n: 'Cristal arcano', f: 'itens', i: 7, d: 'Para peças épicas e lendárias.', ouro: 160, da: { cristal: 1 } }, { n: 'Pedra rúnica', f: 'itens', i: 3, d: 'Duas pedras.', ouro: 70, da: { runa: 2 } }],
   escriba: [{ n: 'Encantar arma', f: 'itens2', i: 0, d: 'Sobe a arma em +1.', ouro: 220, da: { e_arma: 1 } }, { n: 'Encantar armadura', f: 'itens2', i: 2, d: 'Sobe qualquer outra peça em +1.', ouro: 150, da: { e_armadura: 1 } }, { n: 'Bênção de arma', f: 'itens2', i: 1, d: 'Se falhar, volta para +3 em vez de quebrar.', ouro: 900, mat: { estrela: 2 }, da: { b_arma: 1 } }, { n: 'Bênção de armadura', f: 'itens2', i: 3, d: 'Se falhar, volta para +3 em vez de quebrar.', ouro: 700, mat: { estrela: 2 }, da: { b_armadura: 1 } }],
 }
@@ -186,7 +191,8 @@ export const HISTORIA = [
   { t: 'npc', a: 'encantadora', n: 1, nome: 'A luz azul', d: 'Lúmina está no andar 8 e sabe usar as pedras elementais.', r: { ouro: 360, xp: 620, mat: { p_fogo: 4, p_agua: 4 } } },
   { t: 'mata', a: 'colosso', n: 1, nome: 'Coração de pedra', d: 'Derrote o Colosso de Magma no andar 9.', r: { ouro: 700, xp: 900, mat: { b_arma: 1, estrela: 2 } } },
   { t: 'mata', a: 'ceifador', n: 1, nome: 'O último inverno', d: 'Derrote o Ceifador Espectral no andar 12.', r: { ouro: 1000, xp: 1500, mat: { b_arma: 1, b_armadura: 2 } } },
-  { t: 'mata', a: 'guardiao', n: 1, nome: 'Quando o sol acorda', d: 'Derrote o Guardião Solar no andar 15 e devolva a paz à vila.', r: { ouro: 2500, xp: 3000, mat: { b_arma: 3, b_armadura: 3, estrela: 5 } } },
+  { t: 'mata', a: 'guardiao', n: 1, nome: 'Quando o sol acorda', d: 'Derrote o Guardião Solar no andar 15 e veja o que ele guardava.', r: { ouro: 2500, xp: 3000, mat: { b_arma: 3, b_armadura: 3, estrela: 5 } } },
+  ...PASSOS,
 ]
 export const historiaDe = h => HISTORIA[h.hist || 0]
 export function sortearMissao(h) {
@@ -195,6 +201,21 @@ export function sortearMissao(h) {
   if (k === 1) { const m = um([...tm.coleta.map(c => COLETAS[c].da), 'cristal']), n = 4 + Math.floor(Math.random() * 4); return { t: 'junta', a: m, n, p: 0, nome: 'Coleta', d: `Junte ${n} de ${MATERIAIS[m].nome.toLowerCase()}. Dica: ${MATERIAIS[m].de}.`, r: g(65, { ['p_' + tm.el]: 2 }) } }
   if (k === 2) { const n = 3 + Math.floor(Math.random() * 3); return { t: 'bau', a: '*', n, p: 0, nome: 'Caça ao tesouro', d: `Abra ${n} baús.`, r: g(60, { cristal: 2 }) } }
   return { t: 'elite', a: '*', n: 2, p: 0, nome: 'Os mais fortes', d: 'Derrote 2 monstros de elite. Eles são maiores e guardam o fim dos andares.', r: g(110, { [Math.random() < .5 ? 'e_arma' : 'e_armadura']: 2 }) }
+}
+// Missoes do dia: tres por dia, iguais para quem joga junto (a data sorteia; o andar de cada um ajusta o tamanho)
+export function missoesDoDia(h) {
+  const d = diaDe(); if (h.dia?.d === d) return h.dia
+  const r = rng(_sem(d)), a = Math.max(1, h.andar || 1), k = 1 + a * .25 + h.nivel * .04, g = (o, m) => ({ ouro: Math.round(o * k), xp: Math.round(o * 1.6 * k * (1 + h.nivel * .03)), mat: m })
+  const L = [
+    () => { const n = 25 + Math.floor(r() * 4) * 5; return { t: 'mata', a: '*', n, nome: 'Faxina', d: `Derrote ${n} monstros, em qualquer lugar.`, r: g(90, { carga: 80 }) } },
+    () => ({ t: 'elite', a: '*', n: 3, nome: 'Peixe grande', d: 'Derrote 3 monstros de elite.', r: g(120, { carga_b: 40, e_armadura: 1 }) }),
+    () => ({ t: 'bau', a: '*', n: 5, nome: 'Chaveiro', d: 'Abra 5 baús.', r: g(90, { cristal: 2 }) }),
+    () => ({ t: 'chefe', a: '*', n: 1, nome: 'Cabeça de chefe', d: 'Derrote um chefe de dungeon, da torre ou da semana.', r: g(150, { estrela: 1, carga_b: 40 }) }),
+    () => ({ t: 'torre', a: '*', n: 3, nome: 'Degraus', d: 'Limpe 3 andares da Torre sem Fim.', r: g(130, { e_arma: 1, carga: 60 }) }),
+    () => ({ t: 'colhe', a: '*', n: 6, nome: 'Mãos na terra', d: 'Colha ou minere 6 vezes. A horta de casa conta.', r: g(80, { ouro_b: 2, carga: 40 }) }),
+    () => ({ t: 'carga', a: '*', n: 60, nome: 'Alma no golpe', d: 'Gaste 60 cargas de alma.', r: g(90, { carga: 100 }) }),
+  ], m = []; while (m.length < 3) m.push({ ...L.splice(Math.floor(r() * L.length), 1)[0](), p: 0 })
+  return h.dia = { d, m }
 }
 export const COLETAS = { ferro: { da: 'ferro', texto: 'Minerar ferro' }, ouro: { da: 'ouro_b', texto: 'Minerar ouro' }, cristal: { da: 'cristal', texto: 'Minerar cristal' }, erva: { da: 'erva', texto: 'Colher erva' }, erva_fria: { da: 'erva_fria', texto: 'Colher erva fria' }, erva_sol: { da: 'erva_sol', texto: 'Colher erva do sol' } }
 // ---------------- heroi
@@ -210,6 +231,8 @@ export function atualizar(h) {
     const b = h.classe * 27, n = {}; for (const k in h.hab) n[b + +k] = h.hab[k]; h.hab = n; h.atalhos = (h.atalhos || []).map(i => i == null ? null : b + i)
     h.esp = { [h.classe]: [0, 1, 2].filter(e => naArvore(h, h.classe, e) > 0).sort((x, y) => naArvore(h, h.classe, y) - naArvore(h, h.classe, x)) }
   }
+  h.setv ||= {}; h.luz ||= {}; h.pets ||= {}; h.torre ||= { s: 0, d: 0 }; h.trof ||= {}; h.horta ||= []; h.ss ??= 1
+  if (!h.trofOk) { h.trofOk = 1; for (const [k, m] of Object.entries({ rei: 'coroa', matriarca: 'coracao', colosso: 'nucleo', ceifador: 'foice', guardiao: 'mascara' })) if (h.mat[m] || (h.hist || 0) > HISTORIA.findIndex(s => s.a === k)) h.trof[k] = 1; for (const e of Object.keys(SETS)) if (setInteiro(h) === e) h.setv[e] = 1 }
   h.pt ??= Math.max(h.nivel, gastos(h)); h.atalhos = Array.from({ length: ATALHOS }, (_, k) => { const i = h.atalhos?.[k]; return i != null && habDe(i)?.a && h.hab[i] ? i : null }); return h
 }
 // ---- habilidades: numero unico = classe * 27 + arvore * 9 + posicao
@@ -243,13 +266,13 @@ export const titulo = h => { const e = especDe(h), t = e < 0 ? CLASSES[h.classe]
 export function conjunto(h) { const c = {}; for (const i of Object.values(h.equip)) if (i?.set) c[i.set] = (c[i.set] || 0) + 1; return c }
 export const setInteiro = h => { const s = h.equip.elmo?.set; return s && PECAS_SET.every(p => h.equip[p]?.set === s) ? s : null }
 // Resumo do visual, enviado aos outros aparelhos
-export const visual = h => { const a = h.equip.arma; return { f: formaDe(a || { classe: h.classe }), e: a?.est || 'base', q: a?.q || 0, m: a?.mais || 0, l: a?.el ? [a.el.t, a.el.n] : 0, s: h.semSkin ? 0 : setInteiro(h) || 0, c: h.equip.capa ? SETS[h.equip.capa.est]?.capa || h.equip.capa.est || 'base' : 0 } }
+export const visual = h => { const a = h.equip.arma; return { p: h.pet || 0, f: formaDe(a || { classe: h.classe }), e: a?.est || 'base', q: a?.q || 0, m: a?.mais || 0, l: a?.el ? [a.el.t, a.el.n] : 0, s: h.semSkin ? 0 : setInteiro(h) || 0, c: h.equip.capa ? SETS[h.equip.capa.est]?.capa || h.equip.capa.est || 'base' : 0 } }
 export function atributos(h, bs = []) {
   const c = CLASSES[h.classe], nb = h.nivel - 1 + (h.leg || 0) * LEGADO, s = { vida: c.vida + c.porNivel * nb, dano: c.dano + c.danoNivel * nb, defesa: 0, crit: 8 + (c.crit || 0), critD: 1.8 + (c.critD || 0), vel: 0, velAtq: 0, recarga: 0, roubo: 0, evasao: 0, queima: 0, perfura: 0, dureza: 0, regen: 0, area: 0, folego: 0, congela: 0, elem: 0, danoP: 0, vidaP: 0, esqP: 0 }
   const soma = (o, k = 1) => { for (const e in o) s[e] = (s[e] || 0) + o[e] * k }
   for (const i of Object.values(h.equip)) if (i) { s[TIPOS[i.tipo].attr] += valorItem(i); for (const [e, v] of i.extra || []) s[e] += v; if (i.pod) soma(i.pod) }
   for (const [e, n] of Object.entries(conjunto(h))) for (const k in SETS[e].b) if (n >= +k) soma(SETS[e].b[k])
-  for (const i in h.hab) { const x = habDe(+i); if (x && !x.a && h.hab[i]) soma(x.p, h.hab[i]) } for (const b of bs) soma(b)
+  for (const i in h.hab) { const x = habDe(+i); if (x && !x.a && h.hab[i]) soma(x.p, h.hab[i]) } for (const b of bs) soma(b); if (PETS[h.pet]) soma(PETS[h.pet].b)
   { const nc = Math.floor(Object.keys(h.cor || {}).length / 4); s.vida += nc * 40; s.danoP += nc * .03 }
   const f = FORMAS[formaDe(h.equip.arma || { classe: h.classe })]; s.forma = f; s.vida = Math.round(s.vida * (1 + s.vidaP)); s.dano = Math.round(s.dano * (1 + s.danoP) * f.dano); s.defesa = Math.round(s.defesa)
   s.esquiva = Math.max(.45, 1.1 - s.esqP); s.recarga = Math.min(55, s.recarga); s.vel = Math.min(60, s.vel); s.crit = Math.min(75, Math.round(s.crit)); s.roubo = Math.min(15, s.roubo); s.dureza = Math.min(.6, s.dureza); s.evasao = Math.min(.45, s.evasao); s.ritmo = f.vel * (1 + Math.min(80, s.velAtq) / 100); s.el = h.equip.arma?.el || null; return s
@@ -330,5 +353,7 @@ export const SEGREDOS = { menires: { nome: 'As pedras que cantam', d: 'Toque os 
   raiz: { nome: 'A Raiz Oca', d: 'A bruxa sabe onde fica. Ela cobra.' }, porao: { nome: 'O Porão do Navio', d: 'O navio encalhou numa ilha sem ponte.' }, santuario: { nome: 'O Santuário Esquecido', d: 'Só abre para quem despertou todas as pedras de viagem.' }, coracao2: { nome: 'Coração de lenda', d: 'Junte os 16 pedaços de coração.' } }
 // Dungeons secretas: zonas 901 a 903, com a forca de um andar comum (eq)
 export const SECRETAS = { 901: { nome: 'Cripta do Sino', eq: 2, seg: 'cripta' }, 902: { nome: 'Caverna do Eremita', eq: 10, seg: 'caverna' }, 903: { nome: 'Forno Esquecido', eq: 8, seg: 'forno' }, 904: { nome: 'Santuário Esquecido', eq: 28, seg: 'santuario' }, 905: { nome: 'Porão do Navio', eq: 16, seg: 'porao' }, 906: { nome: 'Raiz Oca', eq: 20, seg: 'raiz' } }
-export const OCULTOS = { pescador: { id: 'pescador', modelo: 'alquimista', nome: 'Velho Tobias', gen: 0, cor: '#3f7fb0', cor2: '#7a5a32', ret: 2 }, eremita: { id: 'eremita', modelo: 'escriba', nome: 'Eremita Anselmo', gen: 0, cor: '#c9d6e6', cor2: '#5a6a80', ret: 4 }, mascarado: { id: 'mascarado', modelo: 'mercador', nome: 'Mercador Mascarado', gen: 0, cor: '#3a2a3a', cor2: '#a02a2a', ret: 7 }, bruxa: { id: 'bruxa', modelo: 'encantadora', nome: 'Bruxa Morgana', gen: 1, cor: '#4a2f6a', cor2: '#3f7d2c', ret: 6 }, naufrago: { id: 'naufrago', modelo: 'mineradora', nome: 'Marujo Simão', gen: 0, cor: '#d8d0b8', cor2: '#3f6fb0', ret: 2 } }
+export const OCULTOS = { vesper: { id: 'vesper', modelo: 'herborista', nome: 'Vésper', gen: 1, cor: '#8a6ad0', cor2: '#3a2470', ret: 5 }, pescador: { id: 'pescador', modelo: 'alquimista', nome: 'Velho Tobias', gen: 0, cor: '#3f7fb0', cor2: '#7a5a32', ret: 2 }, eremita: { id: 'eremita', modelo: 'escriba', nome: 'Eremita Anselmo', gen: 0, cor: '#c9d6e6', cor2: '#5a6a80', ret: 4 }, mascarado: { id: 'mascarado', modelo: 'mercador', nome: 'Mercador Mascarado', gen: 0, cor: '#3a2a3a', cor2: '#a02a2a', ret: 7 }, bruxa: { id: 'bruxa', modelo: 'encantadora', nome: 'Bruxa Morgana', gen: 1, cor: '#4a2f6a', cor2: '#3f7d2c', ret: 6 }, naufrago: { id: 'naufrago', modelo: 'mineradora', nome: 'Marujo Simão', gen: 0, cor: '#d8d0b8', cor2: '#3f6fb0', ret: 2 } }
 export const ORDEM_MENIR = ['fogo', 'gelo', 'agua', 'raio']
+
+export * from './aventura.js'

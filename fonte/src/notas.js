@@ -1,6 +1,16 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 20, data: '28/12/2026', titulo: 'A rainha sem aurora', itens: [
+    'A história ganhou quatro atos, uma vilã e um final. Vésper espera no Trono sem Sol; antes, acendam as oito lanternas, uma em cada região.',
+    'Vocês têm uma casa na vila: troféus dos chefes, conjuntos expostos, lareira, cama e horta. A horta cresce com o jogo fechado, e regar a do parceiro adianta a colheita.',
+    'Cinco pets para conquistar. Eles correm atrás do que cai no chão. O primeiro já espera no quintal.',
+    'Cargas de alma: ligue com G ou no botão azul. Cada golpe gasta uma, acende a arma e bate 50% mais forte. As abençoadas dobram o dano.',
+    'Em dupla: quem cai pode ser levantado pelo parceiro, portas com duas placas guardam baús dourados, e a barra da dupla solta um golpe combinado (tecla X).',
+    'Torre sem Fim, com recorde sozinho e em dupla, e um chefe da semana com prêmio próprio. Ficam na torre de pedra, no oeste da vila.',
+    'O brilho das armas encantadas agora aparece na cor certa também em chão claro.',
+    'Três missões do dia, com baú extra para quem completa todas.',
+  ] },
   { v: 19, data: '28/12/2026', titulo: 'Conjuntos novos de corpo inteiro', itens: [
     'Os 18 conjuntos completos ganharam modelos novos, muito mais detalhados, em versão masculina e feminina.',
     'O inventário mostra seu personagem em pintura, com uma ilustração própria para cada conjunto. O botão 3D continua ali, e o jogo lembra qual você prefere.',

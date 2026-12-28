@@ -1,0 +1,6 @@
+import { b, novo, foto } from './base.mjs'
+const W=ms=>new Promise(r=>setTimeout(r,ms)), ate=async(p,f,ms=15000)=>{for(let i=0;i<ms/100;i++){if(await p.evaluate(f))return true;await W(100)}return false}
+const A=await novo('CEL',{ato:1,viewport:{width:844,height:390},hasTouch:true,isMobile:true,deviceScaleFactor:1},'&toque')
+await A.fill('.pm input','David'); await A.click('.pm .ok'); await A.click('.pm .j'); await ate(A,()=>!!document.querySelector('.jan.conto')); await foto(A,'x_ato'); await A.evaluate(()=>document.querySelector('.fechar').click())
+await A.evaluate(()=>{const j=__jogo.J;j.dupla=100;j.jog.set('c9',{id:'c9',h:{nome:'Ana',genero:1,classe:2,nivel:9,vis:{}},zona:0,vida:1,max:2,ax:3,az:3,ar:0,fl:64,morto:1});j.x=6;j.z=-2;const b=document.querySelector('#b-dupla');b.hidden=false;b.className='pronto';b.style.setProperty('--g','100%');window.__c=[JSON.stringify(b.getBoundingClientRect()),getComputedStyle(b).display,getComputedStyle(b).visibility,getComputedStyle(b.parentNode).position]}); console.log(await A.evaluate(()=>__c)); await foto(A,'x_bt')
+await A.evaluate(()=>{const j=__jogo.J;j.caido=j.t+9e9;j.morto=true;__jogo.V.amigoVivo=()=>true;const f=()=>{j.morto=true;j.hv.estado(64);j.hv.passo(.05);__jogo.cfg.zoom=60};for(let i=0;i<30;i++)f()}); await W(200); await foto(A,'x_caido'); await b.close(); process.exit()

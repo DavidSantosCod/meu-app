@@ -29,6 +29,7 @@ const EF = {
   flecha: () => { am('cloth3', { vol: .6, taxa: 1.9 }); chiado(.18, { vol: .16, f: 3800, f1: 1100, q: 2.5 }); tom(240, .07, { tipo: 'triangle', vol: .12, f1: 120 }) },
   magia: () => { tom(520, .3, { tipo: 'sine', vol: .16, f1: 1500 }); tom(783, .26, { tipo: 'triangle', vol: .08, f1: 2100, t: .03 }); tom(1046, .5, { vol: .05, t: .12 }); chiado(.32, { vol: .05, f: 4200, q: 3 }); am('u_glass_005', { vol: .25, taxa: 1.4, t: .05 }) },
   hab: () => { am(['drawKnife1', 'drawKnife2', 'drawKnife3'], { vol: .7 }); chiado(.3, { vol: .14, f: 400, f1: 2400, q: .8 }); tom(150, .3, { tipo: 'sawtooth', vol: .1, f1: 420, fil: 1200 }) },
+  carga: () => { tom(1250, .16, { tipo: 'triangle', vol: .1, f1: 2600 }); tom(420, .22, { vol: .1, f1: 1250 }); chiado(.2, { vol: .07, f: 3200, f1: 7000, q: 2 }); am('u_glass_005', { vol: .22, taxa: 1.5 }) },
   acerto: () => { am('chop', { vol: .7, varia: .15 }); tom(150, .09, { tipo: 'square', vol: .08, f1: 60, fil: 700 }) },
   critico: () => { am('chop', { vol: .95, taxa: .82 }); am('metalClick', { vol: .7, taxa: 1.2 }); tom(1500, .16, { tipo: 'triangle', vol: .1, f1: 2500 }) },
   dor: () => { am('dropLeather', { vol: .9, taxa: .8 }); tom(220, .2, { tipo: 'sawtooth', vol: .16, f1: 95, fil: 1000 }) },

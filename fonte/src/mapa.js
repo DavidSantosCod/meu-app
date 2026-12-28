@@ -1,6 +1,7 @@
 // Mapas em dados puros (sem 3D): o anfitriao simula e todos desenham a partir daqui.
 // Camera olha de (+x,+z) para (-x,-z): "fundo" da tela = -x e -z.
-import { rng, chefeDo, temaDe, npcDoAndar, REGIOES, ORDEM_MENIR, SECRETAS } from './dados.js'
+import { rng, chefeDo, temaDe, npcDoAndar, REGIOES, ORDEM_MENIR, SECRETAS, CASA } from './dados.js'
+import { mapaEspecial } from './arenas.js'
 
 // ---------------- mundo de fora: ilhas do mar do sul, lagoas do pantano e passarelas. LIM = metade do tamanho do mundo
 export const LIM = 122, FORA = ['pantano', 'ilhas', 'cristal', 'ossos']
@@ -150,9 +151,18 @@ export function mapaVila() {
       const m = F[v][Math.floor(r3() * F[v].length)], V = m.startsWith('vila/'), e = (V ? /rock/.test(m) ? 5 : 3.2 : .95) * (.75 + r3() * .4); P(m, x, z, r3() * 6.28, e, /taboa/.test(m) ? 0 : /medium/.test(m) ? 1.6 : .55, /tree/.test(m) ? .3 : 0); n++ } }
   P('mundo/placa', 4.8, 1.4, .8, 1, .35); S('placa', 4.8, 1.4, 1.8, 'Ler os rumores', { fala: 'RUMORES DA VILA. Um velho pesca sozinho na Praia do Sol e resmunga de uma chave. Um eremita nos Picos Gelados só responde charadas. Na Terra Queimada, quatro colunas piscam para quem toca o guardião. No Bosque, uma estátua de pedra tem fome. Na praia, três tambores esperam a conta certa. E dizem que quem junta quatro pedaços de coração fica mais forte para sempre. Quem passa das quatro regiões acha outras quatro: brejo, cristal, ossos e mar. E em cada uma dorme um titã.' })
   const base = (x, z) => Math.abs(x) < LIM && Math.abs(z) < LIM && !(x < -26.6 && z < -9.5 && x > -28.4 && z > -28.4) && !(z < -26.6 && x < -5.5 && z > -28.4 && x > -28.4)
+  // a casa, a torre, a porta do fim e as oito lanternas da aurora
+  P('casa/lar', 17.4, -7, .72, 1.05); { const q = (l, f, r) => blocos.push([17.4 + Math.cos(.72) * l + Math.sin(.72) * f, -7 - Math.sin(.72) * l + Math.cos(.72) * f, r]); q(-1.2, -.2, 1.45); q(1.2, -.2, 1.45); q(0, -.5, 1.6) }
+  P('torre/torre', -25, -3.6, .78, .95, 2.55); entradas[952] = [-27.6, 16.8]
+  { const tira = (x, z, r, f) => { for (let i = pecas.length - 1; i >= 0; i--) if (/^vila\/(tree|rock|hill|mount)/.test(pecas[i][0])) { const u = pecas[i][1] - x, v = pecas[i][3] - z; if (Math.hypot(u, v) < r || (u + v > 0 && Math.abs(u - v) < r * 1.5 && u + v < f)) { for (let k = blocos.length - 1; k >= 0; k--) if (blocos[k][0] === pecas[i][1] && blocos[k][1] === pecas[i][3]) blocos.splice(k, 1); pecas.splice(i, 1) } } }; tira(17.4, -7, 4.5, 15); tira(-25, -3.6, 4, 9); tira(-27.6, 16.8, 3, 8) }
+  const lugares = [{ t: 'casa', x: 17.4 + Math.sin(.72) * 2.6, z: -7 + Math.cos(.72) * 2.6, raio: 2, texto: 'Entrar em casa' }, { t: 'torre', x: -25 + Math.sin(.78) * 3.7, z: -3.6 + Math.cos(.78) * 3.7, raio: 2.2, texto: 'Torre sem Fim' }]
+  for (const [g, cx, cz] of [['bosque', 47, -5], ['praia', -8, 48], ['picos', -9, -50], ['queimada', -50, 12], ['pantano', 90, 6], ['ilhas', 18, 84], ['cristal', 8, -92], ['ossos', -98, -30]]) {
+    let ac = null; for (let k = 0; k < 900 && !ac; k++) { const a = k * 2.4, d = Math.sqrt(k) * .8, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d; if (regiao(x, z) === g && [0, 1, 2, 3, 4, 5, 6, 7].every(i => [1.6, 3.4].every(R => { const u = x + Math.sin(i * .785) * R, v = z + Math.cos(i * .785) * R; return base(u, v) && !agua(u, v) })) && !blocos.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + 1.9) && !seg.some(s => Math.hypot(s.x - x, s.z - z) < 7) && !ocultos.some(s => Math.hypot(s.x - x, s.z - z) < 8) && !baus.some(s => Math.hypot(s.x - x, s.z - z) < 4) && !Object.values(entradas).some(s => Math.hypot(s[0] - x, s[1] - z) < 6)) ac = [x, z] }
+    if (!ac) { console.warn('sem lugar para a lanterna', g); continue } P('luz/lanterna', ac[0], ac[1], .8, 1.15, .75); S('lanterna', ac[0], ac[1], 2.8, 'Acender a lanterna', { reg: g }); for (let i = ninhos.length - 1; i >= 0; i--) if (Math.hypot(ninhos[i].x - ac[0], ninhos[i].z - ac[1]) < 8) ninhos.splice(i, 1)
+  }
   return {
     zona: 0, pecas, blocos, dentro: (x, z) => base(x, z) && !agua(x, z), dentroAr: base, lim: LIM, agua, fundo, regiao, anel, pontes: [...pontes, ...PASSA], estrelas, lago: LAGO, inicio: [0, 0], segredos: seg, moedas, ocultos, entradas, coletas, armadilhas: [],
-    brilhos, acoes: [{ t: 'descer', x: -17, z: -25.2, raio: 2.4, texto: 'Entrar na dungeon' }], baus, chefes: [], ninhos,
+    brilhos, acoes: [{ t: 'descer', x: -17, z: -25.2, raio: 2.4, texto: 'Entrar na dungeon' }, ...lugares], baus, chefes: [], ninhos,
   }
 }
 
@@ -212,12 +222,28 @@ export function mapaDungeon(semente, andar) {
     for (let e = 0; e < qt; e++) ninhos.push({ x: X(s.x) + r() * (s.w - 1) * C, z: X(s.y) + r() * (s.h - 1) * C, tipo: tab[Math.floor(r() * tab.length)], nivel: andar + 1 })
     if (k === salas.length - 1 || r() < .45) { const [x, z] = canto(0, 1); baus.push({ x: x + .4, z: z - .6, bom: k === salas.length - 1, rot: Math.PI / 4 }) }
   })
+  // sala selada: so abre com duas pessoas, uma em cada placa. A porta fica no corredor de uma sala sem saida.
+  let porta = null
+  if (andar > 1 && r() < .7) for (const s of salas) {
+    if (porta || !s.k || s.k === salas.length - 1 || salas.some(q => q.pai === s.k) || (quem && s.k === Math.max(1, Math.floor(salas.length / 2)))) continue
+    const o = salas[s.pai], fora = (i, j) => i < s.x || j < s.y || i >= s.x + s.w || j >= s.y + s.h, hz = Math.abs(ordem[s.pai][0] - ordem[s.k][0]) > 0; let i = s.cx, j = s.cy, ei = 0
+    for (let t = 0; t < 40 && !fora(i, j); t++) { if (hz ? i !== o.cx : j === o.cy) { i += Math.sign(o.cx - i); ei = 1 } else { j += Math.sign(o.cy - j); ei = 0 } }
+    if (!fora(i, j) || (i >= o.x && j >= o.y && i < o.x + o.w && j < o.y + o.h)) continue
+    const vi = new Uint8Array(N * N), pil = [[ini.cx, ini.cy]]; vi[ini.cy * N + ini.cx] = 1; while (pil.length) { const [a, b] = pil.pop(); for (const [c, d] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = a + c, v = b + d; if (at(u, v) && !vi[v * N + u] && !(u === i && v === j)) { vi[v * N + u] = 1; pil.push([u, v]) } } }
+    if (vi[s.cy * N + s.cx] || salas.some(q => q !== s && !vi[q.cy * N + q.cx])) continue
+    const pls = []; for (const lado of [0, 1]) for (let q = 0; q < o.h && pls.length === lado; q++) { const x = X(o.x + lado * (o.w - 1)), z = X(o.y + (q + (o.h >> 1)) % o.h); if (!blocos.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + 1.2) && !armadilhas.some(a => Math.hypot(a.x - x, a.z - z) < 2.8) && Math.hypot(x - X(ini.x), z - X(ini.y + ini.h - 1)) > 3) pls.push([x, z]) }
+    if (pls.length < 2) continue
+    for (let q = baus.length - 1; q >= 0; q--) if (!fora(Math.floor(baus[q].x / C + N / 2), Math.floor(baus[q].z / C + N / 2))) baus.splice(q, 1)
+    baus.push({ x: X(s.cx) - 1.3, z: X(s.cy), bom: true, dupla: 1, nv: andar + 3, rot: Math.PI / 4 }, { x: X(s.cx) + 1.3, z: X(s.cy), bom: true, dupla: 1, nv: andar + 3, rot: Math.PI / 4 })
+    for (let q = blocos.length - 1; q >= 0; q--) if (Math.hypot(blocos[q][0] - X(s.cx), blocos[q][1] - X(s.cy)) < 2.6) { const b = blocos[q], w = pecas.findIndex(c => c[1] === b[0] && c[3] === b[1] && c[0] !== 'x'); if (w >= 0 && /prop|pillar|barrel|keg|crate/.test(pecas[w][0])) pecas.splice(w, 1); for (let c = coletas.length - 1; c >= 0; c--) if (coletas[c].x === b[0] && coletas[c].z === b[1]) coletas.splice(c, 1); blocos.splice(q, 1) }
+    porta = { x: X(i), z: X(j), rot: ei ? Math.PI / 2 : 0, placas: pls, b: [X(i), X(j), 2.05] }; blocos.push(porta.b); for (const p of pecas) if (p[0] === 'dungeon/torch_mounted' && Math.hypot(p[1] - porta.x, p[3] - porta.z) < 2.4) p[2] = -9
+  }
   const chefe = chefeDo(andar)
   ninhos.push({ x: X(fim.cx), z: X(fim.cy), tipo: chefe || T.forte, nivel: andar + (chefe ? 1 : 2), elite: !chefe })
   baus.forEach(b => blocos.push([b.x, b.z, .9]))
   const px = X(fim.x + fim.w - 1), pz = X(fim.y), sx = X(ini.cx), sz = X(ini.cy)
   return {
-    zona: andar, tema: T, pecas, blocos, luzes, baus, ninhos, coletas, armadilhas, npc, inicio: [sx, sz + 1.2], grade: g, N, C, forte: [X(fim.cx), X(fim.cy), chefe ? 1 : 0],
+    zona: andar, porta, tema: T, pecas, blocos, luzes, baus, ninhos, coletas, armadilhas, npc, inicio: [sx, sz + 1.2], grade: g, N, C, forte: [X(fim.cx), X(fim.cy), chefe ? 1 : 0],
     dentro: (x, z) => at(Math.floor(x / C + N / 2), Math.floor(z / C + N / 2)) > 0,
     acoes: [{ t: 'vila', x: X(ini.x), z: X(ini.y + ini.h - 1), raio: 1.9, texto: 'Voltar para a vila', portal: 0x5ad0ff }, { t: 'descer', x: px, z: pz, raio: 1.9, texto: 'Descer para o andar ' + (andar + 1), portal: 0xffa53a }],
   }
@@ -237,4 +263,4 @@ export function mover(m, x, z, dx, dz, r = .45, ar) {
 }
 // Dungeon secreta: um andar pequeno sem descida, com um bau de tesouro no fim
 export function mapaSecreta(sem, z) { const S = SECRETAS[z], m = mapaDungeon(sem * 13 + z, S.eq), d = m.acoes[1]; if (m.npc) { m.blocos = m.blocos.filter(b => !(b[0] === m.npc.x && b[1] === m.npc.z)); m.npc = null } m.zona = z; m.secreta = z; m.nivel = S.eq; m.acoes = [{ ...m.acoes[0], texto: 'Sair para o mundo' }]; m.baus.forEach(b => { b.nv = S.eq + 1 }); m.baus.push({ x: d.x - .6, z: d.z + .8, bom: true, nv: S.eq + 3, tesouro: 1, rot: Math.PI / 4 }); m.blocos.push([d.x - .6, d.z + .8, .8]); return m }
-export const cacheMapas = () => { const c = new Map(); return (sem, z) => { const k = sem + ':' + z; if (!c.has(k)) c.set(k, z >= 900 ? mapaSecreta(sem, z) : z ? mapaDungeon(sem, z) : mapaVila()); return c.get(k) } }
+export const cacheMapas = () => { const c = new Map(); return (sem, z) => { const k = sem + ':' + z; if (!c.has(k)) c.set(k, z >= CASA ? mapaEspecial(sem, z) : z >= 900 ? mapaSecreta(sem, z) : z ? mapaDungeon(sem, z) : mapaVila()); return c.get(k) } }

@@ -115,3 +115,11 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **Pinturas do inventario**: `skin/pinta.py` recorta 4 personagens por imagem e grava `site/ui/pers_<set>_<0|1>.webp`.
 - **Janelas**: `movel()` em `src/editor.js` (arrastar, encolher, minimizar), no mesmo arranjo do editor de tela. `semJanela()` diz se o jogo esta livre.
 - **Controle**: `src/controle.js` (Gamepad API). Teste: `t49.mjs`. Janelas, mochila e pinturas: `t48.mjs`.
+
+## v20: história, casa, pets, torre, dupla e cargas de alma
+- **Dados**: `src/aventura.js` (atos, textos, pets, plantas da horta, cargas, torre, chefe da semana). Passos 13 a 20 da história em `PASSOS`; pinturas em `site/ui/ato1..5.webp`.
+- **Regras de tela**: `src/vida.js` (`criarVida(X)`), chamado pelo `main.js`. **Lugares de uma sala só**: `src/arenas.js`. Zonas: 950 casa, 951 chefe da semana, 952 Trono sem Sol, 1000+n torre andar n.
+- **Anfitrião** (`src/sala.js`): mensagens `ergue`, `dupla`, `casa`, `rega`, `luz`; eventos `carga`, `erguido`, `duplaP/G/N`, `porta`, `limpo`, `venceu`, `luz/luzI/luzF`.
+- **Porta dos dois**: bloco "sala selada" em `mapaDungeon` (precisa de duas pessoas de verdade, sem atalho para quem joga só).
+- **Modelos**: `blender/vida.py`, prévia com `python3 blender/ver_vida.py '<filtro>' <espaco> <colunas> /tmp/x.png`. Ícones: `skin/icones/itens3.py`.
+- Testes: `t50.mjs` (sozinho), `t51.mjs` (em dupla, até o final). Nos testes antigos a cena do ato não abre; para abrir, passe `ato:1` ao `novo()`.

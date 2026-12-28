@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { trilhas, LIM } from './mapa.js'
-import { rng, MONSTROS, CLASSES, RARIDADES, HAB, ELEM, MATERIAIS, REGIOES, formaDe, visual , habDe, FORMAS, SETS_NOVOS } from './dados.js'
+import { PETS, rng, MONSTROS, CLASSES, RARIDADES, HAB, ELEM, MATERIAIS, REGIOES, formaDe, visual , habDe, FORMAS, SETS_NOVOS } from './dados.js'
 
 export const M = {} // modelos carregados
 const simples = g => { if (g.index) g = g.toNonIndexed(); const n = new T.BufferGeometry(), p = g.attributes.position, c = g.attributes.color, P = new Float32Array(p.count * 3), C = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { P.set([p.getX(i), p.getY(i), p.getZ(i)], i * 3); C.set([c.getX(i), c.getY(i), c.getZ(i)], i * 3) } n.setAttribute('position', new T.BufferAttribute(P, 3)); n.setAttribute('color', new T.BufferAttribute(C, 3)); return n }
@@ -19,7 +19,7 @@ const solto = g => { const n = new T.BufferGeometry(); for (const k of ['positio
 export async function carregar(progresso) {
   const L = new GLTFLoader(), p = [0, 0, 0, 0], pesos = [1.56, .57, .52, .25]
   const um = (u, i) => L.loadAsync(u, e => { p[i] = e.total ? e.loaded / e.total : .5; progresso(p.reduce((s, v, k) => s + v * pesos[k], 0) / 2.9) })
-for (const [f, g] of [['itens', [9, 3]], ['itens2', [9, 3]], ['equip', [22, 8]], ['conj', [10, 9]]]) { const t = await new T.TextureLoader().loadAsync('ui/' + f + '.webp').catch(() => null); if (t) { t.colorSpace = T.SRGBColorSpace; folhas[f] = { t, g } } }
+for (const [f, g] of [['itens', [9, 3]], ['itens2', [9, 3]], ['equip', [22, 8]], ['conj', [10, 9]], ['itens3', [4, 3]]]) { const t = await new T.TextureLoader().loadAsync('ui/' + f + '.webp').catch(() => null); if (t) { t.colorSpace = T.SRGBColorSpace; folhas[f] = { t, g } } }
   const [cen, h, m, mo] = await Promise.all([um('m/cenario.glb?v=' + VER, 0), um('m/homem.glb?v=' + VER, 1), um('m/mulher.glb?v=' + VER, 2), um('m/monstros.glb?v=' + VER, 3), lerPacote('m/v3.bin?v=' + VER)])
   mats.cor = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }); mats.brilho = new T.MeshBasicMaterial({ vertexColors: true }); mo.scene.updateMatrixWorld(true)
   mo.scene.traverse(o => { if (o.isMesh) { const no = o.parent.userData?.name?.includes('/') ? o.parent : o; (feitos[no.userData.name] ||= { p: no.position.clone(), g: [] }).g.push([o.geometry, o.material.name]) } })
@@ -62,6 +62,7 @@ export const peca = (nome, esc = 1) => { const p = geos[nome]; if (!p) { console
 export const temPeca = n => !!geos[n]
 
 let texBrilho
+const halo = (cor, tam) => { const s = brilho(cor, tam); s.material.blending = T.NormalBlending; return s } // cor de verdade mesmo em chao claro
 function brilho(cor, tam) {
   if (!texBrilho) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.35, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); texBrilho = new T.CanvasTexture(c) }
   const s = new T.Sprite(new T.SpriteMaterial({ map: texBrilho, color: cor, blending: T.AdditiveBlending, depthWrite: false, transparent: true })); s.scale.setScalar(tam); return s
@@ -224,8 +225,18 @@ export class Heroi {
   encanto(v) {
     const n = v.m || 0, el = v.l ? ELEM[v.l[0]] : null; if (n < 4 && !el) return; const cor = el ? el.cor : n > 12 ? '#ffb03a' : n > 9 ? '#c06bff' : '#4fa8ff', f = Math.min(1, (n >= 4 ? .3 + (n - 4) * .08 : 0) + (el ? .28 + v.l[1] * .07 : 0)); this.enc = { cor, cs: el?.cs || [cor, '#ffffff'], f, el: v.l?.[0] }
     const mt = matEncanto(cor, f); this.matE = mt; this.arma.children[0].children.slice().forEach(o => { const c = new T.Mesh(o.geometry, mt); c.renderOrder = 5; this.arma.children[0].add(c) }); if (this.escudo && n >= 4) this.escudo.children.slice().forEach(o => { const c = new T.Mesh(o.geometry, mt); this.escudo.add(c) })
-    const pt = /arco/.test(this.forma) ? [-.6, -.2, .2, .6] : this.forma === 'orbe' ? [0] : this.forma === 'besta' ? [0] : this.forma === 'espada' ? [.35, .65, .95] : this.forma === 'varinha' ? [.55] : [.75, 1]; this.enc.pt = pt; for (const y of pt) { const s = brilho(cor, .5 + f * .55); s.position.y = y; s.material.opacity = .16 + f * .3; this.arma.add(s) }
+    const pt = /arco/.test(this.forma) ? [-.6, -.2, .2, .6] : this.forma === 'orbe' ? [0] : this.forma === 'besta' ? [0] : this.forma === 'espada' ? [.35, .65, .95] : this.forma === 'varinha' ? [.55] : [.75, 1]; this.enc.pt = pt; for (const y of pt) { const s = halo(cor, .6 + f * .6); s.position.y = y; s.material.opacity = .3 + f * .4; this.arma.add(s) }
   }
+  // Carga de alma: a arma acende por inteiro, a energia corre para a ponta e estoura num clarao. n: 1 azul, 2 dourada
+  carga(n = 1) {
+    if (!this.arma) return; const cor = n > 1 ? '#ffd66a' : '#59c4ff'
+    if (!this.cg || this.cg.n !== n) { if (this.cg) { this.cg.ms.forEach(m => m.removeFromParent()); this.cg.br.forEach(b => b.removeFromParent()) } const mt = matEncanto(cor, 1.5), ms = this.arma.children[0].children.filter(o => o.isMesh && !(o.material instanceof T.ShaderMaterial)).map(o => { const m = new T.Mesh(o.geometry, mt); m.renderOrder = 6; this.arma.children[0].add(m); return m }), pt = this.pontas(), br = [...pt, pt.at(-1)].map((y, i) => { const b = i === pt.length ? brilho('#ffffff', 1.2) : halo(cor, 1.2); b.position.y = y; this.arma.add(b); return b }); this.cg = { n, mt, ms, br, cor } }
+    this.cgT = .5; for (const m of this.cg.ms) m.visible = true; const w = this.arma.getWorldPosition(V3()), q = this.arma.getWorldQuaternion(new T.Quaternion()), ys = this.pontas()
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28, y = ys[i % ys.length], v = V3(Math.sin(a) * .75, y, Math.cos(a) * .75).applyQuaternion(q).add(w), d = V3(0, y, 0).applyQuaternion(q).add(w).sub(v).multiplyScalar(3.6); P.solta(v.x, v.y, v.z, { vx: d.x, vy: d.y, vz: d.z, cor: i % 3 ? this.cg.cor : '#ffffff', t: .24, s0: .34, s1: .06, tp: 1 }) }
+    const p = V3(0, ys.at(-1), 0).applyQuaternion(q).add(w); P.jorro(p.x, p.y, p.z, 10, 3.4, { cor: ['#ffffff', this.cg.cor], t: .4, s0: .4, tp: 1, fr: 3 }); Luz.clarao(p.x, p.y, p.z, this.cg.cor, 7, .26, 5)
+  }
+  pontas() { return /arco/.test(this.forma) ? [-.6, -.2, .2, .6] : /orbe|besta/.test(this.forma) ? [0] : this.forma === 'espada' ? [.35, .65, .95] : this.forma === 'varinha' ? [.55] : [.75, 1] }
+  carregar(dt) { this.cgT -= dt; const k = Math.max(0, this.cgT / .5), c = this.cg; c.mt.uniforms.t.value = this.t * 2; c.mt.uniforms.f.value = 1.9 * k; const u = 1 - k; c.br.forEach((b, i) => { const ult = i === c.br.length - 1; b.scale.setScalar(ult ? .2 + Math.sin(Math.min(1, u * 1.6) * Math.PI) * .75 : .7 + k * .9); b.material.opacity = ult ? Math.sin(Math.min(1, u * 1.6) * Math.PI) * .85 : k * .95 }); if (this.cgT <= 0) { for (const m of c.ms) m.visible = false; for (const b of c.br) b.material.opacity = 0 } }
   get ativo() { return this.t < this.ate }
   // tipo: 'atq' (combo), 'ergue', 'giro', 'salto', 'tiro'
   gesto(tipo, d) { if (this.rola || !this.arma) return; this.ini = this.t; this.ate = this.t + d; this.seq = tipo === 'ergue' ? this.pose.ergue || this.pose.atq[0] : tipo === 'baixo' ? this.pose.atq.at(-1) : this.pose.atq[this.combo++ % this.pose.atq.length]; if (tipo === 'giro') this.giro = this.girod = d; if (tipo === 'salto') { this.pular(d * .8, 1.7); this.seq = this.pose.atq.at(-1) } }
@@ -271,6 +282,7 @@ export class Heroi {
     this.mix.update(dt); this.giro = Math.max(0, this.giro - dt); this.pulo = Math.max(0, this.pulo - dt)
     this.raiz.position.set(this.x, 0, this.z); this.raiz.rotation.y = this.r + (this.giro ? (this.giro / this.girod) * Math.PI * 4 : 0); this.eixo.rotation.x = 0; this.eixo.position.y = EIXO + Math.sin(this.pulo / this.pulod * Math.PI) * (this.pulah || 1.1)
     if (!this.arma) { this.raiz.updateMatrixWorld(true); return }
+    { const cd = !!(this.fl2 & 64); if (cd !== !!this.noChao) { this.noChao = cd; this.arma.visible = !cd; if (this.escudo) this.escudo.visible = !cd; this.rola = null; this.caiu = 0 } if (cd) { this.caiu = Math.min(1, (this.caiu || 0) + dt * 2.6); const k = suave(this.caiu); this.eixo.rotation.x = -k * 1.5; this.eixo.position.y = EIXO + (.3 - EIXO) * k; this.raiz.updateMatrixWorld(true); for (const q of ['Left', 'Right']) { this.dobra(this.o[q + 'Arm'], (q === 'Left' ? -.5 : .5) * k, 2); this.dobra(this.o[q + 'UpLeg'], (q === 'Left' ? -.35 : -.1) * k) } if (this.flecha) this.flecha.visible = false; if (this.fl != null) { this.fl = null; this.malha.material.emissive.setHex(0) } return } }
     if (rl) {
       rl.t += dt; const k = Math.min(1, rl.t / rl.d), c = Math.min(1, Math.sin(k * Math.PI) * 1.7), o = this.o; this.raiz.updateMatrixWorld(true)
       for (const n of ['Spine', 'Spine1', 'Spine2']) this.dobra(o[n], .42 * c); this.dobra(o.Neck, .45 * c); for (const s of ['Left', 'Right']) { this.dobra(o[s + 'UpLeg'], -1.95 * c); this.dobra(o[s + 'Leg'], 2.15 * c); this.dobra(o[s + 'Arm'], -.75 * c); this.dobra(o[s + 'ForeArm'], -1.1 * c) }
@@ -305,6 +317,7 @@ export class Heroi {
     if (this.flecha) { const v = this.ativo && !rl && c.puxa; this.flecha.visible = !!v; if (v) { this.o.RightHand.getWorldPosition(tv).applyMatrix4(tm); tv2.copy(this.arma.position).sub(tv).normalize(); this.flecha.position.copy(tv).addScaledVector(tv2, .42); this.flecha.quaternion.setFromUnitVectors(tv3.set(0, 0, 1), tv2) } }
     if (this.capa) { const al = rl ? 0 : .06 + Math.min(1.05, this.vel * .13) + Math.sin(this.t * (this.vel > .6 ? 11 : 1.7)) * (this.vel > .6 ? .06 : .025); this.capaA += (al - this.capaA) * Math.min(1, dt * 7); this.capa.quaternion.copy(this.capaQ); this.capa.rotateX(this.capaA) }
     if (this.matE) this.matE.uniforms.t.value = this.t
+    if (this.cgT > 0) this.carregar(dt)
     if (this.classe === 0 || this.giro) this.lastro(dt, this.ativo || this.giro > 0)
     if (this.fl != null) { this.fl -= dt; const v = this.fl > 0; this.malha.material.emissive.setHex(v ? 0xaa2211 : 0); if (!v) this.fl = null }
     this.estadoFx(dt)
@@ -328,7 +341,7 @@ export class Heroi {
   }
 }
 const feitosCor = { gosma: '#59d4ff', bosque: '#c9ff5a', magma: '#ff8a1f', espectro: '#3fe6ff', solar: '#ffe28a', dragao: '#ff5a3a', astral: '#ff9ae8' }
-const matEncanto = (cor, f) => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { t: { value: 0 }, c: { value: new T.Color(cor).convertLinearToSRGB() }, f: { value: f } }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float t,f;uniform vec3 c;varying vec3 p;void main(){float n=sin(p.y*11.-t*5.)*.5+.5;n*=sin(p.x*17.+p.y*7.+t*3.)*.5+.5;float b=.35+.65*n+.25*sin(t*3.);gl_FragColor=vec4((c+vec3(.35)*n*n)*b*f,1.);}' })
+const matEncanto = (cor, f) => new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { t: { value: 0 }, c: { value: new T.Color(cor).convertLinearToSRGB() }, f: { value: f } }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float t,f;uniform vec3 c;varying vec3 p;void main(){float n=sin(p.y*11.-t*5.)*.5+.5;n*=sin(p.x*17.+p.y*7.+t*3.)*.5+.5;float b=.35+.65*n+.25*sin(t*3.);float a=clamp(b*f*1.25,0.,.92);gl_FragColor=vec4(mix(c*1.08,vec3(1.),n*n*.55),a);}' })
 const matBolha = (cor = '#6b80ff') => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: { value: 0 }, c: { value: new T.Color(cor).convertLinearToSRGB() } }, vertexShader: 'varying vec3 n;varying vec3 p;void main(){n=normalize(normalMatrix*normal);p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float t;uniform vec3 c;varying vec3 n;varying vec3 p;void main(){float f=pow(1.-abs(n.z),2.2);float o=.5+.5*sin(p.y*7.-t*5.);gl_FragColor=vec4(c*(f*1.15+o*.09),1.);}' })
 
 // ---------------------------------------------------------------- Monstros
@@ -336,7 +349,7 @@ const PARTES = ['corpo', 'braco_e', 'braco_d', 'pe_e', 'pe_d']
 const mBarra = [new T.SpriteMaterial({ color: '#2c1a10', depthTest: false }), new T.SpriteMaterial({ color: '#e84c3d', depthTest: false }), new T.SpriteMaterial({ color: '#c06bff', depthTest: false })]
 export class Monstro {
   constructor(id, tipo, nivel, elite) {
-    this.id = id; this.tipo = tipo; const b = this.b0 = MONSTROS[tipo]; this.tam = b.tam * (elite === 2 ? 2.7 : elite ? 1.45 : 1); this.raiz = new T.Group(); this.corpo = new T.Group(); this.mat = mats.cor.clone(); if (b.tf) this.mat.color.setRGB(...b.tf); else if (b.tinta) this.mat.color.set(b.tinta); this.pt = {}; const mod = b.mod || tipo; for (const p of PARTES) if (feitos[mod + '/' + p]) this.corpo.add(this.pt[p] = feito(mod + '/' + p, this.mat)); this.corpo.scale.setScalar(this.tam); this.raiz.add(this.corpo)
+    this.id = id; this.tipo = tipo; const b = this.b0 = MONSTROS[tipo]; this.tam = b.tam * (elite === 2 ? 2.7 : elite === 3 ? 1.3 : elite ? 1.45 : 1); this.raiz = new T.Group(); this.corpo = new T.Group(); this.mat = mats.cor.clone(); if (b.tf) this.mat.color.setRGB(...b.tf); else if (b.tinta) this.mat.color.set(b.tinta); this.pt = {}; const mod = b.mod || tipo; for (const p of PARTES) if (feitos[mod + '/' + p]) this.corpo.add(this.pt[p] = feito(mod + '/' + p, this.mat)); this.corpo.scale.setScalar(this.tam); this.raiz.add(this.corpo)
     this.alt = b.alt * this.tam + .25; this.w = b.chefe || elite === 2 ? 2.6 : 1.15; this.st = 0; this.canta = 0; this.jeito = b.jeito; this.cor = b.luz
     this.f = new T.Sprite(mBarra[0]); this.b = new T.Sprite(mBarra[elite || b.chefe ? 2 : 1]); this.f.scale.set(this.w + .1, .2, 1); this.f.renderOrder = 9; this.b.renderOrder = 10; this.f.position.y = this.b.position.y = this.alt; this.raiz.add(this.f, this.b); this.t = Math.random() * 9; this.x = null
     if (b.luz) { const s = this.luz = chaoBrilho(b.luz, (b.chefe ? 5.2 : 2.3) * (elite ? 1.4 : 1), .5); this.raiz.add(s) } if (tipo === 'braseiro') { this.ch = feito('braseiro/chama'); this.ch.scale.setScalar(this.tam); this.ch.visible = false; this.raiz.add(this.ch); this.raiz.add(this.brl = chaoBrilho('#59e6ff', 7, .8)); this.brl.visible = false } if (elite) this.raiz.add(this.eli = chaoBrilho('#c06bff', 3.6, .6))
@@ -365,7 +378,7 @@ export class Monstro {
     if (P.on) {
       const al = (q, o) => P.solta(this.x + (Math.random() - .5) * this.tam * q, Math.random() * this.alt * .75, this.z + (Math.random() - .5) * this.tam * q, o)
       if (this.st & 4 && Math.random() < .35) al(.7, { vy: 1.8, cor: Math.random() < .4 ? '#ffd04a' : '#ff6a1f', t: .5, s0: .42 * Math.min(1.8, this.tam), s1: 0 }); if (this.st & 64 && Math.random() < .2) al(.8, { vy: .8, cor: '#8fe05a', t: .7, s0: .3, s1: 0 }); if (gel && Math.random() < .12) al(1, { vy: -.3, cor: '#bff1ff', t: .8, s0: .22, s1: 0, tp: 1 }); if ((ton || exp) && Math.random() < .35) { const a = tt * 7; P.solta(this.x + Math.sin(a) * .5 * this.tam, this.alt, this.z + Math.cos(a) * .5 * this.tam, { cor: '#ffe15a', t: .4, s0: .32 * Math.min(2, this.tam), s1: .1, tp: 1 }) }
-      if (this.tipo === 'colosso' && Math.random() < .5) P.solta(this.x + (Math.random() - .5) * .7, 1.75 * s, this.z + (Math.random() - .5) * .7, { vy: 2.4, cor: Math.random() < .5 ? '#ffb52a' : '#ff5a1a', t: .7, s0: .55, s1: 0 }); else if ((this.tipo === 'ceifador' || this.tipo === 'guardiao' || this.tipo === 'orbe') && Math.random() < .35) P.solta(this.x + (Math.random() - .5) * .8, .5 + Math.random(), this.z + (Math.random() - .5) * .8, { vy: .5, cor: this.st & 128 ? '#59d4ff' : this.cor, t: .9, s0: .6, s1: 0, a: .6 }); else if (this.cor && !chefe && Math.random() < .06) al(.8, { vy: .7, cor: this.cor, t: .8, s0: .22, s1: 0 }); if (this.st & 32 && Math.random() < .5) P.solta(this.x + (Math.random() - .5) * .3, 1.5, this.z + (Math.random() - .5) * .3, { vy: 2, cor: '#8ff4ff', t: .6, s0: .45, s1: 0 })
+      if (this.tipo === 'colosso' && Math.random() < .5) P.solta(this.x + (Math.random() - .5) * .7, 1.75 * s, this.z + (Math.random() - .5) * .7, { vy: 2.4, cor: Math.random() < .5 ? '#ffb52a' : '#ff5a1a', t: .7, s0: .55, s1: 0 }); else if ((this.tipo === 'ceifador' || this.tipo === 'vesper' || this.tipo === 'guardiao' || this.tipo === 'orbe') && Math.random() < .35) P.solta(this.x + (Math.random() - .5) * .8, .5 + Math.random(), this.z + (Math.random() - .5) * .8, { vy: .5, cor: this.st & 128 ? '#59d4ff' : this.cor, t: .9, s0: .6, s1: 0, a: .6 }); else if (this.cor && !chefe && Math.random() < .06) al(.8, { vy: .7, cor: this.cor, t: .8, s0: .22, s1: 0 }); if (this.st & 32 && Math.random() < .5) P.solta(this.x + (Math.random() - .5) * .3, 1.5, this.z + (Math.random() - .5) * .3, { vy: 2, cor: '#8ff4ff', t: .6, s0: .45, s1: 0 })
     }
   }
 }
@@ -432,6 +445,26 @@ export function iconeItem(i) {
   if (i.tipo === 'arma') return ['equip', e * 22 + FORMAS_L.indexOf(modeloArma(formaDe(i)))]; if (i.tipo === 'anel') return ['itens', 24]; if (i.tipo === 'amuleto') return ['itens', 25]; if (i.tipo === 'capa') return e ? ['equip', e * 22 + 21] : ['itens2', 23]
   if (e) return ['equip', e * 22 + { elmo: 9, armadura: 12, luvas: 15, botas: 18 }[i.tipo] + c]; return i.tipo === 'elmo' ? ['itens2', 18 + c] : i.tipo === 'armadura' ? ['itens', 21 + c] : i.tipo === 'luvas' ? ['itens2', c ? 22 : 21] : ['itens', 26]
 }
+// ---------------------------------------------------------------- Pets: seguem o dono e correm atras do que caiu no chao
+export class Pet {
+  constructor(tipo) {
+    this.tipo = tipo; const D = PETS[tipo]; this.d = D; this.raiz = new T.Group(); this.corpo = new T.Group(); this.pt = {}; for (const p of ['corpo', 'cabeca', 'rabo', 'pata_a', 'pata_b', 'asa_e', 'asa_d']) if (feitos[`pet/${tipo}_${p}`]) this.corpo.add(this.pt[p] = feito(`pet/${tipo}_${p}`)); this.corpo.scale.setScalar(1.25); this.raiz.add(this.corpo); this.x = null; this.r = 0; this.t = Math.random() * 9; this.v = 0; this.fest = 0
+  }
+  // alvo: [x, z, perto]; entra andando ate la
+  passo(dt, alvo, m) {
+    this.t += dt; const [tx, tz, perto = 1.5, fx, fz] = alvo; if (this.x == null || Math.hypot(tx - this.x, tz - this.z) > 26) { this.x = tx + 1; this.z = tz + .6 }
+    const dx = tx - this.x, dz = tz - this.z, L = Math.hypot(dx, dz), quer = L > perto ? Math.min(this.d.vel * (L > 7 ? 1.5 : 1), (L - perto) * 6 + 1.2) : 0; this.v += (quer - this.v) * Math.min(1, dt * 9)
+    if (this.v > .15 && L > .05) { const px = dx / L * this.v * dt, pz = dz / L * this.v * dt; if (this.d.jeito === 'voa' || !m) { this.x += px; this.z += pz } else { const [a, b] = m(this.x, this.z, px, pz); if (Math.hypot(a - this.x, b - this.z) < this.v * dt * .25) this.preso = (this.preso || 0) + dt; else this.preso = 0; this.x = a; this.z = b; if (this.preso > .8) { this.x = tx; this.z = tz; this.preso = 0 } } }
+    const olha = this.v > .3 ? Math.atan2(dx, dz) : fx != null ? Math.atan2(fx - this.x, fz - this.z) : this.r; let d = (olha - this.r) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; this.r += d * Math.min(1, dt * 9)
+    const an = Math.min(1, this.v / 3), t = this.t, c = this.corpo, p = this.pt, je = this.d.jeito; this.fest = Math.max(0, this.fest - dt); c.position.y = this.fest ? Math.abs(Math.sin(t * 11)) * .3 : 0; c.rotation.set(0, 0, 0)
+    if (je === 'pata') { const w = Math.sin(t * 15) * .75 * an; if (p.pata_a) { p.pata_a.rotation.x = w; p.pata_b.rotation.x = -w } c.position.y += Math.abs(Math.cos(t * 15)) * .06 * an; if (p.rabo) { p.rabo.rotation.y = Math.sin(t * (this.fest ? 18 : 4)) * .35; p.rabo.rotation.x = an * .5 } p.cabeca.rotation.set(Math.sin(t * 2) * .05 - an * .08, Math.sin(t * .9) * .25 * (1 - an), 0) }
+    else if (je === 'pula') { const h = Math.abs(Math.sin(t * 7)); c.position.y += h * .4 * an + Math.abs(Math.sin(t * 2.4)) * .04; c.rotation.x = Math.cos(t * 14) * .12 * an }
+    else { c.position.y += .85 + Math.sin(t * 2.6) * .1; c.rotation.x = an * .3; const f = Math.sin(t * (an > .4 ? 16 : 11)) * .7; if (p.asa_e) { p.asa_e.rotation.z = f; p.asa_d.rotation.z = -f } if (p.rabo) p.rabo.rotation.y = Math.sin(t * 3) * .3; if (this.tipo === 'dragao' && Math.random() < dt * 5) P.solta(this.x - Math.sin(this.r) * .6, 1.4, this.z - Math.cos(this.r) * .6, { vy: .9, cor: '#ffb52a', t: .5, s0: .2, s1: 0 }) }
+    this.raiz.position.set(this.x, 0, this.z); this.raiz.rotation.y = this.r
+  }
+}
+// miniatura de chefe para o pedestal da casa
+export function trofeu(tipo) { const g = new T.Group(), b = MONSTROS[tipo], mt = mats.cor.clone(); if (tipo === 'torre') { const o = feito('torre/torre', mt); o.scale.setScalar(.1); g.add(o); return g } const c = new T.Group(); for (const p of PARTES) if (feitos[tipo + '/' + p]) c.add(feito(tipo + '/' + p, mt)); c.scale.setScalar(.95 / b.alt); g.add(c); return g }
 export function lootMesh(l) {
   const g = new T.Group(); let o; const feixe = (c, a = 5) => { const f = new T.Mesh(new T.CylinderGeometry(.05, .13, a, 6, 1, true), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .45, depthWrite: false, blending: T.AdditiveBlending })); f.position.y = a / 2; g.add(f) }
   if (l.ouro) o = peca('dungeon/coin_stack_large', l.ouro > 40 ? .42 : .26); else if (l.pocao) o = feito('item/pocao')

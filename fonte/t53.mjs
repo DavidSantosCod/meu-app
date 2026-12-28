@@ -1,0 +1,5 @@
+// brilho das armas encantadas e da carga de alma
+import { b, novo } from './base.mjs'; import * as D from './src/dados.js'
+const W=ms=>new Promise(r=>setTimeout(r,ms)), A=await novo('PC',{viewport:{width:600,height:480}}); await A.fill('.pm input','David'); await A.click('.pm .ok'); await A.click('.pm .j'); await W(2500)
+for(const [n,m,el,c] of [['0',0],['4',4],['7',7],['10',10],['13',13],['gelo',10,'gelo'],['carga',0,null,1],['cargab',0,null,2]]){const i=D.fazerItem('arma',0,3,30,{est:'solar',forma:'espadao'});i.mais=m;if(el)i.el={t:el,n:4};await A.evaluate(([i,c])=>{const j=__jogo.J;j.h.equip.arma=i;j.protegido=1e9;j.x=6;j.z=-2;j.r=.785;__jogo.cfg.zoom=60;j.h.mat={carga:99,carga_b:99};j.h.ss=0;__jogo.vestir()},[i,c]);await W(2500);if(c){await A.evaluate(c=>__jogo.J.hv.carga(c),c);await A.evaluate(()=>{const h=__jogo.J.hv,o=h.carregar.bind(h);h.carregar=d=>{h.cgT=.36;o(.001)}});await W(500)}await A.screenshot({path:`fotos_v4/bri_${n}.png`,clip:{x:200,y:110,width:200,height:220}})}
+await A.evaluate(()=>__jogo.abrirMapa());await W(1500);await A.screenshot({path:'fotos_v4/v20_mapa.png'});await b.close();process.exit()
