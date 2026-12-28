@@ -1,3 +1,4 @@
+import { MAGIAS } from './magias.js'
 import { abertura } from './intro.js'; import { conta } from './conta.js'; import { notaNova } from './notas.js'; import { tocar, musica, iniciar as iniciarSom, __som } from './som.js'
 import { Estilo, ESTILOS, luzDesenho } from './estilo.js'
 import * as T from 'three'
@@ -27,7 +28,7 @@ cena.environment = reflexo()
 const hemi = new T.HemisphereLight('#fff8e6', '#7fae6a', 2), sol = new T.DirectionalLight('#fff0cf', 2.4), lamp = new T.PointLight('#ffb35c', 0, 17, 1.1)
 sol.castShadow = true; sol.shadow.mapSize.set(toque ? 1024 : 2048, toque ? 1024 : 2048); Object.assign(sol.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 95 }); sol.shadow.bias = -.0012; sol.shadow.normalBias = .04; cena.add(hemi, sol, sol.target, lamp)
 P.iniciar(cena, toque ? 700 : 1600); Luz.iniciar(cena, toque ? 2 : 4, toque ? 2 : 3)
-const fx = new Efeitos(cena), tam = () => { R.setPixelRatio(pr); R.setSize(innerWidth, innerHeight, false) }; addEventListener('resize', tam); tam()
+const fx = new Efeitos(cena); fx.hx = MAGIAS; const tam = () => { R.setPixelRatio(pr); R.setSize(innerWidth, innerHeight, false) }; addEventListener('resize', tam); tam()
 quandoCfg(() => { if (estilo.i !== (ESTILOS[cfg.estilo] ? cfg.estilo : 0)) { estilo.usar(cfg.estilo); if (!!ESTILOS[cfg.estilo]?.toon !== luzE) aviso('A luz deste estilo entra quando o jogo for aberto de novo.') } })
 quandoCfg(() => { P.cota = [.35, .7, 1][cfg.efeitos] ?? 1; sol.castShadow = !!cfg.sombras })
 let J = null, zona3d, mapaAtual, previa, mapaDe = cacheMapas()
@@ -35,7 +36,7 @@ const V = criarVida({ get J() { return J }, get mapa() { return mapaAtual }, get
 
 function irZona(z, sem) {
   if (zona3d) { cena.remove(zona3d.raiz); zona3d.limpar() } fx.limpar(); mapaAtual = mapaDe(sem, z); zona3d = montarZona(mapaAtual); cena.add(zona3d.raiz)
-  const v = !z, m = mapaAtual.tema; cena.background = new T.Color(v ? '#5aa8d8' : m.ceu); hemi.color.set(v ? '#fff8e6' : m.hemi[0]); hemi.groundColor.set(v ? '#7fae6a' : m.hemi[1]); hemi.intensity = v ? 1.55 * LUZ : m.hemi[2]; sol.intensity = v ? 2.3 * LUZ : m.sol[1]; sol.color.set(v ? '#fff0cf' : m.sol[0]); { const cl = !v && /gelo|templo/.test(m.id); lamp.intensity = v ? 0 : cl ? 5 : 15; Luz.fator = cl ? 13 : 30; if (cl) { hemi.intensity *= .85; sol.intensity *= .85 } } povoar()
+  const v = !z, m = mapaAtual.tema; Luz.dia = v ? .28 : 1; cena.background = new T.Color(v ? '#5aa8d8' : m.ceu); hemi.color.set(v ? '#fff8e6' : m.hemi[0]); hemi.groundColor.set(v ? '#7fae6a' : m.hemi[1]); hemi.intensity = v ? 1.55 * LUZ : m.hemi[2]; sol.intensity = v ? 2.3 * LUZ : m.sol[1]; sol.color.set(v ? '#fff0cf' : m.sol[0]); { const cl = !v && /gelo|templo/.test(m.id); lamp.intensity = v ? 0 : cl ? 5 : 15; Luz.fator = cl ? 13 : 30; if (cl) { hemi.intensity *= .85; sol.intensity *= .85 } } povoar()
 }
 // ------------------------------------------------ moradores, coletas e segredos desenhados neste aparelho
 let gente = [], colh = [], extras = {}

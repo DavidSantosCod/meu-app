@@ -130,3 +130,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - O jogo reconhece o app por `EldoriaApp` no user agent (`noApk` em `src/tela.js`). Voltar do Android chama `window.__voltar`. Heróis do Chrome chegam por `#herois=`. Teste: `t55.mjs`.
 - **Google no app**: `src/entrar.js` (o Google recusa login em WebView; vai ao navegador e volta por `intent://`, com senha de uma vez só). Teste: `t56.mjs`.
 - **v23**: `limpar()` em `src/ui.js` (vender/desmontar em massa), `LIMITE` = tamanho da mochila, som próprio da carga em `src/som.js` (`somMeu`, só no aparelho). Testes: `t57.mjs`, `t58.mjs`.
+- **v24**: `src/coreo.js` (movimento do corpo por habilidade) e `src/magias.js` (desenho próprio por habilidade; chave = classe*27+índice). Efeitos usam mistura normal, não aditiva, para a cor aparecer em chão claro. Folha de conferência: `node t59.mjs <classe> [índices]` + `python3 folha.py <classe>`.

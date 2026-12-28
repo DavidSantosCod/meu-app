@@ -1,6 +1,11 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 24, data: '28/12/2026', titulo: 'Cada habilidade com a sua cara', itens: [
+    'As 55 habilidades ativas ganharam um movimento de corpo próprio: agachar, saltar, girar, cravar a arma, mirar para o alto, mortal para trás.',
+    'As que pareciam iguais foram redesenhadas: labaredas em espiral, flecha-broca, canhão de luz, floco de neve gigante, corrente de ferro, raízes, portais, escudos de ouro e muito mais.',
+    'As cores das magias agora aparecem de verdade em chão claro, como na vila e na praia. Antes tudo virava um clarão branco.',
+  ] },
   { v: 23, data: '28/12/2026', titulo: 'Mochila maior e limpeza rápida', itens: [
     'A mochila agora guarda 120 itens.',
     'Vender ou desmontar tudo: escolha a categoria e os graus, veja quanto vale e confirme. Está na mochila e na loja. Por segurança, peças de conjunto, encantadas e a melhor de cada tipo ficam de fora até você desligar.',
