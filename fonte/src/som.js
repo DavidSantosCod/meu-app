@@ -39,13 +39,13 @@ const EF = {
   hab: () => { am(['drawKnife1', 'drawKnife2', 'drawKnife3'], { vol: .7 }); chiado(.3, { vol: .14, f: 400, f1: 2400, q: .8 }); tom(150, .3, { tipo: 'sawtooth', vol: .1, f1: 420, fil: 1200 }) },
   // carga de alma: estalo seco, energia que sobe, lamina vibrando e brilho no fim. Feito aqui, do zero.
   carga: () => {
-    if (meu) { const s = C.createBufferSource(), g = C.createGain(); s.buffer = meu; g.gain.value = .4; s.connect(g); g.connect(bEf); s.start(C.currentTime, 0, 2.5); return }
+    if (meu) { const s = C.createBufferSource(), g = C.createGain(); s.buffer = meu; let p = meu.pico; if (!p) { p = .01; for (const v of meu.getChannelData(0)) p = Math.max(p, Math.abs(v)); meu.pico = p } g.gain.value = Math.min(3, .17 / p); s.connect(g); g.connect(bEf); s.start(C.currentTime, 0, 2.5); return }
     // energia que sobe e fecha num baque grave e macio
     chiado(.3, { vol: .02, f: 1200, f1: 4200, q: 1.1, atk: .05 }); tom(700, .3, { tipo: 'triangle', vol: .032, f1: 1650, atk: .02 }); tom(1050, .3, { vol: .015, f1: 2480, atk: .03 })
     tom(125, .36, { vol: .09, f1: 82, atk: .04, t: .24 }); chiado(.32, { vol: .02, f: 2600, f1: 700, q: .7, t: .26, atk: .03 }); tom(880, .26, { vol: .014, f1: 860, t: .3, atk: .02 })
   },
-  acerto: () => am('alma_acerto', { vol: .24, varia: .1 }),
-  critico: () => { am('alma_acerto', { vol: .42, taxa: .86 }); am('metalClick', { vol: .5, taxa: 1.2 }); tom(1500, .16, { tipo: 'triangle', vol: .1, f1: 2500 }) },
+  acerto: () => am('alma_acerto', { vol: .11, varia: .1 }),
+  critico: () => { am('alma_acerto', { vol: .2, taxa: .86 }); am('metalClick', { vol: .35, taxa: 1.2 }); tom(1500, .16, { tipo: 'triangle', vol: .1, f1: 2500 }) },
   dor: () => { am('dropLeather', { vol: .9, taxa: .8 }); tom(220, .2, { tipo: 'sawtooth', vol: .16, f1: 95, fil: 1000 }) },
   morreu: () => { am('cloth2', { vol: .6, taxa: .8 }); am('u_drop_002', { vol: .5, taxa: .7 }); tom(380, .18, { tipo: 'triangle', vol: .12, f1: 80 }) },
   chefe: () => { tom(90, 1.1, { tipo: 'sawtooth', vol: .4, f1: 38, fil: 700 }); chiado(1, { vol: .1, f: 300, f1: 90, tipo: 'lowpass' }); am('metalPot3', { vol: .8, taxa: .5 }); arp([62, 65, 69, 74, 77], .09, { t: .5, vol: .2 }) },
