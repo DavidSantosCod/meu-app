@@ -48,9 +48,9 @@ export class Sala {
       const Z = this.zona(p.zona), b = Z.m.baus[m.i]; if (!b || Z.baus[m.i]) return
       if (Math.hypot(b.x - p.x, b.z - p.z) > 4) return
       Z.baus[m.i] = 1; Z.ev.push(['bau', m.i]); const tm = Z.m.tema || TEMAS.find(t => t.est === b.est)
-      const q = (b.bom ? 2 : 1) + (this.jog.size > 1 ? 1 : 0)
+      const q = (b.bom ? 2 : Math.random() < .65 ? 1 : 0) + (this.jog.size > 1 && Math.random() < .5 ? 1 : 0)
       for (let k = 0; k < q; k++) this.largar(Z, b.x + 1.2 + Math.random() * 1.6, b.z + 1.2 + Math.random() * 1.6, { item: rolarItem(b.nv || (Z.m.nivel ?? p.zona) + 1, b.bom ? 1.6 : .7, this.cl(p), tm.est) })
-      this.largar(Z, b.x + 2, b.z + .4, { ouro: 10 + (Z.m.nivel ?? p.zona) * 8 + (b.tesouro ? 150 : 0) }); if (p.zona && Math.random() < .14) this.largar(Z, b.x + 2.7, b.z + 1, { mat: 'mapa', n: 1 }); for (let k = 0; k < 2 + (b.bom ? 1 : 0); k++) this.largar(Z, b.x + .8 + Math.random() * 2, b.z + .8 + Math.random() * 2, { mat: matBase(), n: 1 + Math.floor(Math.random() * 2) }); if (b.bom || Math.random() < .3) this.largar(Z, b.x + 1.4, b.z + 2.4, { mat: 'cristal', n: 1 }); if (Math.random() < (b.bom ? .8 : .3)) this.largar(Z, b.x + 2.2, b.z + 1.8, { mat: Math.random() < .4 ? 'e_arma' : 'e_armadura', n: 1 }); if (Math.random() < .35) this.largar(Z, b.x + .8, b.z + 2.6, { mat: 'p_' + tm.el, n: 1 }); if (Math.random() < (b.ilha ? 1 : b.bom ? .1 : .02)) this.largar(Z, b.x + 1.8, b.z + 2.8, { rec: sortearReceita(this.cl(p)) }); if (Math.random() < .6) this.largar(Z, b.x + .4, b.z + 2, { pocao: 1 })
+      this.largar(Z, b.x + 2, b.z + .4, { ouro: 10 + (Z.m.nivel ?? p.zona) * 8 + (b.tesouro ? 150 : 0) }); if (p.zona && Math.random() < .14) this.largar(Z, b.x + 2.7, b.z + 1, { mat: 'mapa', n: 1 }); this.largar(Z, b.x + .8 + Math.random() * 2, b.z + .8 + Math.random() * 2, { mat: matBase(), n: 2 + Math.floor(Math.random() * 3) }); if (b.bom || Math.random() < .3) this.largar(Z, b.x + 1.4, b.z + 2.4, { mat: 'cristal', n: 1 }); if (b.bom || Math.random() < .55) this.largar(Z, b.x + 2.2, b.z + 1.8, { mat: Math.random() < .45 ? 'e_arma' : 'e_armadura', n: b.bom ? 2 : 1 }); if (Math.random() < (b.bom ? .2 : .03)) this.largar(Z, b.x + 3, b.z + 2, { mat: Math.random() < .4 ? 'd_arma' : 'd_armadura', n: 1 }); if (Math.random() < .35) this.largar(Z, b.x + .8, b.z + 2.6, { mat: 'p_' + tm.el, n: 1 }); if (Math.random() < (b.ilha ? 1 : b.bom ? .1 : .02)) this.largar(Z, b.x + 1.8, b.z + 2.8, { rec: sortearReceita(this.cl(p)) }); if (Math.random() < .4) this.largar(Z, b.x + .4, b.z + 2, { pocao: 1 })
     } else if (m.t === 'soltar' && m.item) this.largar(this.zona(p.zona), p.x + 1.4, p.z + 1.4, { item: m.item })
   }
   largar(Z, x, z, o) { const [a, b] = mover(Z.m, x, z, 0, 0, .2); Z.loot.push({ id: this.prox++, x: Z.m.dentro(a, b) ? a : x - 1.5, z: Z.m.dentro(a, b) ? b : z - 1.5, vida: 90, ...o }) }
@@ -143,17 +143,19 @@ export class Sala {
     if (e.vida > 0) return
     Z.mon.splice(Z.mon.indexOf(e), 1); Z.ev.push(['morreu', e.id, e.n.temp ? Math.round(e.xp / 3) : e.xp, e.tipo, e.n.elite ? 1 : 0, o.dono])
     if (e.n.temp) return
-    const g = b.ouro, nv = e.n.nivel, el = e.n.elite, est = tm?.est || 'base'; this.largar(Z, e.x, e.z, { ouro: Math.round((g[0] + Math.random() * (g[1] - g[0])) * (1 + nv * .2) * (el ? 3 : 1)) })
-    const q = b.chefe ? 2 : Math.random() < b.item * (el ? 5 : 1) ? 1 : 0, js = [...this.jog.values()], cl = js.map(p => this.cl(p)), sc = () => cl[Math.floor(Math.random() * cl.length)], esp = () => [e.x + Math.random() * 3 - 1.5, e.z + Math.random() * 3 - 1.5], mat = (k, n = 1) => this.largar(Z, ...esp(), { mat: k, n })
+    const g = b.ouro, nv = e.n.nivel, el = e.n.elite, est = tm?.est || 'base', forte = el || b.chefe; if (forte || Math.random() < .45) this.largar(Z, e.x, e.z, { ouro: Math.round((g[0] + Math.random() * (g[1] - g[0])) * (1 + nv * .2) * (el ? 3 : b.chefe ? 1 : 1 / .45)) }) // menos pilhas, mesmo total
+    const q = b.chefe ? 2 : Math.random() < b.item * (el ? 5.5 : .5) ? 1 : 0, js = [...this.jog.values()], cl = js.map(p => this.cl(p)), sc = () => cl[Math.floor(Math.random() * cl.length)], esp = () => [e.x + Math.random() * 3 - 1.5, e.z + Math.random() * 3 - 1.5], mat = (k, n = 1) => this.largar(Z, ...esp(), { mat: k, n })
     for (let i = 0; i < q; i++) this.largar(Z, e.x + Math.random() * 2 - 1, e.z + 1 + Math.random(), { item: rolarItem(nv, b.chefe ? 2.5 : el ? 1.4 : 0, sc(), est) })
-    if (b.mat && Math.random() < (el ? 1 : .4)) mat(b.mat, el ? 3 : 1); if (!b.chefe && Math.random() < .1) mat(matBase()); if (el || (!b.chefe && Math.random() < .03)) mat('cristal'); if (tm && Math.random() < (el ? .8 : .05)) mat('p_' + tm.el, el ? 2 : 1)
-    if (!b.chefe && Math.random() < (el ? .55 : .035)) mat('e_armadura'); if (!b.chefe && Math.random() < (el ? .4 : .018)) mat('e_arma')
+    if (b.mat && Math.random() < (el ? 1 : .2)) mat(b.mat, el ? 4 : 2); if (!b.chefe && Math.random() < .04) mat(matBase(), 2); if (el || (!b.chefe && Math.random() < .03)) mat('cristal'); if (tm && Math.random() < (el ? .8 : .05)) mat('p_' + tm.el, el ? 2 : 1)
+    if (!b.chefe && Math.random() < (el ? .8 : .07)) mat('e_armadura'); if (!b.chefe && Math.random() < (el ? .6 : .04)) mat('e_arma')
+    // encanto divino: nunca falha. Raro em qualquer monstro, melhor chance em elites e chefes
+    if (Math.random() < (b.chefe ? .45 : el ? .06 : .004)) mat('d_armadura'); if (Math.random() < (b.chefe ? .3 : el ? .04 : .0025)) mat('d_arma')
     if (Math.random() < (b.chefe ? .4 : el ? .05 : .002)) this.largar(Z, ...esp(), { rec: sortearReceita(sc()) })
     if (b.chefe) { // cada jogador presente ganha uma peca do conjunto, da propria classe
       for (const p of js.filter(p => p.zona === Z.m.zona)) { this.largar(Z, ...esp(), { item: pecaDeSet(est, this.cl(p), nv) }); if (Math.random() < .45) this.largar(Z, ...esp(), { item: pecaDeSet(est, this.cl(p), nv) }) }
-      mat(b.trofeu); mat('cristal', 3); mat('estrela', 2); mat('p_' + tm.el, 4); mat('e_arma', 2); mat('e_armadura', 3); if (Math.random() < .5) mat('b_armadura'); if (Math.random() < .35) mat('b_arma'); for (const o of [...Z.mon]) if (o.n.temp) { o.vida = 0; Z.mon.splice(Z.mon.indexOf(o), 1); Z.ev.push(['some', o.id]) }
+      mat(b.trofeu); mat('cristal', 3); mat('estrela', 2); mat('p_' + tm.el, 4); mat('e_arma', 2); mat('e_armadura', 3); if (Math.random() < .75) mat('b_armadura'); if (Math.random() < .6) mat('b_arma'); for (const o of [...Z.mon]) if (o.n.temp) { o.vida = 0; Z.mon.splice(Z.mon.indexOf(o), 1); Z.ev.push(['some', o.id]) }
     }
-    if (Math.random() < .13) this.largar(Z, e.x + .9, e.z, { pocao: 1 })
+    if (Math.random() < .08) this.largar(Z, e.x + .9, e.z, { pocao: 1 })
     Z.volta.push([this.t + (Z.m.zona ? (b.chefe ? 240 : 75) : 14), e.n])
   }
   // ---------------- mecanicas dos chefes

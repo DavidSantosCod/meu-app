@@ -85,3 +85,6 @@ Cenários e armas: KayKit, de Kay Lousberg (CC0). Heróis: Meshy. Interface e co
 
 ## Convites e amigos
 `src/amigos.js` + funções `social*`/`cartao*` em `src/nuvem.js`. Link `?sala=COD` entra direto (cria o herói antes, se preciso); `?amigo=COD` adiciona o amigo. Presença: documento `amigos/{codigo}` = { uid, nome, nivel, sala, visto }, gravado ao entrar, a cada 60 s e ao sair; a lista privada fica em `usuarios/{uid}/social/eu`. Regra necessária no Firestore: `match /amigos/{cod} { allow get: if request.auth != null; allow create: if request.auth != null && request.resource.data.uid == request.auth.uid; allow update: if request.auth != null && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid; }` (sem `list`: só lê quem sabe o código). Teste: `t38.mjs`.
+
+## Drops e encanto divino
+Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas, andares 1, 2, 4 e 5): 63 itens antes, 42 depois; pergaminhos comuns 3,3 -> 5,7; divinos 0,46. `d_arma`/`d_armadura`: `chance(n, 2)` = 100. Animação: `revelar()` em `src/ui.js`. Teste: `t41.mjs`.

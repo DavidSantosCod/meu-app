@@ -1,6 +1,12 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 14, data: '27/12/2026', titulo: 'Menos bagunça, mais encantos', itens: [
+    'Cai menos coisa no chão: o ouro vem em menos pilhas, com o mesmo total, e há menos materiais e peças comuns.',
+    'Pergaminhos de encantar caem quase o dobro, e os chefes soltam mais bênçãos.',
+    'Novo Encanto divino, verde: 100% de chance em qualquer nível. Cai de chefes, elites e baús dourados, e raramente de monstros comuns.',
+    'Forjar, encantar e infundir agora têm animação: a peça brilha quando dá certo, racha quando falha e se parte quando quebra.',
+  ] },
   { v: 13, data: '27/12/2026', titulo: 'Instalar ficou mais fácil', itens: [
     'O botão Instalar app agora também aparece na criação do primeiro herói e nos Ajustes, dentro do jogo.',
     'Se o jogo já está instalado, ele avisa e mostra onde achar o ícone.',
