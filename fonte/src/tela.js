@@ -17,16 +17,25 @@ export async function alternar() {
 const semCheia = () => ehApp() ? aviso('O jogo já está em tela cheia.') : iphone ? instalar() : aviso('Este navegador não deixa entrar em tela cheia. Instale como app para jogar sem a barra.')
 // No celular, ao comecar a jogar, ja entra em tela cheia na horizontal (se a pessoa nao tiver desligado).
 export function aoJogar() { if (toque && ler() !== 'nao' && podeCheia() && !cheia()) entrar(); else if (ehApp()) deitar(); if (toque) setTimeout(() => { if (innerHeight > innerWidth) aviso('Vire o celular: na horizontal cabe mais do mapa.') }, 2500) }
-let convite = null, mudou = () => {}
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); convite = e; mudou() }); addEventListener('appinstalled', () => { convite = null; mudou(); aviso('Jogo instalado! Abra pelo ícone Eldoria.') })
+// O convite do Chrome pode chegar antes deste arquivo carregar: o index.html guarda em __conv.
+let convite = window.__conv || null, mudou = () => {}, jaTem = false
+addEventListener('convite', () => { convite = window.__conv; jaTem = false; mudou() }); addEventListener('appinstalled', () => { convite = window.__conv = null; jaTem = true; mudou(); aviso('Jogo instalado! Abra pelo ícone Eldoria.') })
 export const quandoMudar = f => { mudou = f }
 document.addEventListener('fullscreenchange', () => { mudou(); if (cheia()) deitar() })
+const dentroDeApp = /; wv\)|FBAN|FBAV|Instagram|WhatsApp|Line\//.test(navigator.userAgent), xiaomi = /Xiaomi|Redmi|POCO|MIUI|HyperOS|XiaoMi/i.test(navigator.userAgent)
+navigator.getInstalledRelatedApps?.().then(l => { jaTem = l.length > 0; mudou() }).catch(() => {})
+const urlJogo = () => location.origin + location.pathname
 export const podeInstalar = () => !ehApp()
 export async function instalar() {
-  if (convite) { const c = convite; convite = null; c.prompt(); await c.userChoice.catch(() => {}); return mudou() }
+  if (convite) { const c = convite; convite = window.__conv = null; c.prompt(); await c.userChoice.catch(() => {}); return mudou() }
+  const android = /Android/.test(navigator.userAgent), chrome = android && /Chrome\//.test(navigator.userAgent) && !/MiuiBrowser|SamsungBrowser|OPR|EdgA|Firefox/.test(navigator.userAgent) && !dentroDeApp
   const passos = iphone ? ['Abra o jogo no Safari e toque em Compartilhar (o quadrado com a seta para cima).', 'Escolha “Adicionar à Tela de Início” e confirme.', 'Abra pelo ícone Eldoria e vire o celular: ele abre sem a barra do navegador.']
-    : toque ? ['Toque no menu ⋮ do navegador.', 'Escolha “Instalar app” ou “Adicionar à tela inicial”.', 'Abra pelo ícone Eldoria: ele já abre na horizontal e sem barras.']
+    : jaTem ? ['O Eldoria já está instalado neste celular, por isso o Chrome não oferece de novo.', 'Procure o ícone Eldoria na gaveta de aplicativos (deslize para cima na tela inicial) e abra por ele.', 'Se o ícone sumiu ou não abre: Configurações, Aplicativos, Eldoria, Desinstalar. Depois volte aqui e instale de novo.']
+    : android && !chrome ? ['Este navegador não instala o jogo. Toque em “Abrir no Chrome” aqui embaixo.', 'No Chrome, toque de novo em “Instalar app”.']
+    : toque ? ['Toque no menu ⋮ do Chrome, no canto de cima. Se estiver em tela cheia, saia dela antes.', 'Escolha “Adicionar à tela inicial” e depois “Instalar”.', 'Não apareceu? Feche a aba anônima, se for o caso, recarregue a página e espere uns 30 segundos antes de tentar de novo.', ...(xiaomi || android ? ['Em Xiaomi, Redmi e Poco: Configurações, Aplicativos, Chrome, Outras permissões, e libere “Atalhos da tela inicial”.'] : [])]
       : ['No Chrome ou no Edge, clique no ícone de instalar no canto direito da barra de endereço.', 'Confirme em “Instalar”.', 'O jogo passa a abrir em janela própria, pelo ícone Eldoria.']
-  const d = janela(`<ol class="passos">${passos.map(p => `<li>${p}</li>`).join('')}</ol><p class="nota">Os heróis salvos neste navegador continuam no aparelho. No iPhone, use Backup para levar o herói ao app.</p><button class="bt p c">Entendi</button>`, 'Instalar como app', 'media'); d.querySelector('.c').onclick = fecharJanela
+  const abre = android && !chrome && !jaTem
+  const d = janela(`<ol class="passos">${passos.map(p => `<li>${p}</li>`).join('')}</ol>${iphone ? '<p class="nota">No iPhone, use Backup para levar o herói ao app.</p>' : '<p class="nota">Os heróis salvos no Chrome aparecem também no app.</p>'}<div class="dois">${abre ? '<button class="bt p g">Abrir no Chrome</button>' : ''}<button class="bt p amarelo c">Entendi</button></div>`, jaTem ? 'Já instalado' : 'Instalar como app', 'media'); d.querySelector('.c').onclick = fecharJanela
+  if (abre) d.querySelector('.g').onclick = () => { location.href = `intent://${urlJogo().replace(/^https?:\/\//, '')}#Intent;scheme=https;package=com.android.chrome;end` }
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {})

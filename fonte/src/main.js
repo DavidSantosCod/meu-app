@@ -7,7 +7,7 @@ import { Sala } from './sala.js'
 import { abrirSala, entrarSala } from './rede.js'; import { voz, alternarMic, aoMudarVoz, vozGente } from './voz.js'; import { amigos } from './amigos.js'
 import { quandoSkin, carregar, montarZona, Heroi, Monstro, lootMesh, Efeitos, P, Luz, feito, peca } from './mundo3d.js'
 import { $, el, aviso, feed, save, guardar, menu, mochila, arvore, conversar, missoes, mapaMundo, ajustes, convidar, novidades, spr, sprMat, janela, fecharJanela, quandoEditar, rosto, esc, LIMITE } from './ui.js'
-import { toque, alternar } from './tela.js'
+import { toque, alternar, podeInstalar, instalar } from './tela.js'
 import { iniciarTroca, pedirTroca, trocaMsg, cancelarTroca } from './troca.js'
 import { editar, editando } from './editor.js'
 import { cfg, mudar, quandoCfg, aplicar } from './cfg.js'
@@ -259,7 +259,7 @@ $('#b-sala').onclick = () => { const j = J; if (j?.codigo) convidar(j.codigo, j.
 // presenca: conta para os amigos que estou jogando (ao entrar, a cada minuto e ao sair)
 const pulso = fora => { const j = J; if (j && conta.usuario) amigos.pulso({ nome: j.h.nome, nivel: j.h.nivel, sala: fora ? '' : j.codigo || '' }) }; setInterval(() => pulso(), 60000); addEventListener('pagehide', () => pulso(1))
 const novoAmigo = cod => { if (cod && conta.usuario && cod !== amigos.cod) amigos.adicionar(cod).then(r => r.novo && aviso(`${r.nome} entrou na sua lista de amigos.`)).catch(() => {}) }
-function menuJogo() { ajustes(bt => { if (J.zona) bt('Voltar à vila', '', () => { fecharJanela(); mudarZona(0) }); bt(J.convidado ? 'Sair da partida' : 'Encerrar partida', 'vermelho', () => sair()) }) }
+function menuJogo() { ajustes(bt => { if (podeInstalar()) bt('Instalar app', 'amarelo', () => instalar()); if (J.zona) bt('Voltar à vila', '', () => { fecharJanela(); mudarZona(0) }); bt(J.convidado ? 'Sair da partida' : 'Encerrar partida', 'vermelho', () => sair()) }) }
 const cbNpc = () => { const j = J; return { mudou: () => { j.vida = Math.min(j.vida, atributos(j.h).vida); vestir(); sujou() }, feito: () => P.jorro(j.x, 1.2, j.z, 26, 4, { cor: ['#ffd24a', '#fff2b0'], t: .8, s0: .4, tp: 1, g: 5, vy: 3 }), buff: (k, s, t) => { j.b[k] = { s, ate: j.t + t }; fx.subir(j.x, j.z, '#ffb52a') }, renasceu: c => { j.vida = atributos(j.h).vida; aviso(`Nova classe: ${CLASSES[c].nome}!`, 1); aviso('Você voltou ao nível 1 e mantém tudo o que aprendeu.'); brilhoSet(j.x, j.z); vestir(); sujou() }, premio: premiar, nova: () => { j.h.mis.push(sortearMissao(j.h)); sujou(); hudMis() }, encantou: (r, i, el) => { const cor = el ? ELEM[el].cor : (i.mais || 0) > 12 ? '#ffb03a' : (i.mais || 0) > 9 ? '#c06bff' : '#4fa8ff'; if (r === 'ok') { fx.subir(j.x, j.z, cor); fx.explosao(j.x, j.z, 3, cor); j.hv.gesto('ergue', .9) } else { fx.estilhaco(j.x, 1.2, j.z, '#9aa8c0', 22, 5); fx.treme = .8 } } } }
 function beber() { const j = J; if (!j || j.morto) return; const m = atributos(j.h).vida; if (!j.h.pocoes) return aviso('Sem poções. Seu Bento vende na vila.'); if (j.vida >= m || j.espP > j.t) return; j.espP = j.t + 7; j.h.pocoes--; tocar('pocao'); const c = Math.round(m * .4); j.vida = Math.min(m, j.vida + c); numero(j.x, 2.4, j.z, '+' + c, 'v'); fx.subir(j.x, j.z, '#8df07a'); sujou() }
 const raio = new T.Raycaster(), plano = new T.Plane(new T.Vector3(0, 1, 0), -.6), pt = new T.Vector3()
