@@ -33,6 +33,7 @@ export const conta = {
   // ao abrir o jogo: quem ja entrou antes volta conectado e os herois sao conferidos com a nuvem
   async iniciar() { if (ler() !== 'on') return; try { usuario = await (await carregar()).usuario(); avisa(); if (usuario) await sincronizar() } catch (e) { console.warn('nuvem', e?.code || e) } },
   async entrou(u) { usuario = u; por('on'); avisa(); await sincronizar() },
+  carregar, erro: erroDe, async google(t) { await conta.entrou(await (await carregar()).googleApp(t)) },
   semConta() { por('local') },
   async sair() { try { sujo = null; await (await carregar()).sair() } catch {} usuario = null; por('local'); estado('') },
   sincronizar,
@@ -45,7 +46,7 @@ export const conta = {
     const tenta = async (p, b, t, f) => { const n = q(p, '.nota'); ocupar(p, b, t); try { const u = await f(await carregar()); if (u) { n.classList.remove('erro'); n.textContent = 'Conferindo seus heróis...'; await conta.entrou(u); if (primeiro) fim(); else dentro() } return true } catch (e) { console.warn('conta', e?.code || e); return e } }
     const fora = erro => {
       const p = pinta(`<h2>${primeiro ? 'Bem-vindo a Eldoria' : 'Sua conta'}</h2><p class="nota${erro ? ' erro' : ''}">${erro ? esc(erro) : 'Entre para guardar seus heróis na nuvem e continuar em qualquer aparelho.'}</p><button class="bt g">Entrar com Google</button><button class="bt amarelo e">Entrar com e-mail</button><button class="bt p amarelo s">${primeiro ? 'Jogar sem conta' : 'Voltar'}</button>`)
-      q(p, '.g').onclick = async () => { const r = await tenta(p, q(p, '.g'), 'Abrindo o Google...', n => n.google()); if (r !== true) fora(erroDe(r)) }
+      q(p, '.g').onclick = async () => { if (conta.fora) { conta.fora(); q(p, '.nota').textContent = 'Continue no navegador que abriu. Depois toque em Voltar para o app.'; return } const r = await tenta(p, q(p, '.g'), 'Abrindo o Google...', n => n.google()); if (r !== true) fora(erroDe(r)) }
       q(p, '.e').onclick = () => email(); q(p, '.s').onclick = () => { if (primeiro) conta.semConta(); fim() }
     }
     const email = (erro, v = '') => {

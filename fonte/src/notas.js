@@ -4,6 +4,7 @@ export const NOTAS = [
   { v: 22, data: '28/12/2026', titulo: 'App próprio para Android', itens: [
     'O Eldoria agora tem um aplicativo de verdade para Android, que não depende do Chrome. Toque em Instalar app para baixar.',
     'O botão Levar meus heróis passa o seu progresso do navegador para o aplicativo.',
+    'Entrar com Google funciona no aplicativo: ele abre o navegador, você escolhe a conta e volta conectado.',
     'A tecla F dos avisos de ação ficou nítida: letra maior, sem sombra.',
   ] },
   { v: 21, data: '28/12/2026', titulo: 'Barra mais leve', itens: ['No computador, a barra de ações perdeu a moldura de madeira: ficaram só os espaços, no mesmo estilo dos ícones da direita.'] },
