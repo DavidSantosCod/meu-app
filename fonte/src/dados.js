@@ -116,7 +116,7 @@ export const nomeItem = i => (i.mais ? '+' + i.mais + ' ' : '') + i.nome + (i.el
 export function rolarItem(nivel, sorte = 0, classe = null, est = 'base') { sorte += Math.min(1, nivel * .03) // mais fundo, itens melhores
   let r = Math.random() * 100 / (1 + sorte), q = 0; for (const [i, lim] of [[3, 2], [2, 11], [1, 38], [0, 101]]) if (r < lim) { q = i; break }
   const tipo = um(['arma', 'arma', 'arma', 'elmo', 'elmo', 'armadura', 'armadura', 'luvas', 'botas', 'botas', 'capa', 'anel', 'amuleto'])
-  return fazerItem(tipo, classe != null && Math.random() < .65 ? classe : Math.floor(Math.random() * 3), q, nivel, { est: gradeEst(est) === gradeDoNivel(nivel) && est !== 'base' && Math.random() < .75 ? est : 'base' })
+  return fazerItem(tipo, classe != null && Math.random() < .88 ? classe : Math.floor(Math.random() * 3), q, nivel, { est: gradeEst(est) === gradeDoNivel(nivel) && est !== 'base' && Math.random() < .75 ? est : 'base' })
 }
 export function fazerItem(tipo, c, q, nivel, o = {}) {
   let est = o.est || 'base'; if (est === 'base' && (nivel > BANDA[0][1] || Math.random() < .35)) est = sorteiaLinha(gradeDoNivel(nivel), tipo); if (tipo === 'arma' && !EST_ARMA.includes(est)) est = sorteiaLinha(gradeEst(est), tipo); nivel = naBanda(nivel, est)
@@ -272,6 +272,13 @@ export const COLETAS = { ferro: { da: 'ferro', texto: 'Minerar ferro' }, ouro: {
 export const xpPara = n => Math.round(40 + n * 32 + n * n * 3.2)
 export const NIVEL_MAX = 100, ATALHOS = 4
 export const novoHeroi = (nome, genero, classe) => ({ v: 3, id: uid(), nome, genero, classe, nivel: 1, xp: 0, total: 0, ouro: 20, pocoes: 3, andar: 1, itens: [], equip: {}, mat: {}, hab: {}, atalhos: [null, null, null, null], cls: [classe], esp: {}, pt: 1, npcs: {}, hist: 0, mis: [], rec: {}, seg: {}, reg: {} })
+// Ate a v35 a tela de criar deixava todo heroi registrado como guerreiro por dentro. Aqui ele volta a ser da classe escolhida:
+// os pontos voltam, e as pecas de guerreiro que ele juntou por causa do erro viram pecas da classe dele, com a mesma forca
+function consertaClasse(h) {
+  const c = h.classe; h.cls = [c]; h.hab = {}; h.esp = {}; h.atalhos = Array(ATALHOS).fill(null); if (h.prova) delete h.prova; h.bau ||= []; h.mudou36 = 1
+  h.itens.push(...Object.values(h.arm || {})); h.arm = {}; const troca = i => { if (!i || !DE_CLASSE[i.tipo] || i.classe === c) return; const antes = nomeBase(i), de = i.classe; if (i.tipo === 'arma') i.forma = FC[c][Math.max(0, FC[Math.max(0, de)].indexOf(formaDe(i))) % FC[c].length]; i.classe = c; if (i.nome && !i.pod) i.nome = i.nome.replace(antes, nomeBase(i)) }
+  for (const i of [...h.itens, ...h.bau, ...Object.values(h.equip), ...Object.values(h.mq || {}).flatMap(m => Object.values(m))]) troca(i)
+}
 // Herois antigos ganham os campos novos sem perder nada: pontos de habilidade voltam para redistribuir.
 export function atualizar(h) {
   h.mat ||= {}; h.npcs ||= {}; h.hist ||= 0; h.mis ||= []; h.rec ||= {}; h.seg ||= {}; h.reg ||= {}; h.itens ||= []; h.equip ||= {}
@@ -281,6 +288,7 @@ export function atualizar(h) {
     const b = h.classe * 27, n = {}; for (const k in h.hab) n[b + +k] = h.hab[k]; h.hab = n; h.atalhos = (h.atalhos || []).map(i => i == null ? null : b + i)
     h.esp = { [h.classe]: [0, 1, 2].filter(e => naArvore(h, h.classe, e) > 0).sort((x, y) => naArvore(h, h.classe, y) - naArvore(h, h.classe, x)) }
   }
+  if (!h.leg && (h.cls.length !== 1 || h.cls[0] !== h.classe)) consertaClasse(h)
   h.bau ||= []; h.mq ||= {}; h.arm ||= {}; h.setv ||= {}; if (h.grade32 !== 1) { h.grade32 = 1; for (const i of [...h.itens, ...h.bau, ...Object.values(h.equip)]) arrumaGrade(i); delete h.loja }
   h.luz ||= {}; h.pets ||= {}; h.torre ||= { s: 0, d: 0 }; h.trof ||= {}; h.horta ||= []; h.ss ??= 1
   if (!h.trofOk) { h.trofOk = 1; for (const [k, m] of Object.entries({ rei: 'coroa', matriarca: 'coracao', colosso: 'nucleo', ceifador: 'foice', guardiao: 'mascara' })) if (h.mat[m] || (h.hist || 0) > HISTORIA.findIndex(s => s.a === k)) h.trof[k] = 1; for (const e of Object.keys(SETS)) if (setInteiro(h) === e) h.setv[e] = 1 }

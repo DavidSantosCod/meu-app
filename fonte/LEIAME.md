@@ -140,3 +140,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **v32**: `LINHAS` (cada linha tem uma grade), `BANDA` (níveis de cada grade), `arrumaGrade` (peças antigas), coleção (`h.mq`, `h.arm`, `montarSet`, `vestirSet`, `pendurar`) em `src/dados.js`; telas `manequins()` e `parede()` em `src/oficina.js`. Teste: `t74.mjs`.
 - **v33**: sons `impacto_raio` (carga) e `impacto_marreta` (acerto), gerados por `sons/impacto.py`. Volume: `t75.mjs`.
 - **v34**: `pancada()` em `src/som.js` (uma por monstro, em sequência), `fx.alma()` em `src/mundo3d.js`; o evento `dano` leva a carga na posição 7. Teste: `t76.mjs`.
+- **v35**: `src/escudos.js` (18 escudos por código, um por conjunto; `escudoDe(set)`). Folha: `node closes5.mjs saida.png [angulo]`; no herói: `t77.mjs`.

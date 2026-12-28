@@ -1,6 +1,11 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 35, data: '28/12/2026', titulo: 'Um escudo para cada conjunto', itens: [
+    'São 18 escudos novos, cada um com o tema do seu conjunto: caveira no Ceifador, concha e coral no Abismo, flor de cerejeira no Xogum, engrenagem, sol, escamas de dragão e mais.',
+    'Com o conjunto completo, o escudo é o do conjunto. Sem o conjunto, ele combina com a espada.',
+    'Corrigido: arqueiro e mago eram criados como guerreiros por dentro. Agora cada classe tem as suas habilidades, as suas armas e o seu jeito de atacar. Heróis já criados foram consertados, com os pontos de volta e as peças convertidas.',
+    'Quase tudo o que cai agora serve para a sua classe: arcos para o arqueiro, cajados para o mago, espadas para o guerreiro.'] },
   { v: 34, data: '28/12/2026', titulo: 'Um estouro para cada monstro', itens: [
     'Acertou vários monstros de uma vez? Cada um leva a sua pancada, em sequência rápida.',
     'Com a carga de alma ligada, a energia estoura em cada monstro atingido, com clarão, raios e som próprio. A abençoada estoura em dourado e mais grave.'] },

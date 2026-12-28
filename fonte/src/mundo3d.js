@@ -1,3 +1,4 @@
+import { escudoDe, TEM_ESCUDO } from './escudos.js'
 import { cartum } from './cartum.js'
 import { COREO, poses } from './coreo.js'
 import * as T from 'three'
@@ -230,7 +231,7 @@ export class Heroi {
     this.atual = 'parado'; this.ac.parado.play(); this.ate = 0; this.ini = 0; this.t = Math.random() * 3; this.giro = 0; this.x = this.z = this.r = 0; this.vel = 0; this.pulo = 0; this.pulod = .3; this.fl2 = 0; this.combo = 0; this.cur = null; this.capaA = .1
     if (npc) { const a = feito('npc/' + (npc.modelo || npc.id)); prender(a, O.Spine2 || O.Spine1); return }
     this.vis = vis; const f = vis.f || ['espada', 'arco', 'cajado'][classe], e = vis.e || 'base'; this.forma = f; this.pose = POSES[ESTILO[f]]; const w = this.arma = new T.Group(); w.add(feito(`arma/${modeloArma(f)}_${e}`)); w.scale.setScalar({ espadao: 1.42, varinha: .85, orbe: 1, besta: .82, cajado: .84, arcolongo: .95 }[f] || .9); this.raiz.add(w)
-    if (f === 'espada') { this.escudo = feito('arma/escudo_' + e); this.raiz.add(this.escudo) }
+    if (f === 'espada') { const q = TEM_ESCUDO.includes(vis.s) ? vis.s : e; this.escudo = TEM_ESCUDO.includes(q) ? escudoDe(q) : feito('arma/escudo_' + e); if (TEM_ESCUDO.includes(q)) this.escudo.scale.setScalar(1.08); this.raiz.add(this.escudo) } // conjunto completo: escudo do conjunto; senao, combina com a espada
     if (/^arco/.test(f)) { this.flecha = flechaMesh(); this.flecha.visible = false; this.raiz.add(this.flecha) }
     this.pele = !!pele; if (pele) {} else if (vis.s) for (const [p, b] of [['elmo', 'Head'], ['ombro_e', 'LeftArm'], ['ombro_d', 'RightArm'], ['peito', 'Spine2'], ['saia', 'Hips'], ['luva_e', 'LeftForeArm'], ['luva_d', 'RightForeArm'], ['bota_e', 'LeftLeg'], ['bota_d', 'RightLeg']]) prender(feito(`set/${p}_${vis.s}_${classe}`), O[b] || O.Spine1)
     else { if (classe === 2) { const ch = chapeuDe(genero ? null : '#4f8a34'); ch.scale.setScalar(.98); ch.position.set(pos(O.Head).x, 1.79, pos(O.Head).z - .02); ch.rotation.x = -.3; prender(ch, O.Head) } if (classe === 1 && !vis.c) { const q = peca('armas/quiver'), b = O.Spine2 || O.Spine1; q.scale.setScalar(.95); q.position.copy(pos(b)).add(V3(-.05, .08, -.3)); q.rotation.set(.1, 0, .5); prender(q, b) } }
