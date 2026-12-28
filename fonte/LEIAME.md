@@ -103,3 +103,9 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - Monstros por sala da dungeon: `qt` em `mapaDungeon`. A chance de item por monstro comum cai com `dg` em `src/sala.js`.
 - Cenários: `blender/regioes.py` (prévia: `ver_regioes.py`). O mundo é montado uma vez e reaproveitado (`mundoFixo` em `src/mundo3d.js`).
 - Testes: `node mundo_ok.mjs` (contagens, tudo alcançável, mapa em `/tmp/mundo.ppm`), `t45.mjs` (todos os segredos novos), `t46.mjs` (desfile dos monstros).
+
+## Mapa e minimapa (v18)
+
+- `src/mapa2d.js`: `minimapa` (canto da tela, `#mini`) e `mapaGrande` (janela, com arraste e zoom). O fundo é uma foto do mundo 3D em `site/ui/mundo.webp`.
+- **Mudou o mapa? Rode `node construir.mjs && node mapa_foto.mjs && node construir.mjs`** para tirar a foto de novo.
+- Degradê dos biomas: `peso`/`media` em `chao` (`src/mundo3d.js`); plantas da fronteira: bloco "fronteiras" em `src/mapa.js`. Teste: `t47.mjs`.

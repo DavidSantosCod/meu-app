@@ -4,7 +4,7 @@ import { cfg, mudar, toque, quandoCfg } from './cfg.js'
 const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild }
 export const perfil = () => !toque ? 'pc' : innerHeight > innerWidth ? 'pe' : 'cel'
 const NP = { pc: 'PC', cel: 'celular deitado', pe: 'celular em pé' }
-const HUD = [['.eu', 'Vida e nível'], ['.ouro', 'Ouro'], ['#grupo', 'Parceiro'], ['#cantos', 'Botões de menu'], ['#local', 'Nome do lugar'], ['#b-sala', 'Código da partida'], ['#mis', 'Missões'], ['#feed', 'Itens pegos'], ['#chefe', 'Vida do chefe'], ['#avisos', 'Avisos'], ['#b-acao', 'Botão de interagir'],
+const HUD = [['.eu', 'Vida e nível'], ['.ouro', 'Ouro'], ['#grupo', 'Parceiro'], ['#cantos', 'Botões de menu'], ['#mini', 'Minimapa'], ['#local', 'Nome do lugar'], ['#b-sala', 'Código da partida'], ['#mis', 'Missões'], ['#feed', 'Itens pegos'], ['#chefe', 'Vida do chefe'], ['#avisos', 'Avisos'], ['#b-acao', 'Botão de interagir'],
   ...(toque ? [['#joy', 'Direcional'], ['#a-atq', 'Atacar'], ['#a-h0', 'Habilidade 1'], ['#a-h1', 'Habilidade 2'], ['#a-h2', 'Habilidade 3'], ['#a-h3', 'Habilidade 4'], ['#a-esq', 'Esquivar'], ['#a-pulo', 'Pular'], ['#a-pocao', 'Poção']] : [['#acoes', 'Barra de ações']])]
 const PARTES = { 'Inventário': [['.ivp', 'Personagem'], ['.ivc', 'Itens'], ['.ivd', 'Detalhes'], ['.ivr', 'Rodapé']], Habilidades: [['.ramos', 'Árvore'], ['.lado', 'Descrição']], Mapa: [['.mapa canvas', 'Desenho do mapa'], ['.leg', 'Legenda']] }
 const FALA = [['.fala', 'Morador e fala'], ['.corpo', 'Conteúdo']]

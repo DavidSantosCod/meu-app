@@ -1,6 +1,12 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 18, data: '28/12/2026', titulo: 'Mapa de verdade', itens: [
+    'Minimapa no canto da tela, no mundo e nas dungeons: mostra monstros, parceiro, moradores, baús por perto, pedras de viagem e saídas. Toque nele para abrir o mapa grande.',
+    'O mapa grande agora é o próprio mundo visto de cima. Arraste para andar, aproxime com a roda ou dois dedos e toque numa região para ir até ela.',
+    'O que você ainda não descobriu fica coberto por névoa.',
+    'Os biomas se misturam aos poucos: o chão muda de cor em degradê e as plantas de um entram no outro. A costa do mundo deixou de ser reta.',
+  ] },
   { v: 17, data: '28/12/2026', titulo: 'O mundo ficou três vezes maior', itens: [
     'Quatro regiões novas, além das antigas: Pântano dos Sussurros, Ilhas dos Náufragos, Floresta de Cristal e Deserto dos Ossos. Do nível 13 ao 25, com 16 monstros novos.',
     'Pedras de viagem: toque para despertar e depois vá de uma a outra. A primeira fica na praça.',
