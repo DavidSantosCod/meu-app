@@ -43,3 +43,20 @@ export function editar({ telas, fechar, amostra, temHud }) {
   addEventListener('resize', gira); q('.nao').onclick = () => sai(0); q('.sim').onclick = () => sai(1); bar.dataset.p = NP[p]; abrir(tela); caixas()
 }
 export const jSlug = slug
+
+// Mexer na janela sem abrir o editor: arrastar pela faixa do titulo, puxar o canto para diminuir ou aumentar e minimizar.
+// Guarda no mesmo arranjo do editor. Dois toques no titulo voltam ao tamanho e lugar normais.
+export function movel(d, j, tit) {
+  const s = `.jan[data-j="${d.dataset.j}"]`, v = () => arranjo()[s] || {}, estado = () => { const a = v(); j.classList.toggle('solta', !!(Math.abs(a.x || 0) > .5 || Math.abs(a.y || 0) > .5 || (a.e || 1) < .97)) }
+  const poe = o => { const n = { ...v(), ...o }; for (const k of ['x', 'y', 'e']) if (n[k] != null) n[k] = Math.round(n[k] * 1000) / 1000; arranjo()[s] = n; aplicarLayout(); estado() }, guarda = () => mudar('lay', cfg.lay)
+  const t = d.querySelector('.tit'), alca = el('<button class="alca" aria-label="Diminuir ou aumentar a janela" title="Puxe para mudar o tamanho"></button>'), men = el('<button class="menos" aria-label="Minimizar" title="Minimizar">–</button>'), ficha = el('<button class="jfic"></button>')
+  ficha.textContent = tit; d.append(alca, men); j.append(ficha); t.title = 'Arraste para mover. Dois cliques voltam ao normal.'
+  men.onclick = () => j.classList.add('mini'); ficha.onclick = () => j.classList.remove('mini')
+  // uma janela que ficou fora da tela (mudou de aparelho ou de tamanho) volta
+  requestAnimationFrame(() => { if (!d.isConnected || E) return; const r = d.getBoundingClientRect(); if (r.width && (r.right < 70 || r.left > innerWidth - 70 || r.top < -30 || r.top > innerHeight - 50)) { delete arranjo()[s]; aplicarLayout(); guarda() } estado() }); estado()
+  const puxa = (alvo, ini) => { alvo.addEventListener('pointerdown', e => { if (E || e.button) return; e.preventDefault(); e.stopPropagation(); alvo.setPointerCapture(e.pointerId); const f = ini(e); let mexeu = 0; const mv = o => { if (mexeu || Math.hypot(o.clientX - e.clientX, o.clientY - e.clientY) > 4) { mexeu = 1; d.style.animation = 'none'; d.classList.add('mexe'); f(o) } }, fim = () => { alvo.removeEventListener('pointermove', mv); alvo.removeEventListener('pointerup', fim); alvo.removeEventListener('pointercancel', fim); d.classList.remove('mexe'); if (mexeu) guarda() }; alvo.addEventListener('pointermove', mv); alvo.addEventListener('pointerup', fim); alvo.addEventListener('pointercancel', fim) }) }
+  const lim = (x, a, b) => Math.max(a, Math.min(b, x))
+  puxa(t, e => { const r = d.getBoundingClientRect(), a = v(), q = t.getBoundingClientRect(); return o => { const dx = lim(o.clientX - e.clientX, 60 - q.right, innerWidth - 60 - q.left), dy = lim(o.clientY - e.clientY, 4 - q.top, innerHeight - 40 - q.top); poe({ x: (a.x || 0) + dx / innerWidth * 100, y: (a.y || 0) + dy / innerHeight * 100 }) } })
+  puxa(alca, () => { const r = d.getBoundingClientRect(), a = v(), e0 = a.e || 1, w = d.offsetWidth, h = d.offsetHeight; return o => { const n = lim(Math.max((o.clientX - r.left) / w, (o.clientY - r.top) / h), .4, 1.4); poe({ e: n, x: (a.x || 0) + w * (n - e0) / 2 / innerWidth * 100, y: (a.y || 0) + h * (n - e0) / 2 / innerHeight * 100 }) } })
+  t.addEventListener('dblclick', () => { if (E) return; delete arranjo()[s]; aplicarLayout(); guarda(); estado() })
+}

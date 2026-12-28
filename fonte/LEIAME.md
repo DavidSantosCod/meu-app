@@ -109,3 +109,10 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - `src/mapa2d.js`: `minimapa` (canto da tela, `#mini`) e `mapaGrande` (janela, com arraste e zoom). O fundo é uma foto do mundo 3D em `site/ui/mundo.webp`.
 - **Mudou o mapa? Rode `node construir.mjs && node mapa_foto.mjs && node construir.mjs`** para tirar a foto de novo.
 - Degradê dos biomas: `peso`/`media` em `chao` (`src/mundo3d.js`); plantas da fronteira: bloco "fronteiras" em `src/mapa.js`. Teste: `t47.mjs`.
+
+## v19: conjuntos novos, pinturas, materiais, janelas soltas, vozes e controle
+- **Conjuntos**: `skin/conjuntos/`. p1 tira as vistas de frente, p2 monta o rosto feminino alinhado pelas pupilas, p4 pinta na textura do modelo masculino, p5 poe o corpo no esqueleto do jogo. `skin/materiais.py` faz o mapa de materiais (vermelho = luz propria, verde = aspereza, azul = metal) e `node skin/instala.mjs [set]` grava `site/m/skin_<set>_<0|1>.glb`.
+- **Pinturas do inventario**: `skin/pinta.py` recorta 4 personagens por imagem e grava `site/ui/pers_<set>_<0|1>.webp`.
+- **Janelas**: `movel()` em `src/editor.js` (arrastar, encolher, minimizar), no mesmo arranjo do editor de tela. `semJanela()` diz se o jogo esta livre.
+- **Vozes**: `skin/vozes/gera.py` (Kokoro, Apache 2.0, mais vocoder). Sons em `site/s/v_*.mp3`, tempos em `src/vozes.json`, `grito()` e `falaDe()` em `src/som.js`.
+- **Controle**: `src/controle.js` (Gamepad API). Teste: `t49.mjs`. Janelas, mochila e pinturas: `t48.mjs`.

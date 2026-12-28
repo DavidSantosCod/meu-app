@@ -31,11 +31,27 @@ for (const [f, g] of [['itens', [9, 3]], ['itens2', [9, 3]], ['equip', [22, 8]],
 export const SKINS = Object.fromEntries('dragao gosma bosque magma espectro solar astral geada trovao abismo sombra fenix engrenagem fera xogum farao corsario arcano'.split(' ').flatMap(s => [[s + '_0', 1], [s + '_1', 1]]))
 const skins = {}; let aoSkin = () => {}; export const quandoSkin = f => { aoSkin = f }
 // textura mais nitida de longe e um pouco mais clara
-const nitido = m => { m.color.setScalar(1.18); m.map.anisotropy = 8; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', T.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -1.4 )')) }; m.customProgramCacheKey = () => 'pele' }
+const nitido = m => {
+  m.map.anisotropy = 8; const pbr = m.isMeshStandardMaterial; m.color.setScalar(pbr ? 1.22 : 1.18)
+  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', T.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -1.4 )')); if (pbr) s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n{ float lu = dot(diffuseColor.rgb, vec3(.3, .59, .11)); diffuseColor.rgb = max(vec3(0.), mix(vec3(lu), diffuseColor.rgb, 1.18 + .12 * metalnessFactor)) * (1. + .25 * metalnessFactor); metalnessFactor *= .8; }').replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.directSpecular = min(reflectedLight.directSpecular * mix(.05, .16, metalnessFactor), vec3(mix(.1, .3, metalnessFactor))); reflectedLight.indirectSpecular = min(mix(max(reflectedLight.indirectSpecular * .8 - .06, vec3(0.)), reflectedLight.indirectSpecular * 1.1, metalnessFactor), vec3(1.1));').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * texture2D( roughnessMap, vRoughnessMapUv ).r * .9;') } // o vermelho do mapa de materiais e a luz propria: joias, lava, runas
+  m.customProgramCacheKey = () => pbr ? 'pele-pbr' : 'pele'
+}
+// O que o metal reflete: ceu claro, janelas de luz e chao escuro. So os materiais fisicos (skins) usam.
+let ceuRef; export function ambiente() {
+  if (ceuRef) return ceuRef; const W = 128, H = 64, d = new Uint16Array(W * H * 4), f = T.DataUtils.toHalfFloat, sv = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }
+  const G = [[-1, [.1, .085, .07]], [-.25, [.2, .165, .12]], [-.03, [.42, .36, .26]], [.06, [.95, .84, .66]], [.35, [.5, .56, .66]], [1, [.42, .52, .7]]] // do chao ao alto
+  const L = [[2.75, .5, .15, 6], [-.4, .4, .14, 6], [-2, .7, .16, 5], [1.1, 1.2, .1, 7]] // janelas de luz: direcao, altura, tamanho, forca. longe da camera (0.8), senao vira nevoa
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const h = Math.sin((y + .5) / H * Math.PI - Math.PI / 2), a = (x + .5) / W * Math.PI * 2 - Math.PI; let k = 0; while (k < G.length - 2 && h > G[k + 1][0]) k++; const t = sv(G[k][0], G[k + 1][0], h), c = [0, 1, 2].map(i => G[k][1][i] * (1 - t) + G[k + 1][1][i] * t)
+    for (const [la, lh, r, p] of L) { const da = Math.atan2(Math.sin(a - la), Math.cos(a - la)) * Math.cos(lh), q = p * (1 - sv(r * .6, r * 1.5, Math.hypot(da, Math.asin(h) - lh))); c[0] += q; c[1] += q * .95; c[2] += q * .84 }
+    const o = (y * W + x) * 4; for (let i = 0; i < 3; i++) d[o + i] = f(c[i]); d[o + 3] = f(1)
+  }
+  ceuRef = new T.DataTexture(d, W, H, T.RGBAFormat, T.HalfFloatType); ceuRef.minFilter = ceuRef.magFilter = T.LinearFilter; ceuRef.mapping = T.EquirectangularReflectionMapping; ceuRef.needsUpdate = true; return ceuRef
+}
 const chaveSkin = (s, c, g) => `${s}_${g}`
 export function skinDe(s, c, g) { // devolve o corpo se ja carregou; senao comeca a carregar e avisa quando chegar
   const k = chaveSkin(s, c, g); if (!SKINS[k]) return null; if (skins[k]) return skins[k].cena ? skins[k] : null; const b = M.herois[g]; skins[k] = {}
-  new GLTFLoader().loadAsync(`m/skin_${k}.glb?v=${VER}`).then(m => { m.scene.traverse(o => { if (o.isMesh) o.material = new T.MeshLambertMaterial({ map: o.material.map }) }); skins[k] = { cena: m.scene, clipes: b.clipes, esc: b.esc, y: b.y }; aoSkin(k) }).catch(() => { delete skins[k] }); return null
+  new GLTFLoader().loadAsync(`m/skin_${k}.glb?v=${VER}`).then(m => { m.scene.traverse(o => { if (o.isMesh) { const mt = o.material, r = mt.roughnessMap; o.material = r ? new T.MeshStandardMaterial({ map: mt.map, roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 1 }) : new T.MeshLambertMaterial({ map: mt.map }) } }); skins[k] = { cena: m.scene, clipes: b.clipes, esc: b.esc, y: b.y }; aoSkin(k) }).catch(() => { delete skins[k] }); return null
 }
 const nomeReal = o => (o.userData?.name || o.name).replace(/^(vila|dungeon|armas)_?\/?/, '$1/')
 function prepararClipes(g) { // mantem o corpo no lugar: quem anda e o jogo
@@ -537,7 +553,7 @@ const gTet = new T.TetrahedronGeometry(.13)
 let tGrad; const grad = () => { if (!tGrad) { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, '#000'); g.addColorStop(1, '#fff'); x.fillStyle = g; x.fillRect(0, 0, 4, 64); tGrad = new T.CanvasTexture(c) } return tGrad }
 // ---------------------------------------------------------------- Boneco do inventario: o heroi com tudo que esta usando
 export function boneco(tela, h) {
-  const R = new T.WebGLRenderer({ canvas: tela, alpha: true, antialias: true }), c = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 40), sol = new T.DirectionalLight('#fff', 2.2); sol.position.set(3, 5, 5); c.add(new T.HemisphereLight('#fff8e6', '#8a7a5a', 1.8), sol); cam.position.set(0, 2.6, 9); cam.lookAt(0, 1.2, 0)
+  const R = new T.WebGLRenderer({ canvas: tela, alpha: true, antialias: true }), c = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 40), sol = new T.DirectionalLight('#fff', 2.2); sol.position.set(3, 5, 5); c.add(new T.HemisphereLight('#fff8e6', '#8a7a5a', 1.8), sol); c.environment = ambiente(); c.environmentIntensity = .7; cam.position.set(0, 2.6, 9); cam.lookAt(0, 1.2, 0)
   let hAt, hv, vivo = true, giro = .35, ant = performance.now(), arr = null; const trocar = h => { if (hv) c.remove(hv.raiz); hAt = h; hv = new Heroi(h.genero, h.classe, visual(h)); hv.mudo = true; c.add(hv.raiz) }; trocar(h)
   const laco = a => { if (!vivo) return; requestAnimationFrame(laco); const dt = Math.max(0, Math.min(.05, (a - ant) / 1000)); ant = a; const w = tela.clientWidth, H = tela.clientHeight; if (!w || !H) return; const p = Math.min(2, devicePixelRatio); if (tela.width !== Math.round(w * p) || tela.height !== Math.round(H * p)) { R.setPixelRatio(p); R.setSize(w, H, false); const z = 1.5, as = w / H; cam.left = -z * as; cam.right = z * as; cam.top = z; cam.bottom = -z; cam.updateProjectionMatrix() } if (hv.vis.s && !hv.pele && skins[chaveSkin(hv.vis.s, hAt.classe, hAt.genero)]?.cena) trocar(hAt); if (arr == null) giro += dt * .35; hv.r = giro; hv.passo(dt); R.render(c, cam) }; requestAnimationFrame(laco)
   tela.onpointerdown = e => { arr = e.clientX; tela.setPointerCapture(e.pointerId) }; tela.onpointermove = e => { if (arr != null) { giro += (e.clientX - arr) * .012; arr = e.clientX } }; tela.onpointerup = () => { arr = null }

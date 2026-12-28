@@ -1,6 +1,16 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 19, data: '28/12/2026', titulo: 'Conjuntos novos de corpo inteiro', itens: [
+    'Os 18 conjuntos completos ganharam modelos novos, muito mais detalhados, em versão masculina e feminina.',
+    'O inventário mostra seu personagem em pintura, com uma ilustração própria para cada conjunto. O botão 3D continua ali, e o jogo lembra qual você prefere.',
+    'Materiais de verdade nos conjuntos: metal reflete, joias e lava brilham, tecido e couro ficam foscos.',
+    'Mochila: organize por grau, por força ou por tipo.',
+    'Arraste qualquer janela pela faixa do título, puxe o canto para diminuir e minimize no botão –. Fora do centro, dá para jogar com ela aberta.',
+    'Heróis e moradores ganharam voz: gritos de golpe, dor e pulo, e um cumprimento de cada morador. O volume fica em Ajustes.',
+    'Controle de videogame no PC, no jogo e nos menus.',
+    'O jogo abre sempre na imagem normal, sem filtro. Os estilos continuam em Ajustes.',
+  ] },
   { v: 18, data: '28/12/2026', titulo: 'Mapa de verdade', itens: [
     'Minimapa no canto da tela, no mundo e nas dungeons: mostra monstros, parceiro, moradores, baús por perto, pedras de viagem e saídas. Toque nele para abrir o mapa grande.',
     'O mapa grande agora é o próprio mundo visto de cima. Arraste para andar, aproxime com a roda ou dois dedos e toque numa região para ir até ela.',
