@@ -1,6 +1,5 @@
 // Som: musicas e efeitos gravados em site/s, mais alguns efeitos feitos na hora pelo navegador (magia, sino, portal).
 import { cfg, quandoCfg } from './cfg.js'
-import VOZES from './vozes.json'
 let C = null, saida, bEf, bMu, rz = null, ult = {}, faixa = '', quer = 'menu', relogio = null, eco
 const NOTA = n => 440 * 2 ** ((n - 69) / 12)
 // liga(ctx): prepara os canais. No jogo o contexto nasce no primeiro toque; no teste recebe um contexto offline.
@@ -18,7 +17,7 @@ function chiado(dur, { vol = .3, f = 1200, f1, q = 1, tipo = 'bandpass', atk = .
 const arp = (ns, d, o = {}) => ns.forEach((n, i) => tom(NOTA(n), o.dur || d * 2.2, { tipo: 'triangle', vol: .22, ...o, t: (o.t || 0) + i * d }))
 // ------------------------------------------------ sons gravados (pacotes RPG Audio e Interface Sounds do Kenney, CC0) em site/s
 const ARQ = 'knifeSlice knifeSlice2 chop drawKnife1 drawKnife2 drawKnife3 handleCoins handleCoins2 handleSmallLeather handleSmallLeather2 dropLeather cloth1 cloth2 cloth3 cloth4 clothBelt beltHandle1 doorOpen_1 doorOpen_2 doorClose_1 creak1 metalLatch metalClick metalPot1 metalPot2 metalPot3 bookOpen bookClose bookFlip1 bookFlip2 footstep00 footstep01 footstep02 footstep03 footstep04 footstep05 u_click_001 u_click_003 u_select_001 u_select_005 u_open_001 u_close_001 u_confirmation_001 u_confirmation_002 u_confirmation_003 u_error_004 u_glass_001 u_glass_005 u_bong_001 u_drop_002 u_switch_003 u_pluck_001 u_maximize_006 u_question_001'.split(' '), BUF = {}
-function baixar() { for (const n of Object.keys(VOZES)) fetch(`s/${n}.mp3`).then(r => r.arrayBuffer()).then(a => C.decodeAudioData(a)).then(b => { BUF[n] = b }).catch(() => {}); for (const n of ARQ) fetch(`s/${n}.mp3`).then(r => r.arrayBuffer()).then(a => C.decodeAudioData(a)).then(b => { BUF[n] = b }).catch(() => {}) }
+function baixar() { for (const n of ARQ) fetch(`s/${n}.mp3`).then(r => r.arrayBuffer()).then(a => C.decodeAudioData(a)).then(b => { BUF[n] = b }).catch(() => {}) }
 // am: toca um som gravado (um dos nomes, sorteado), com volume, velocidade (taxa) e pequena variacao para nao soar repetido
 function am(nomes, { vol = .6, taxa = 1, varia = .08, t = 0, fil } = {}) { const l = [].concat(nomes), b = BUF[l[Math.floor(Math.random() * l.length)]]; if (!b) return false; const s = C.createBufferSource(), g = C.createGain(); s.buffer = b; s.playbackRate.value = taxa * (1 + (Math.random() * 2 - 1) * varia); g.gain.value = vol * .42; if (fil) { const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = fil; s.connect(f); f.connect(g) } else s.connect(g); g.connect(bEf); s.start(C.currentTime + t); return true }
 const EF = {
@@ -56,16 +55,6 @@ const EF = {
 }
 // tocar('moeda'): efeito sonoro. Efeitos iguais nao se empilham em menos de alguns centesimos.
 export function tocar(n, espaco = .05) { if (!C || C.state !== 'running' || !(cfg.som ?? 80) || !EF[n]) return; const t = C.currentTime; if (t - (ult[n] || -1) < espaco) return; ult[n] = t; try { EF[n]() } catch {} }
-// ------------------------------------------------ vozes: gritos e murmurios sem palavras (skin/vozes/gera.py). Um arquivo por voz, com os tempos em vozes.json
-let ultV = -9, ultK = '', atualV = null
-function voz(arq, k, vol, varia = .05) {
-  if (!C || C.state !== 'running' || !(cfg.falas ?? 80) || !BUF[arq]) return; let l = VOZES[arq].filter(v => v[0] === k); if (l.length > 1) l = l.filter(v => arq + v[1] !== ultK); const v = l[Math.floor(Math.random() * l.length)]; if (!v) return; ultK = arq + v[1]
-  const s = C.createBufferSource(), g = C.createGain(); s.buffer = BUF[arq]; s.playbackRate.value = 1 + (Math.random() * 2 - 1) * varia; g.gain.value = vol * (cfg.falas ?? 80) / 100; s.connect(g); g.connect(saida); s.start(C.currentTime, v[1], v[2] + .03); return [s, g]
-}
-// grito('atq', genero, chance): o heroi solta a voz. Dor, queda e golpe forte passam na frente dos outros.
-const PESO = { cai: 4, forte: 3, viva: 3, dor: 2, uau: 2, bebe: 1, atq: 1, pulo: 0, esq: 0 }
-export function grito(k, genero, chance = 1, vol = 1) { if (!C || Math.random() > chance) return; const t = C.currentTime, p = PESO[k]; if (t - ultV < (vol < 1 || p < 2 ? .62 : .25)) return; const r = voz(genero ? 'v_m' : 'v_h', k, .55 * vol); if (r) { if (vol === 1) { atualV?.[1].gain.setTargetAtTime(0, t, .02); atualV = r } ultV = t } }
-export function falaDe(n) { if (n?.id && C && C.currentTime - (ult.npc || -9) > .4) { ult.npc = C.currentTime; voz('v_npc', { bruxa: 'encantadora', naufrago: 'mercador' }[n.id] || n.id, .6, .03) } }
 // ------------------------------------------------ musica de fundo: faixas em site/s (as mesmas do Ecos de um Chamado), com troca suave
 const FAIXAS = { menu: .62, vila: 1.45, mundo: .42, dungeon: 1.5, chefe: .36 }, tocando = {}
 function agenda() {

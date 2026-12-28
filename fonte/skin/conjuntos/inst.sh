@@ -1,0 +1,1 @@
+cd /home/claude/web; for f in ../lote/jogo/$1*.glb; do n=$(basename $f .glb); npx --no-install gltf-transform quantize $f site/m/skin_$n.glb >/dev/null 2>&1; ls -la site/m/skin_$n.glb | cut -c20-; done

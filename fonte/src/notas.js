@@ -7,7 +7,6 @@ export const NOTAS = [
     'Materiais de verdade nos conjuntos: metal reflete, joias e lava brilham, tecido e couro ficam foscos.',
     'Mochila: organize por grau, por força ou por tipo.',
     'Arraste qualquer janela pela faixa do título, puxe o canto para diminuir e minimize no botão –. Fora do centro, dá para jogar com ela aberta.',
-    'Heróis e moradores ganharam voz: gritos de golpe, dor e pulo, e um cumprimento de cada morador. O volume fica em Ajustes.',
     'Controle de videogame no PC, no jogo e nos menus.',
     'O jogo abre sempre na imagem normal, sem filtro. Os estilos continuam em Ajustes.',
   ] },
