@@ -14,6 +14,22 @@ const ROSTO = ['ui/rosto_homem.webp', 'ui/rosto_mulher.webp']
 export const rosto = g => ROSTO[g ? 1 : 0]
 // Icones: folha (grade colunas x linhas) + posicao
 const G = { itens: [9, 3], itens2: [9, 3], hab0: [9, 3], hab1: [9, 3], hab2: [9, 3], botoes: [9, 3], equip: [22, 8], conj: [10, 9], npcs: [4, 2], itens3: [4, 3] }
+// Item importante: letreiro grande no meio da tela, um de cada vez. Iguais em seguida se somam.
+const fila = []; let mostrando = null
+export function destaque(d) {
+  const ig = [mostrando, ...fila].find(o => o && o.nome === d.nome && o.tipo === d.tipo && d.soma); if (ig) { ig.n += d.n || 1; if (ig.el) { ig.el.querySelector('b').textContent = `${ig.nome} x${ig.n}`; ig.el.classList.remove('soma'); void ig.el.offsetWidth; ig.el.classList.add('soma') } return }
+  fila.push({ n: 1, ...d }); if (fila.length > 6) fila.shift(); if (!mostrando) proximo()
+}
+export const limpaDestaque = () => { fila.length = 0; mostrando?.el.remove(); mostrando = null }
+function proximo() {
+  const d = mostrando = fila.shift() || null; if (!d) return; const e = d.el = el(`<div class="destaque" style="--c:${d.cor}"><span class="di">${d.icone}</span><small>${esc(d.tipo)}</small><b>${esc(d.nome)}${d.n > 1 ? ' x' + d.n : ''}</b>${d.sub ? `<em class="${d.bom ? 'bom' : ''}">${esc(d.sub)}</em>` : ''}</div>`); $('#destaque').append(e)
+  const t = fila.length > 2 ? 1500 : fila.length ? 2100 : 3200; setTimeout(() => { if (mostrando !== d) return; e.classList.add('sai'); setTimeout(() => { e.remove(); if (mostrando === d) proximo() }, 260) }, t)
+}
+// destaque de um item: lendario, de conjunto e mitico sempre; epico so quando e melhor que o que esta vestido
+export function destaqueItem(h, i) {
+  const at = h.equip[i.tipo], sv = serve(h, i), melhor = sv && valorItem(i) > (at ? valorItem(at) : 0); if (i.q < 2 || (i.q === 2 && !melhor)) return false
+  const R = RARIDADES[i.q], cl = i.classe >= 0 && !sv ? CLASSES[i.classe]?.nome : ''; destaque({ icone: `<span class="fig q${i.q}" style="--c:${R.cor}">${spr(...iconeItem(i))}</span>`, tipo: `${i.set ? 'Conjunto ' + SETS[i.set].nome : R.nome} · ${TIPOS[i.tipo].nome}`, nome: nomeItem(i), cor: R.cor, bom: melhor, sub: melhor ? 'Melhor que o seu!' : cl ? 'Só para ' + cl.toLowerCase() : `Nível ${i.nivel || 1}` }); return true
+}
 export const spr = (f, i, k = '') => { const [c, l] = G[f]; return `<i class="spr f-${f} ${k}" style="background-position:${(i % c) / (c - 1) * 100}% ${Math.floor(i / c) / (l - 1) * 100}%"></i>` }
 export const sprMat = (k, c = '') => spr(MATERIAIS[k].f, MATERIAIS[k].i, c + (/^d_/.test(k) ? ' divino' : ''))
 export const aviso = (t, grande) => { const p = document.createElement('p'); p.textContent = t; if (grande) p.className = 'grande'; $('#avisos').append(p); while ($('#avisos').children.length > 3) $('#avisos').firstChild.remove(); setTimeout(() => p.remove(), 3000) }

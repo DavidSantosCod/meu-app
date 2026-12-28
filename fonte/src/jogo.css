@@ -218,3 +218,13 @@ a.bt{display:grid;place-items:center;text-decoration:none}
 .ls{margin:0;text-align:center;font-size:1.02rem}.lb{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}.lb .bt{flex:1 1 9rem}
 
 #rotulos .np{text-align:center}#rotulos .np[data-faz]{opacity:1;border-radius:.7rem;padding:.1rem .7rem .2rem;z-index:2}#rotulos .np[data-faz]::after{content:attr(data-faz);display:block;font-size:.78rem;font-weight:500;color:#fff;line-height:1.1}#rotulos .vg{opacity:.75;color:#d8cdb8}
+
+#destaque{position:fixed;left:50%;top:25%;transform:translateX(-50%);pointer-events:none;width:min(34rem,88vw);display:grid;justify-items:center;font-size:clamp(.8rem,2.3vmin,1.05rem)}
+.destaque{position:relative;display:grid;justify-items:center;text-align:center;padding:2.3em 3.4em .7em;color:var(--creme);text-shadow:0 .08em 0 #1c0d04,0 0 .5em #1c0d04;background:linear-gradient(90deg,#1c0d0400,#1c0d04d9 22%,#1c0d04e6 50%,#1c0d04d9 78%,#1c0d0400);border-block:.14em solid;border-image:linear-gradient(90deg,transparent,var(--c) 30%,color-mix(in srgb,var(--c),#fff 45%) 50%,var(--c) 70%,transparent) 1;animation:dentra .5s cubic-bezier(.2,1.5,.4,1) both;transition:opacity .26s,transform .26s}
+.destaque.sai{opacity:0;transform:translateY(-.8em)}.destaque.soma b{animation:dpulo .3s}
+.destaque .di{position:absolute;top:-2.5em;left:50%;transform:translateX(-50%);display:grid;place-items:center;width:4.6em;height:4.6em;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c),#fff 35%),var(--c) 45%,#1c0d04 100%);border:.18em solid #ffe0a0;box-shadow:0 0 1.6em var(--c)}
+.destaque .di .spr{width:3.4em;height:3.4em;margin:0}.destaque .di .fig{display:grid;place-items:center;width:auto;height:auto;background:none;border:0;box-shadow:none}.destaque .di .fig::before,.destaque .di .fig::after{display:none}
+.destaque small{font-size:.95em;font-weight:700;letter-spacing:.06em;color:#ffe0a0;line-height:1.1}.destaque b{font-size:2em;line-height:1.05;color:color-mix(in srgb,var(--c),#fff 55%)}.destaque em{font-style:normal;font-weight:700;font-size:1em;color:#e8d8b8}.destaque em.bom{color:#8dff7a}
+@keyframes dentra{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:none}}@keyframes dpulo{40%{transform:scale(1.15)}}
+@media(orientation:portrait){#destaque{top:34%}}@media(prefers-reduced-motion:reduce){.destaque{animation:none}}
+#avisos{transition:top .2s}body:has(.destaque) #avisos{top:4.5%}@media(orientation:portrait){body:has(.destaque) #avisos{top:19%}}

@@ -7,8 +7,8 @@ import { cacheMapas, mover } from './mapa.js'
 import { Sala } from './sala.js'
 import { abrirSala, entrarSala } from './rede.js'; import { voz, alternarMic, aoMudarVoz, vozGente } from './voz.js'; import { amigos } from './amigos.js'
 import { pad, lerControle, vibra } from './controle.js'
-import { ambiente as reflexo, quandoSkin, carregar, montarZona, Heroi, Monstro, lootMesh, Efeitos, P, Luz, feito, peca } from './mundo3d.js'
-import { trazerHerois, $, el, aviso, feed, save, guardar, menu, mochila, arvore, conversar, missoes, mapaMundo, ajustes, convidar, novidades, spr, sprMat, janela, fecharJanela, quandoEditar, rosto, esc, LIMITE, semJanela } from './ui.js'
+import { ambiente as reflexo, quandoSkin, carregar, iconeItem, montarZona, Heroi, Monstro, lootMesh, Efeitos, P, Luz, feito, peca } from './mundo3d.js'
+import { trazerHerois, $, el, aviso, feed, destaque, destaqueItem, limpaDestaque, save, guardar, menu, mochila, arvore, conversar, missoes, mapaMundo, ajustes, convidar, novidades, spr, sprMat, janela, fecharJanela, quandoEditar, rosto, esc, LIMITE, semJanela } from './ui.js'
 import { toque, alternar, podeInstalar, instalar, noApk } from './tela.js'
 import { sairParaGoogle, voltaGoogle, telaGoogle } from './entrar.js'
 import { minimapa, prepararMapa } from './mapa2d.js'
@@ -124,7 +124,7 @@ function entrarPartida(cod) {
     msg: m => { if (m?.t === 'amigo') return novoAmigo(m.cod); if (j && J === j) { j.calado = 0; receber(m) } }, fim: t => { if (j) { if (J === j) sair(t) } else abrirMenu(t) },
   })
 }
-function sair(t) { pulso(1); cancelarTroca(); const j = J; J = null; $('#caido').hidden = true; V.largaPet(j); for (const p of j.jog.values()) V.largaPet(p); gravar(j, 1); j.fechar(); if (j.hv) cena.remove(j.hv.raiz); for (const c of [j.jog, j.mon, j.loot]) for (const o of c.values()) cena.remove(o.hv?.raiz || o.raiz || o.m || o); $('#rotulos').innerHTML = $('#grupo').innerHTML = $('#feed').innerHTML = ''; nomes.clear(); mapaDe = cacheMapas(); abrirMenu(t) }
+function sair(t) { pulso(1); cancelarTroca(); const j = J; J = null; $('#caido').hidden = true; limpaDestaque(); V.largaPet(j); for (const p of j.jog.values()) V.largaPet(p); gravar(j, 1); j.fechar(); if (j.hv) cena.remove(j.hv.raiz); for (const c of [j.jog, j.mon, j.loot]) for (const o of c.values()) cena.remove(o.hv?.raiz || o.raiz || o.m || o); $('#rotulos').innerHTML = $('#grupo').innerHTML = $('#feed').innerHTML = ''; nomes.clear(); mapaDe = cacheMapas(); abrirMenu(t) }
 function gravar(j = J, ja) { if (!j) return; j.h.mod = Date.now(); save.gravar(); conta.salvar(j.h, ja); salvoHud(); if (j.convidado) j.enviar({ t: 'copia', h: j.h }) }
 let salvoT = 0; function salvoHud() { const a = performance.now(); if (a - salvoT < 15000) return; salvoT = a; const s = $('#salvo'); s.textContent = conta.usuario ? 'Salvo na conta' : 'Jogo salvo'; s.classList.remove('on'); void s.offsetWidth; s.classList.add('on') }
 let gravarEm = 0; const sujou = () => { gravarEm ||= performance.now() + 1200; hud() }
@@ -212,13 +212,14 @@ function morrer() {
 }
 function morrerDeVez() { $('#caido').hidden = true; J.caido = 0; cancelarTroca(); vibra(1, 420); const j = J, p = Math.round(j.h.ouro * .1); j.vida = 0; j.morto = true; j.bar = null; j.rol = j.pulo = null; j.golpes = []; j.pocas = []; j.h.ouro -= p; const px = Math.min(j.h.xp, Math.round(xpPara(j.h.nivel) * .06)); j.h.xp -= px; aviso('Você caiu!', 1); if (px) aviso(`Perdeu ${px} de experiência.`); if (p) aviso(`Perdeu ${p} de ouro e acordou na vila.`); fx.estilhaco(j.x, 1, j.z, '#ffffff', 12); setTimeout(() => { if (J !== j) return; j.morto = false; j.vida = atributos(j.h).vida; j.protegido = j.t + 3; mudarZona(0); sujou() }, 2200); sujou() }
 function recebi(l) {
-  tocar(l.ouro ? 'moeda' : l.item && l.item.r >= 3 ? 'raro' : 'item')
+  tocar(l.ouro ? 'moeda' : l.item?.q >= 3 || (l.mat && importa(l.mat)) || l.rec ? 'raro' : 'item')
   const h = J.h; if (l.ouro) { h.ouro += l.ouro; feed('<img src="ui/icone_moeda.webp" alt="">', 'ouro', l.ouro, '#ffe07a') } else if (l.pocao) { h.pocoes++; feed(spr('itens2', 16), 'Poção de vida') }
-  else if (l.mat) { darMat(l.mat, l.n || 1); if (TROFEUS.includes(l.mat)) aviso(MATERIAIS[l.mat].nome + '!') } else if (l.rec) darReceita(l.rec)
-  else if (l.item) { h.itens.push(l.item); feed(spr('botoes', 0), nomeItem(l.item), 1, RARIDADES[l.item.q].cor); if (l.item.q >= 3) aviso(l.item.nome + '!') } sujou()
+  else if (l.mat) { darMat(l.mat, l.n || 1) } else if (l.rec) darReceita(l.rec)
+  else if (l.item) { h.itens.push(l.item); feed(spr('botoes', 0), nomeItem(l.item), 1, RARIDADES[l.item.q].cor); destaqueItem(h, l.item) } sujou()
 }
-const darMat = (k, n) => { somaMat(J.h, { [k]: n }); feed(sprMat(k), MATERIAIS[k].nome, n); progresso('junta', k, n) }
-function darReceita(id) { const h = J.h, r = RECEITAS.find(x => x.id === id); if (!r) return; if (h.rec[id] || (r.classe != null && !h.cls.includes(r.classe))) { h.ouro += 400; feed('<img src="ui/icone_moeda.webp" alt="">', 'receita repetida', 400, '#ffe07a'); return } h.rec[id] = 1; aviso('Receita mítica!', 1); aviso(`${r.nome}. O ferreiro já sabe fazer.`); fx.subir(J.x, J.z, '#ff6aa8') }
+const importa = k => TROFEUS.includes(k) || /^[bd]_|^coroa_v$|^estrela$/.test(k)
+const darMat = (k, n) => { somaMat(J.h, { [k]: n }); if (importa(k)) destaque({ icone: sprMat(k), tipo: /^d_/.test(k) ? 'Encanto divino' : /^b_/.test(k) ? 'Bênção' : k === 'estrela' ? 'Material raro' : 'Troféu de chefe', nome: MATERIAIS[k].nome, n, soma: 1, cor: /^d_/.test(k) ? '#2fd6a0' : k === 'estrela' ? '#6fa8ff' : '#f0a51e' }); feed(sprMat(k), MATERIAIS[k].nome, n); progresso('junta', k, n) }
+function darReceita(id) { const h = J.h, r = RECEITAS.find(x => x.id === id); if (!r) return; if (h.rec[id] || (r.classe != null && !h.cls.includes(r.classe))) { h.ouro += 400; feed('<img src="ui/icone_moeda.webp" alt="">', 'receita repetida', 400, '#ffe07a'); return } h.rec[id] = 1; destaque({ icone: spr(...iconeItem({ tipo: r.tipo, classe: r.classe ?? h.classe, est: r.est, forma: r.forma })), tipo: 'Receita mítica', nome: r.nome, sub: 'O ferreiro já sabe fazer', cor: '#e0357a' }); fx.subir(J.x, J.z, '#ff6aa8') }
 function premiar(r) { const h = J.h; tocar(r.ouro ? 'moeda' : 'item'); if (r.ouro) { h.ouro += r.ouro; feed('<img src="ui/icone_moeda.webp" alt="">', 'ouro', r.ouro, '#ffe07a') } for (const [k, n] of Object.entries(r.mat || {})) darMat(k, n); if (r.rec) darReceita(r.rec === 1 ? novaReceita() : r.rec); if (r.xp) ganharXp(r.xp); fx.subir(J.x, J.z, '#ffd24a'); sujou() }
 const novaReceita = () => { const h = J.h, l = RECEITAS.filter(r => (r.classe == null || h.cls.includes(r.classe)) && !h.rec[r.id]); return l.length ? l[Math.floor(Math.random() * l.length)].id : sortearReceita(h.classe) }
 // ------------------------------------------------ missoes e segredos
@@ -472,7 +473,7 @@ function laco(a) {
   rotulos(dt); estilo.render(cena, cam)
 }
 addEventListener('pagehide', () => { gravar(J, 1); if (J?.convidado) J.enviar({ t: 'tchau' }) }); addEventListener('pageshow', e => { if (e.persisted && J?.convidado) sair('Você saiu da partida.') }); document.addEventListener('visibilitychange', () => { if (document.hidden) gravar(J, 1) })
-window.__jogo = { get J() { return J }, fundo: () => fundo, V, mapa: () => mapaAtual, conferirHist, sair: () => { sair(); abrirMenu() }, save, gravar, som: __som, tocar, mudarZona, atacar, usar, esquivar, pular, fx, P, R, cam, cfg, vestir, agir, abrirArvore, abrirMochila, abrirMapa, conversar: id => conversar(id, J.h, cbNpc()), premiar, darReceita, get gente() { return gente }, foto3d(w, h, sen) { // foto do mundo inteiro, vista de cima inclinada (gera ui/mundo.webp, ver mapa_foto.mjs)
+window.__jogo = { get J() { return J }, fundo: () => fundo, V, mapa: () => mapaAtual, conferirHist, sair: () => { sair(); abrirMenu() }, save, gravar, som: __som, tocar, mudarZona, atacar, usar, esquivar, pular, fx, P, R, cam, cfg, vestir, agir, abrirArvore, abrirMochila, abrirMapa, conversar: id => conversar(id, J.h, cbNpc()), premiar, darReceita, recebi, get gente() { return gente }, foto3d(w, h, sen) { // foto do mundo inteiro, vista de cima inclinada (gera ui/mundo.webp, ver mapa_foto.mjs)
   const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), M = (122 + 6) * Math.SQRT2, a = Math.asin(sen), c = new T.OrthographicCamera(-M, M, M * h / w, -M * h / w, 1, 900); r.setSize(w, h); c.position.set(Math.cos(a) * 300 / Math.SQRT2, Math.sin(a) * 300, Math.cos(a) * 300 / Math.SQRT2); c.lookAt(0, 0, 0); c.updateMatrixWorld(); const v = cena.children.map(o => [o, o.visible]); for (const [o] of v) if (o !== zona3d.raiz && !o.isLight && !o.target) o.visible = false; const s = sol.castShadow, li = [hemi.intensity, sol.intensity]; sol.castShadow = false; hemi.intensity *= .72; sol.intensity *= .72; r.render(cena, c); sol.castShadow = s; [hemi.intensity, sol.intensity] = li; for (const [o, b] of v) o.visible = b; return r.domElement.toDataURL('image/png') } }
 save.ler(); trazerHerois(); if (noApk) conta.fora = sairParaGoogle; addEventListener('hashchange', () => { if (J) return aviso('Encerre a partida antes de entrar com o Google.'); if (trazerHerois()) location.reload(); else voltaGoogle(aviso) }); telaGoogle(); voltaGoogle(aviso); window.__voltar = () => { if (!$('#janela').hidden) fecharJanela(); else if (J) menuJogo(); else location.href = 'eldoria://sair' }; aplicar(); iniciarSom(); conta.ligar({ save, atualizar, emJogo: () => J?.h?.id, mudou: () => { if (!J) mostrarPrevia() } }); conta.iniciar()
 // ?demo=dragao&g=1&c=2 (g: 0 homem, 1 mulher; c: 0 guerreiro, 1 arqueiro, 2 mago): heroi de demonstracao com o conjunto completo. Nada e gravado neste aparelho.

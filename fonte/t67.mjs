@@ -1,0 +1,9 @@
+// destaque dos itens importantes
+import { b, novo, foto } from './base.mjs'; import * as D from './src/dados.js'
+for (const [n, o] of [['PC', { viewport: { width: 1366, height: 768 } }], ['CEL', { viewport: { width: 851, height: 393 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }], ['PE', { viewport: { width: 393, height: 851 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }]]) {
+  const p = await novo(n, o), W = ms => p.waitForTimeout(ms), t = () => p.evaluate(() => document.querySelector('#destaque').innerText.replace(/\n+/g, ' | ')); await p.fill('input', 'Ana'); await p.click('.ok'); await p.click('.j'); await p.waitForFunction(() => __jogo.J?.hv); await W(3500)
+  const it = (tipo, q, nv, ex) => ({ ...D.fazerItem(tipo, 0, q, nv, ex || {}) }), dá = l => p.evaluate(l => __jogo.recebi(l), l)
+  await dá({ item: it('arma', 0, 5) }); console.log(n, 'comum:', await t() || 'nada'); await dá({ item: it('arma', 3, 30) }); await W(700); console.log('lendario:', await t()); await foto(p, 'dest_' + n + '_lend'); await W(3200)
+  await dá({ item: { ...it('elmo', 3, 34), q: 4, est: 'dragao', set: 'dragao', nome: 'Elmo do Dragão Rubro' } }); await W(700); console.log('conjunto:', await t()); await foto(p, 'dest_' + n + '_set'); await W(3200)
+  await dá({ mat: 'd_arma', n: 1 }); await dá({ mat: 'd_arma', n: 1 }); await dá({ mat: 'coroa', n: 1 }); await W(700); console.log('fila:', await t()); await W(2000); console.log('depois:', await t()); await W(3500); const r = D.RECEITAS.find(r => r.classe == null || r.classe === 0); await dá({ rec: r.id }); await W(700); console.log('receita:', await t()); await foto(p, 'dest_' + n + '_rec'); await W(3600); await dá({ item: it('botas', 2, 1) }); await dá({ mat: 'ferro', n: 2 }); console.log('epico melhor:', await t()); await W(3600); console.log('fim:', await t() || 'vazio'); await p.close() }
+await b.close(); process.exit()

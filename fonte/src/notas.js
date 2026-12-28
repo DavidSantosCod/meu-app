@@ -1,6 +1,10 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 28, data: '28/12/2026', titulo: 'Item importante aparece grande', itens: [
+    'Pegou lendário, peça de conjunto, mítico, troféu de chefe, bênção, encanto divino, pó de estrela ou receita? O nome aparece grande na tela, com a figura e a cor da raridade.',
+    'Se a peça for melhor que a sua, o aviso diz. Épico só aparece quando for melhor.',
+  ] },
   { v: 27, data: '28/12/2026', titulo: 'Som dos golpes', itens: [
     'O barulho de corte ao atacar saiu. Agora o som toca, baixinho, só quando o golpe acerta.',
     'A carga de alma ficou mais suave: energia que sobe e fecha num baque grave.',
