@@ -19,7 +19,7 @@ const arp = (ns, d, o = {}) => ns.forEach((n, i) => tom(NOTA(n), o.dur || d * 2.
 const ARQ = 'knifeSlice knifeSlice2 chop drawKnife1 drawKnife2 drawKnife3 handleCoins handleCoins2 handleSmallLeather handleSmallLeather2 dropLeather cloth1 cloth2 cloth3 cloth4 clothBelt beltHandle1 doorOpen_1 doorOpen_2 doorClose_1 creak1 metalLatch metalClick metalPot1 metalPot2 metalPot3 bookOpen bookClose bookFlip1 bookFlip2 footstep00 footstep01 footstep02 footstep03 footstep04 footstep05 u_click_001 u_click_003 u_select_001 u_select_005 u_open_001 u_close_001 u_confirmation_001 u_confirmation_002 u_confirmation_003 u_error_004 u_glass_001 u_glass_005 u_bong_001 u_drop_002 u_switch_003 u_pluck_001 u_maximize_006 u_question_001 impacto_marreta impacto_raio'.split(' '), BUF = {}
 function baixar() { lerMeu(); for (const n of ARQ) fetch(`s/${n}.mp3`).then(r => r.arrayBuffer()).then(a => C.decodeAudioData(a)).then(b => { BUF[n] = b }).catch(() => {}) }
 // am: toca um som gravado (um dos nomes, sorteado), com volume, velocidade (taxa) e pequena variacao para nao soar repetido
-function am(nomes, { vol = .6, taxa = 1, varia = .08, t = 0, fil } = {}) { const l = [].concat(nomes), b = BUF[l[Math.floor(Math.random() * l.length)]]; if (!b) return false; const s = C.createBufferSource(), g = C.createGain(); s.buffer = b; s.playbackRate.value = taxa * (1 + (Math.random() * 2 - 1) * varia); g.gain.value = vol * .42; if (fil) { const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = fil; s.connect(f); f.connect(g) } else s.connect(g); g.connect(bEf); s.start(C.currentTime + t); return true }
+function am(nomes, { vol = .6, taxa = 1, varia = .08, t = 0, fil, ini = 0, dur } = {}) { const l = [].concat(nomes), b = typeof l[0] === 'string' ? BUF[l[Math.floor(Math.random() * l.length)]] : l[0]; if (!b) return false; const s = C.createBufferSource(), g = C.createGain(); s.buffer = b; s.playbackRate.value = taxa * (1 + (Math.random() * 2 - 1) * varia); g.gain.value = vol * .42; if (fil) { const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = fil; s.connect(f); f.connect(g) } else s.connect(g); g.connect(bEf); const t0 = C.currentTime + t; if (dur) { g.gain.setValueAtTime(g.gain.value, t0 + dur * .5); g.gain.linearRampToValueAtTime(0, t0 + dur); s.start(t0, ini, dur * 1.2) } else s.start(t0, ini); return true }
 // som escolhido pela pessoa (fica so no aparelho dela)
 let meu = null; const CM = 'eldoria_som_carga'
 export const temSomMeu = () => { try { return !!localStorage.getItem(CM) } catch { return false } }
@@ -65,6 +65,15 @@ const EF = {
   porta: () => am(['doorOpen_2', 'doorClose_1'], { vol: .7 }),
   portal: () => { am('doorOpen_2', { vol: .6, taxa: .8 }); tom(220, .8, { vol: .14, f1: 880 }); tom(330, .8, { tipo: 'triangle', vol: .07, f1: 1320, t: .05 }); chiado(.8, { vol: .05, f: 800, f1: 5000, q: 2 }) },
   aviso: () => am('u_question_001', { vol: .4 }),
+}
+// pancada em cada monstro: as do mesmo golpe saem em sequencia bem rapida (uns 40 ms), cada uma com altura propria. carga = estouro de alma junto
+const PASSO = .042, lote = { t: -1, n: 0 }
+export function pancada({ carga = 0, crit = 0, dele = 0 } = {}) { // devolve o atraso, para o clarao sair junto
+  if (!C || C.state !== 'running' || !(cfg.som ?? 80)) return 0; const t = C.currentTime; if (t - lote.t > .14 || t < lote.t) { lote.t = t; lote.n = 0 } const k = lote.n++, at = Math.max(0, lote.t + k * PASSO - t); if (k > 9) return at
+  const q = .9 ** k * (dele ? .5 : 1), alt = 1 + [0, .1, -.08, .16, -.12, .05][k % 6]; try {
+    am('impacto_marreta', { vol: (crit ? .27 : .18) * q, taxa: alt * (crit ? .86 : 1), t: at }); if (crit) am('metalClick', { vol: .3 * q, taxa: 1.2, t: at })
+    if (carga) am(meu || 'impacto_raio', { vol: (meu ? .5 : .2) * q * (carga > 1 ? 1.2 : 1), taxa: alt * (carga > 1 ? .88 : 1.06), t: at, ini: meu ? 0 : .13, dur: .4 })
+  } catch {} return at
 }
 // tocar('moeda'): efeito sonoro. Efeitos iguais nao se empilham em menos de alguns centesimos.
 export function tocar(n, espaco = .05) { if (!C || C.state !== 'running' || !(cfg.som ?? 80) || !EF[n]) return; const t = C.currentTime; if (t - (ult[n] || -1) < espaco) return; ult[n] = t; try { EF[n]() } catch {} }

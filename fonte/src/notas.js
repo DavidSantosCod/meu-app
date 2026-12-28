@@ -1,6 +1,9 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 34, data: '28/12/2026', titulo: 'Um estouro para cada monstro', itens: [
+    'Acertou vários monstros de uma vez? Cada um leva a sua pancada, em sequência rápida.',
+    'Com a carga de alma ligada, a energia estoura em cada monstro atingido, com clarão, raios e som próprio. A abençoada estoura em dourado e mais grave.'] },
   { v: 33, data: '28/12/2026', titulo: 'Sons novos de impacto', itens: [
     'A carga de alma agora solta uma descarga de raio ao ser ativada.',
     'Acertar um monstro tem uma pancada de marreta, mais baixa que a carga. O crítico bate mais grave e mais forte.'] },

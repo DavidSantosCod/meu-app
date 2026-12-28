@@ -1,6 +1,6 @@
 import { abrirBau } from './oficina.js'
 import { MAGIAS } from './magias.js'
-import { abertura } from './intro.js'; import { conta } from './conta.js'; import { notaNova } from './notas.js'; import { tocar, musica, iniciar as iniciarSom, __som } from './som.js'
+import { abertura } from './intro.js'; import { conta } from './conta.js'; import { notaNova } from './notas.js'; import { tocar, pancada, musica, iniciar as iniciarSom, __som } from './som.js'
 import { Estilo, ESTILOS, luzDesenho } from './estilo.js'
 import * as T from 'three'
 import { eProva, nomeProva, faltaProva, DIFS, recargaDe, aprende, CLASSES, MONSTROS, HAB, MATERIAIS, RECEITAS, TROFEUS, RARIDADES, NPCS, HISTORIA, REGIOES, SEGREDOS, SECRETAS, OCULTOS, COLETAS, ELEM, ORDEM_MENIR, NIVEL_MAX, ATALHOS, atributos as calc, atualizar, danoRecebido, xpPara, pontos, rank, visual, somaMat, resgatado, historiaDe, sortearMissao, sortearReceita, titulo, temaDe, nomeItem, formaDe, habDe, classeAtiva, FORMAS, provaPronta, SETS, PECAS_SET, novoHeroi, fabricar, receitasDe, fazerItem, CASA, SEMANA, FINAL, TORRE, eTorre, eEspecial, CARGAS, missoesDoDia } from './dados.js'
@@ -162,9 +162,10 @@ const lugar = id => { const j = J, eu = id === j.id, p = eu ? j : j.jog.get(id);
 let ultDica = -99; const dica = (o, ja) => { const d = MONSTROS[o?.tipo]?.dica; if (d && (ja || J.t - ultDica > 7)) { ultDica = J.t; aviso(d) } }
 function evento(ev) {
   const [t, a, b, c, d, e, f, g, i8] = ev, j = J, o = j.mon.get(a)
-  { const s = t === 'dano' ? (e ? null : c ? 'critico' : 'acerto') : t === 'morreu' ? (MONSTROS[c]?.chefe ? 'chefe' : 'morreu') : t === 'atq' ? (a === j.id ? null : 'golpe') : t === 'hab' ? (a === j.id ? null : 'hab') : t === 'bau' ? 'bau' : t === 'exposto' || t === 'surge' ? 'portal' : t === 'cuspe' ? 'flecha' : null; if (s) tocar(s, s === 'acerto' ? .09 : undefined) }
+  { const s = t === 'morreu' ? (MONSTROS[c]?.chefe ? 'chefe' : 'morreu') : t === 'atq' ? (a === j.id ? null : 'golpe') : t === 'hab' ? (a === j.id ? null : 'hab') : t === 'bau' ? 'bau' : t === 'exposto' || t === 'surge' ? 'portal' : t === 'cuspe' ? 'flecha' : null; if (s) tocar(s) }
   if (V.evento(ev)) return
   if (t === 'dano' && o) {
+    if (!e) { const at = pancada({ carga: g, crit: c, dele: d !== j.id }); if (g) { const x = o.x, z = o.z, y = o.alt * .55, tm = o.tam || 1; fx.espera(at, () => J === j && fx.alma(x, y, z, tm, g)) } }
     if (!e) o.ferir(); numero(o.x, o.alt + .2, o.z, b, e ? 'q' : c ? 'c' : f ? 'w' : 'd'); if (!e) { P.jorro(o.x, o.alt * .55, o.z, c ? 12 : 6, c ? 7 : 4.5, { cor: c ? ['#ffe15a', '#ffffff'] : ['#fff4cf', '#ffd08a'], t: .3, s0: c ? .55 : .36, tp: 1, fr: 3 }); if (c && d === j.id) fx.treme = Math.max(fx.treme, .2) }
     if (d === j.id && !j.morto && j.at?.roubo) { const mx = j.at.vida * .06; j.rbT ??= j.t; j.rb = Math.min(mx, (j.rb ?? mx) + (j.t - j.rbT) * mx); j.rbT = j.t; const q = Math.min(j.rb, b * j.at.roubo / 100); if (q > 0) { j.rb -= q; curar(q, true) } } // roubo de vida: no maximo 6% da vida por segundo
   } else if (t === 'morreu') {

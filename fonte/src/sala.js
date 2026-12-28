@@ -106,7 +106,7 @@ export class Sala {
     } else { const e = this.alvo(Z, x, z, r, alc, .9), a = e ? [e.x, e.z] : [x + fx * 6, z + fz * 6]; al.push(a); this.depois(Z, Math.hypot(a[0] - x, a[1] - z) / 26, () => this.area(Z, a[0], a[1], c.raio * F.raio * ar, D, o)) }
     Z.ev.push(['atq', p.id, m.n | 0, r, al.map(a => [+a[0].toFixed(1), +a[1].toFixed(1)]), m.el?.t || 0])
   }
-  op(p, m, x, z, emp) { return { x, z, emp, dono: p.id, crit: Math.min(80, +m.crit || 8) / 100, cd: Math.min(4, +m.cd || 1.8), fogo: Math.min(8, m.q | 0) * .75 } }
+  op(p, m, x, z, emp) { return { x, z, emp, dono: p.id, crit: Math.min(80, +m.crit || 8) / 100, cd: Math.min(4, +m.cd || 1.8), fogo: Math.min(8, m.q | 0) * .75, ss: m.ss === 2 ? 2 : m.ss ? 1 : 0, sv: m.ss ? new Set() : null } }
   habilidade(p, m) {
     const i = m.hab | 0, s = HAB[Math.floor(i / 27)]?.[i % 27]; if (!s?.a) return
     const Z = this.zona(p.zona), n = Math.max(1, Math.min(5, m.n | 0)), x = m.x, z = m.z, r = m.r, fx = Math.sin(r), fz = Math.cos(r), ar = 1 + ((m.ar || 0) + areaDe(n)) / 100, st = s.st || {}, al = []
@@ -166,7 +166,8 @@ export class Sala {
     e.vida -= d; e.bravo = Math.max(e.bravo || 0, 8); if (!o.mudo && !o.dupla && this.jog.size > 1 && this.dupla < 100) { const p = this.jog.get(o.dono); if (p && this.par(p)) this.dupla = Math.min(100, this.dupla + (b.chefe ? 1.5 : e.n.elite ? 1.6 : 1.2)) }
     if (!o.mudo) { const L = Math.hypot(e.x - o.x, e.z - o.z) || 1, f = b.fixo ? 0 : (o.emp ?? 1) * 7 / b.tam / b.tam; if (f > .01) { e.kx = (e.x - o.x) / L * f; e.kz = (e.z - o.z) / L * f } const q = b.chefe || e.n.tita ? .3 : e.n.elite ? .6 : 1
       if (o.gelo) e.gelo = Math.max(e.gelo, o.gelo * q); if (o.tonto) e.tonto = Math.max(e.tonto, o.tonto * q); if (o.fogo) { e.fogo = 3; e.fogoD = Math.max(1, d * o.fogo * .035); e.fogoT = .5; e.fogoO = o.dono } if (o.veneno) { e.venen = 5; e.venenD = Math.max(1, d * .09); e.venenT = .6; e.fogoO = o.dono } }
-    Z.ev.push(['dano', e.id, d, crit ? 1 : 0, o.dono, o.mudo ? 1 : 0, fr])
+    let alma = 0; if (o.ss && !o.mudo && !o.sv.has(e.id)) { o.sv.add(e.id); alma = o.ss } // a carga estoura uma vez em cada monstro atingido
+    Z.ev.push(alma ? ['dano', e.id, d, crit ? 1 : 0, o.dono, 0, fr, alma] : ['dano', e.id, d, crit ? 1 : 0, o.dono, o.mudo ? 1 : 0, fr])
     if (b.chefe && e.vida > 0) this.fase(Z, e)
     if (e.vida > 0) return
     Z.mon.splice(Z.mon.indexOf(e), 1); Z.ev.push(['morreu', e.id, e.n.temp ? Math.round(e.xp / 3) : e.xp, e.tipo, e.n.tita ? 2 : e.n.elite ? 1 : 0, o.dono, e.n.nivel])
