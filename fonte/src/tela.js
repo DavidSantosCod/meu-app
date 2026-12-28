@@ -48,3 +48,12 @@ function baixarApp() {
 }
 let levar = () => ''; export const quandoLevar = f => { levar = f }
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {})
+
+// Sair de verdade: grava, fecha o app (ou a janela) e, se o navegador nao deixar fechar, mostra a despedida.
+export function sairDoJogo(grava) {
+  const d = janela('<p class="desc">Seu progresso fica salvo.</p><div class="dois"><button class="bt p vermelho s">Sair</button><button class="bt p f">Ficar</button></div>', 'Sair do jogo?', 'media baixa'); d.querySelector('.f').onclick = fecharJanela
+  d.querySelector('.s').onclick = async () => {
+    grava(); fecharJanela(); if (noApk) { location.href = 'eldoria://sair'; return } if (cheia()) try { await document.exitFullscreen() } catch {}
+    dispatchEvent(new Event('despedida')); window.close(); setTimeout(() => { if (window.closed) return; const t = document.createElement('div'); t.id = 'tchau'; t.innerHTML = `<img src="ui/logo.webp" alt="Lendas de Eldoria"><b>Até logo!</b><p>Tudo salvo. Já pode fechar esta aba.</p><button class="bt p amarelo">Voltar ao jogo</button>`; t.querySelector('button').onclick = () => location.reload(); document.body.append(t) }, 350)
+  }
+}

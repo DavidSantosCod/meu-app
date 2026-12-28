@@ -1,0 +1,14 @@
+// luta de verdade: um robo joga 45 s em andares diferentes
+import { b, novo } from './base.mjs'; import * as D from './src/dados.js'; import { apolo } from './sim/luta.mjs'
+const p = await novo('p', { viewport: { width: 640, height: 360 } }, ''), ev = (f, a) => p.evaluate(f, a), W = ms => p.waitForTimeout(ms); p.on('pageerror', e => console.log('ERRO', e.message))
+await p.fill('.pm input', 'Robo'); await p.click('.pm .ok'); await p.click('.pm .j'); await p.waitForFunction(() => __jogo.J?.hv); await W(1500)
+for (const [and, nv, q, m, dif] of [[17, 51, 9, 3, 1], [17, 51, 9, 3, 1], [17, 51, 9, 3, 1]]) {
+  const eq = q === 9 ? Object.values(apolo().equip).filter(Boolean) : D.ESPACOS.map(t => ({ ...D.fazerItem(t, t === 'arma' ? 0 : -1, q, and, {}), mais: m }))
+  const r = await ev(async ([and, nv, eq, dif, DF]) => { const j = __jogo.J, h = j.h, W = ms => new Promise(r => setTimeout(r, ms)); h.nivel = nv; h.andar = Math.max(h.andar, and); for (const i of eq) h.equip[i.tipo] = i; h.hab = { 0: 3, 1: 3, 2: 3 }; h.atalhos = [0, 1, 2]; j.sala.dif = DF[dif]; __jogo.vestir(); j.protegido = 0; __jogo.mudarZona(and); await W(1500); if (!j.sala.zonas[and] && !j.sala.zonas.get?.(and)) { await W(2500); console.log('tarde') }; j.vida = j.at.vida
+    let ini = j.t, vi = j.vida, perdeu = 0, mortes = 0, hits = 0, kills = 0, vivos = null, t0 = performance.now(); const Z = () => j.sala.zonas?.get?.(and) || j.sala.zonas?.[and]; let ant = null
+    while (performance.now() - t0 < 40000) { const z = Z(); if (!z) return 'sem zona ' + Object.keys(j.sala); const ids = new Set(z.mon.map(e => e.id)); if (ant) for (const i of ant) if (!ids.has(i)) kills++; ant = ids; const e = z.mon.filter(e => !D_(e)).sort((a, c) => Math.hypot(a.x - j.x, a.z - j.z) - Math.hypot(c.x - j.x, c.z - j.z))[0]; if (!e) break
+      const d = Math.hypot(e.x - j.x, e.z - j.z); if (d > 2) { j.x = e.x + (j.x - e.x) / d * 1.5; j.z = e.z + (j.z - e.z) / d * 1.5 } j.r = Math.atan2(e.x - j.x, e.z - j.z); __jogo.atacar(); for (const k of [0, 1, 2]) __jogo.usar(k); if (j.vida < vi) { perdeu += vi - j.vida; hits++ } vi = j.vida; if (j.vida < j.at.vida * .15 || j.morto) { mortes++; j.vida = vi = j.at.vida; j.morto = 0 } await W(60) }
+    function D_(e) { return /chefe|pilar/.test(e.tipo) || e.n.temp || e.vida > 1e9 } return { s: +(j.t - ini).toFixed(1), kills, porKill: +((j.t - ini) / Math.max(1, kills)).toFixed(2), golpes: hits, porGolpe: Math.round(perdeu / Math.max(1, hits) / j.at.vida * 100) + '%', quaseMorreu: mortes, vida: j.at.vida } }, [and, nv, eq, dif, D.DIFS]); console.log(`andar ${and} nivel ${nv} ${D.DIFS[dif].nome}`, JSON.stringify(r)); await ev(() => __jogo.mudarZona(0)); await W(1200)
+}
+await ev(() => { __jogo.J.h.nivel = 30; __jogo.J.h.hab = { 0: 5, 1: 3, 2: 1 }; __jogo.abrirArvore() }); await W(700); await p.setViewportSize({ width: 1280, height: 720 }); await W(500); await p.screenshot({ path: '/tmp/arv.jpg' })
+await b.close(); process.exit()

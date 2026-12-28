@@ -42,12 +42,12 @@ export function mapaCasa() {
   ;['parede_janela', 'parede', 'parede', 'parede_quadro', 'parede', 'parede_janela'].forEach((n, k) => P('casa/' + n, X(10 + k), -12, 0)); ['parede_quadro', 'parede_janela', 'parede'].forEach((n, k) => P('casa/' + n, -12, X(10 + k), R90))
   for (let k = 0; k < 6; k++) { P('casa/cerca', X(10 + k), 12, 0); if (k < 3) { P('casa/cerca', -12, X(13 + k), R90); P('casa/cerca', 12, X(13 + k), R90) } }
   for (const z of [3, 7]) P('casa/pedras', 0, z, 0, 1, 0, .03)
-  P('casa/lareira', 0, -11.1, 0, 1.05, 1.1); P('casa/tapete', 0, -5.6, 0, 1.25); P('casa/mesa', 0, -5.6, .5, 1.05, .95); P('casa/cama', -9.4, -9.7, 0, 1, 1.35); blocos.push([-9.4, -8.6, 1.2]); P('casa/estante', -5.1, -11.4, 0, 1.1, .9); blocos.push([-4.5, -11.4, .8])
+  P('casa/lareira', 0, -11.1, 0, 1.05, 1.1); P('casa/tapete', 0, -5.6, 0, 1.25); P('casa/mesa', 0, -5.6, .5, 1.05, .95); P('casa/cama', -9.4, -9.7, 0, 1, 1.35); blocos.push([-9.4, -8.6, 1.2]); P('casa/estante', -5.1, -11.4, 0, 1.1, .9); blocos.push([-4.5, -11.4, .8], [-2.7, -10.7, .8])
   const manq = [[4, -10.6, 0], [7, -10.6, 0], [10, -10.6, 0], [-10.7, -5.6, R90], [-10.7, -2.6, R90]], trof = ['rei', 'matriarca', 'colosso', 'ceifador', 'guardiao', 'vesper', 'torre'].map((t, k) => [t, [-8, -5.4, -2.8, 2.8, 5.4, 8, 10.6][k], -.9]), vasos = []
   for (const [x, z, r] of manq) P('casa/base', x, z, r, 1.05, .75); for (const [, x, z] of trof) P('casa/pedestal', x, z, 0, 1, .62)
   for (let d = 0; d < 2; d++) for (let k = 0; k < VASOS; k++) { const x = (d ? 1 : -1) * (k % 2 ? 9.4 : 6.6), z = k < 2 ? 4.2 : 7.6; vasos.push([x, z, d, k]); P('casa/canteiro', x, z, 0, 1, .85) }
   P('vila/bucket_water', 3.2, 9.6, 0, 6, .4); P('vila/barrel', -11, 1.4, 0, 5, .6); P('mundo/placa', 3.6, 1.6, .5, .8, .35)
   return { zona: CASA, casa: 1, tema: CASAT, pecas, blocos, luzes: [[0, .9, -10.7]], baus: [], ninhos: [], coletas: [], armadilhas: [], npc: null, grade: g, N, C, semVolta: 1, inicio: [0, 7.6], manq, trof, vasos, dentro: at,
-    acoes: [{ t: 'vila', x: 0, z: 10.2, raio: 1.7, texto: 'Sair para a vila', portal: 0x5ad0ff }, { t: 'cama', x: -7.6, z: -9, raio: 2.1, texto: 'Descansar' }, { t: 'pets', x: 3.6, z: 1.6, raio: 2.2, texto: 'Ver os pets' }, ...manq.map(([x, z, r], k) => ({ t: 'manq', k, x: x + Math.sin(r) * 1.2, z: z + Math.cos(r) * 1.2, raio: 1.9, texto: 'Escolher conjunto para expor' }))] }
+    acoes: [{ t: 'vila', x: 0, z: 10.2, raio: 1.7, texto: 'Sair para a vila', portal: 0x5ad0ff }, { t: 'cama', x: -7.6, z: -9, raio: 2.1, texto: 'Descansar' }, { t: 'cofre', x: -2.7, z: -10.3, raio: 2.2, texto: 'Abrir o meu baú' }, { t: 'pets', x: 3.6, z: 1.6, raio: 2.2, texto: 'Ver os pets' }, ...manq.map(([x, z, r], k) => ({ t: 'manq', k, x: x + Math.sin(r) * 1.2, z: z + Math.cos(r) * 1.2, raio: 1.9, texto: 'Escolher conjunto para expor' }))] }
 }
 export const mapaEspecial = (sem, z) => z > TORRE ? mapaTorre(sem, z) : z === CASA ? mapaCasa() : z === SEMANA ? mapaSemana(sem) : mapaFinal()

@@ -1,6 +1,6 @@
 // Ajustes deste aparelho (tamanho da interface, camera, efeitos)
 const CH = 'rpgcoop.cfg', toque = matchMedia('(pointer:coarse)').matches || new URLSearchParams(location.search).has('toque')
-export const PADRAO = { ui: 100, botoes: 100, zoom: 100, tremor: 100, efeitos: 2, sombras: 1, estilo: 0, musica: 60, som: 80, voz: 100, feed: 1, mira: 1, rastro: 1, lay: {} }
+export const PADRAO = { ui: 100, botoes: 100, zoom: 100, tremor: 100, efeitos: 2, sombras: 1, estilo: 0, musica: 60, som: 80, voz: 100, feed: 1, mira: 1, rastro: 1, dif: 1, lay: {} }
 export const cfg = { ...PADRAO }; try { Object.assign(cfg, JSON.parse(localStorage.getItem(CH)) || {}) } catch {}
 // o jogo sempre abre na imagem normal, sem filtro: o estilo escolhido vale so ate fechar
 cfg.estilo = 0; try { cfg.estilo = +sessionStorage.getItem('eldoria_estilo') || 0 } catch {}
