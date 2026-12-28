@@ -257,3 +257,5 @@ a.bt{display:grid;place-items:center;text-decoration:none}
 .slot.falta>.spr{filter:grayscale(1) brightness(.35);opacity:.7}.pas{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(15.5rem,1fr));gap:.45rem;align-content:start;background:#3a2212;border:.16rem solid var(--ouro);border-radius:.8rem;padding:.5rem}.pal2{background:linear-gradient(#7a5230,#5b3820);border-radius:.7rem;padding:.3rem .5rem .45rem;color:var(--creme)}.pal2>b{font-size:.92rem}.pal2>div{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.2rem}.fbs .nota{align-self:center}.cjt .sgr{font-style:normal}
 @media(orientation:portrait){.mqd{grid-template-columns:1fr;overflow-y:auto}.mqp{justify-content:center}.mqp .mqn{height:16rem}}
 .mqc em.vs{background:#2f7fd6}
+
+.ficha>div{position:relative}.ficha .lixo{position:absolute;right:-.3rem;top:-.35rem;width:1.9rem;height:1.9rem;display:grid;place-items:center;border-radius:50%;background:#c8402ccc;border:.1rem solid #7a1f14}.ficha .lixo svg{width:1.1rem;height:1.1rem;fill:#fff3d6;fill-rule:evenodd}.toque .ficha .lixo::after{content:'';position:absolute;inset:-.2rem}

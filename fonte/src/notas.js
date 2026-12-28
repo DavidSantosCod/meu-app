@@ -1,6 +1,8 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 36, data: '28/12/2026', titulo: 'Apagar herói', itens: [
+    'Na tela inicial, a lixeira ao lado do herói apaga ele deste aparelho e da nuvem. O jogo pede confirmação e deixa copiar um backup antes.'] },
   { v: 35, data: '28/12/2026', titulo: 'Um escudo para cada conjunto', itens: [
     'São 18 escudos novos, cada um com o tema do seu conjunto: caveira no Ceifador, concha e coral no Abismo, flor de cerejeira no Xogum, engrenagem, sol, escamas de dragão e mais.',
     'Com o conjunto completo, o escudo é o do conjunto. Sem o conjunto, ele combina com a espada.',

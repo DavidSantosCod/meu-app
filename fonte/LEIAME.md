@@ -141,3 +141,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **v33**: sons `impacto_raio` (carga) e `impacto_marreta` (acerto), gerados por `sons/impacto.py`. Volume: `t75.mjs`.
 - **v34**: `pancada()` em `src/som.js` (uma por monstro, em sequência), `fx.alma()` em `src/mundo3d.js`; o evento `dano` leva a carga na posição 7. Teste: `t76.mjs`.
 - **v35**: `src/escudos.js` (18 escudos por código, um por conjunto; `escudoDe(set)`). Folha: `node closes5.mjs saida.png [angulo]`; no herói: `t77.mjs`.
+- **v36**: apagar herói: `save.apagar()` e `apagar()` em `src/ui.js`; `apagados` no save e marca `{ id, apagado, mod }` na nuvem (`fundir()` em `src/conta.js`). Teste: `t79.mjs`.
