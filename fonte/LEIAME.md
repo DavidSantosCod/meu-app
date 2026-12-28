@@ -135,3 +135,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **v26**: menu com `ui/menu.mp4` (Gemini, emendado em loop) e `ui/menu.webp` (GPT) como reserva; `fundoMenu()`/`cobreFundo()` em `src/main.js`. O herói do menu fica em `SOLO`, longe da vila. Teste: `t62.mjs`.
 - **v28**: `destaque()` e `destaqueItem()` em `src/ui.js`: letreiro de item importante, em fila. Teste: `t67.mjs`.
 - **v29**: fusão (`fundir`, `custoFusao` em `src/dados.js`) e baú (`h.bau`, `LIMITE_BAU`), telas em `src/oficina.js`; `sairDoJogo()` em `src/tela.js`. Equilíbrio: `forcaMonstro`, `DIFS`, `marcos`, `recargaDe` em `src/dados.js`; confira com `node sim/luta.mjs` (conta) e `node t70.mjs` (robô jogando). Teste das telas: `t69.mjs`.
+- **v30**: `gradeDe`, `poder`, `gruposFusao`, `evoluida`, `fundir`, `custoRank`, `nivelPede`, `nivelMinimo` em `src/dados.js`; queda de força em área (`o.alv`) em `ferir()` de `src/sala.js`. Teste: `t72.mjs`; luta: `t70.mjs`.

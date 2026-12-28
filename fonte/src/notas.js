@@ -1,6 +1,13 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 30, data: '28/12/2026', titulo: 'Grades, fusão do mesmo item e habilidades que custam', itens: [
+    'Fusão refeita: junte 3 peças iguais e da mesma raridade e a mais forte sobe de raridade. Continua sendo o mesmo item, com o mesmo nome, encanto, elemento e bônus. Vale até para a peça que você está usando.',
+    'Grades: toda peça mostra uma letra, NG, D, C, B, A ou S. S é a mais forte. O Poder é o número que compara duas peças de qualquer tipo, e a mochila organiza por ele.',
+    'Habilidades: cada nível custa mais pontos (1, 1, 2, 2 e 3) e pede nível do herói. As supremas custam o dobro e começam no nível 30.',
+    'Habilidades de área batem com força total em 3 monstros e mais fraco nos outros. Acabou varrer a sala com um botão.',
+    'Andares baixos agora acompanham o seu herói. No Tranquilo eles continuam fáceis.',
+    'Ao criar uma peça, a ferraria mostra a grade e a faixa de força. A força exata e os bônus seguem no sorteio.'] },
   { v: 29, data: '28/12/2026', titulo: 'Fusão, baú e um desafio de verdade', itens: [
     'Fundir 3 em 1: na ferraria do Bruno, 3 itens do mesmo grau viram 1 do grau seguinte. Comum vira raro, depois épico, lendário, de conjunto e mítico. Três do mesmo tipo garantem o tipo.',
     'Baú: na praça, ao lado da pedra de viagem, e dentro da sua casa. Cabem 240 itens. Dá para abrir o baú dos seus outros heróis e passar peças para eles.',

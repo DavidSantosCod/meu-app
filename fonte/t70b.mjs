@@ -2,7 +2,7 @@
 import { b, novo } from './base.mjs'; import * as D from './src/dados.js'; import { apolo } from './sim/luta.mjs'
 const p = await novo('p', { viewport: { width: 640, height: 360 } }, ''), ev = (f, a) => p.evaluate(f, a), W = ms => p.waitForTimeout(ms); p.on('pageerror', e => console.log('ERRO', e.message))
 await p.fill('.pm input', 'Robo'); await p.click('.pm .ok'); await p.click('.pm .j'); await p.waitForFunction(() => __jogo.J?.hv); await W(1500)
-for (const [and, nv, q, m, dif] of [[17, 51, 9, 3, 1], [17, 51, 9, 3, 1], [17, 51, 9, 3, 1]]) {
+for (const [and, nv, q, m, dif] of [[17, 51, 9, 3, 1], [17, 51, 9, 3, 1], [3, 51, 9, 3, 1], [4, 10, 1, 1, 1], [1, 1, 0, 0, 1]]) {
   const eq = q === 9 ? Object.values(apolo().equip).filter(Boolean) : D.ESPACOS.map(t => ({ ...D.fazerItem(t, t === 'arma' ? 0 : -1, q, and, {}), mais: m }))
   const r = await ev(async ([and, nv, eq, dif, DF]) => { const j = __jogo.J, h = j.h, W = ms => new Promise(r => setTimeout(r, ms)); h.nivel = nv; h.andar = Math.max(h.andar, and); for (const i of eq) h.equip[i.tipo] = i; h.hab = { 0: 3, 1: 3, 2: 3 }; h.atalhos = [0, 1, 2]; j.sala.dif = DF[dif]; __jogo.vestir(); j.protegido = 0; __jogo.mudarZona(and); await W(1500); if (!j.sala.zonas[and] && !j.sala.zonas.get?.(and)) { await W(2500); console.log('tarde') }; j.vida = j.at.vida
     let ini = j.t, vi = j.vida, perdeu = 0, mortes = 0, hits = 0, kills = 0, vivos = null, t0 = performance.now(); const Z = () => j.sala.zonas?.get?.(and) || j.sala.zonas?.[and]; let ant = null

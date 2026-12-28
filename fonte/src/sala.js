@@ -1,5 +1,5 @@
 // Anfitriao da partida: monstros, bau, loot e acertos. Roda igual sozinho ou em dupla.
-import { DIFS, forcaMonstro, areaDe, REGIOES, MONSTROS, CLASSES, FORMAS, HAB, TEMAS, rolarItem, pecaDeSet, matBase, visual, sortearReceita, eTorre } from './dados.js'
+import { nivelMinimo, DIFS, forcaMonstro, areaDe, REGIOES, MONSTROS, CLASSES, FORMAS, HAB, TEMAS, rolarItem, pecaDeSet, matBase, visual, sortearReceita, eTorre } from './dados.js'
 import { mover, cacheMapas } from './mapa.js'
 
 export class Sala {
@@ -26,7 +26,7 @@ export class Sala {
       const m = this.mapa(this.semente, z)
       const Z = { m, mon: [], loot: [], baus: m.baus.map(() => 0), ev: [], volta: [], fila: [], porta: 0, limpo: 0 }
       if (m.porta && !m.blocos.includes(m.porta.b)) m.blocos.push(m.porta.b)
-      const nh = Math.max(1, ...[...this.jog.values()].map(p => p.h.nivel)); m.ninhos.forEach(n => this.nascer(Z, n.porNivel ? { ...n, nivel: Math.max(n.nivel, Math.round(2 + nh * .3)) } : n)); this.zonas.set(z, Z)
+      const nh = Math.max(1, ...[...this.jog.values()].map(p => p.h.nivel)); const mi = m.zona && !eTorre(m.zona) && !this.dif.livre ? nivelMinimo(nh) : 0; m.ninhos.forEach(n => this.nascer(Z, n.porNivel ? { ...n, nivel: Math.max(n.nivel, Math.round(2 + nh * .3)) } : n.nivel < mi ? { ...n, nivel: mi, nb: Math.round((n.nivel + mi) / 2) } : n)); this.zonas.set(z, Z)
     }
     return this.zonas.get(z)
   }
@@ -109,7 +109,7 @@ export class Sala {
   habilidade(p, m) {
     const i = m.hab | 0, s = HAB[Math.floor(i / 27)]?.[i % 27]; if (!s?.a) return
     const Z = this.zona(p.zona), n = Math.max(1, Math.min(5, m.n | 0)), x = m.x, z = m.z, r = m.r, fx = Math.sin(r), fz = Math.cos(r), ar = 1 + ((m.ar || 0) + areaDe(n)) / 100, st = s.st || {}, al = []
-    const D = Math.min(+m.dano || 1, 99999) * (s.m ? s.m[0] + s.m[1] * n : 1), o = { ...this.op(p, m, x, z, s.emp || 1), el: s.el }; if (st.fogo) o.fogo = Math.max(o.fogo, st.fogo); if (st.gelo) o.gelo = st.gelo; if (st.tonto) o.tonto = st.tonto; if (st.veneno) o.veneno = 1
+    const D = Math.min(+m.dano || 1, 99999) * (s.m ? s.m[0] + s.m[1] * n : 1), o = { ...this.op(p, m, x, z, s.emp || 1), el: s.el, alv: new Map() }; if (st.fogo) o.fogo = Math.max(o.fogo, st.fogo); if (st.gelo) o.gelo = st.gelo; if (st.tonto) o.tonto = st.tonto; if (st.veneno) o.veneno = 1
     const mira = (alc, sol) => { const e = this.alvo(Z, x, z, r, alc, 1); return e ? [e.x, e.z] : [x + fx * sol, z + fz * sol] }, turma = (d, t, v) => { for (const q of this.jog.values()) if (q.zona === p.zona && !q.morto && Math.hypot(q.x - p.x, q.z - p.z) < d) Z.ev.push(['efeito', q.id, t, v, s.el]) }
     const R = (s.r || 0) * ar, em = (a, k = 1) => ({ ...o, x: a[0], z: a[1], emp: o.emp * k })
     if (s.k === 'giro') this.depois(Z, s.atraso || .05, () => this.area(Z, x, z, R, D, o))
@@ -156,6 +156,8 @@ export class Sala {
       if (b.imune) return
     }
     if (e.esc && !(e.exp > 0)) { if (!o.mudo && this.t - (e.avisou || -9) > .35) { e.avisou = this.t; Z.ev.push(['imune', e.id, o.dono]) } if (e.tipo !== 'colosso') return; d *= .3 }
+    // habilidade em area: forca total nos 3 primeiros, 45% nos outros. Assim ninguem varre a sala com um botao
+    if (o.alv && !b.obj && !o.mudo) { let k = 0; for (const [a, t] of o.alv) { if (a === e) break; if (a.vida > 0 || this.t - t < .5) k++ } o.alv.set(e, this.t); if (k >= 3) d *= .45 }
     const crit = !o.mudo && Math.random() < (o.crit ?? .08), tm = Z.m.tema; let fr = 0
     if (tm && !b.obj && (o.el === tm.fraco || o.arma?.t === tm.fraco)) { d *= 1.35; fr = 1 } if (e.exp > 0) d *= 1.5; if (e.gelo > 0) d *= 1.12
     let ex = 0; if (o.arma) { ex = d * .07 * o.arma.n * (1 + o.arma.b); if (Math.random() < .12 + o.arma.n * .04) { const q = o.arma; if (q.t === 'fogo') o = { ...o, fogo: Math.max(o.fogo || 0, 2 + q.n) }; if (q.t === 'gelo') o = { ...o, gelo: .8 + q.n * .2 }; if (q.t === 'agua') { o = { ...o, emp: (o.emp || 1) * 1.8 }; e.fraco = 4 } if (q.t === 'luz') Z.ev.push(['efeito', o.dono, 'curaz', .02 + q.n * .006, 'luz']); if (q.t === 'raio') { const v = Z.mon.find(a => a !== e && !MONSTROS[a.tipo].obj && Math.hypot(a.x - e.x, a.z - e.z) < 5.5); if (v) { Z.ev.push(['arco', +e.x.toFixed(1), +e.z.toFixed(1), +v.x.toFixed(1), +v.z.toFixed(1)]); this.depois(Z, .06, () => this.ferir(Z, v, d * (.3 + q.n * .08), { dono: o.dono, mudo: 1, x: e.x, z: e.z })) } } } }
@@ -168,7 +170,7 @@ export class Sala {
     if (e.vida > 0) return
     Z.mon.splice(Z.mon.indexOf(e), 1); Z.ev.push(['morreu', e.id, e.n.temp ? Math.round(e.xp / 3) : e.xp, e.tipo, e.n.tita ? 2 : e.n.elite ? 1 : 0, o.dono, e.n.nivel])
     if (e.n.temp) return; if (Z.m.semana || Z.m.final) { for (const o of [...Z.mon]) if (o.n.temp) { o.vida = 0; Z.mon.splice(Z.mon.indexOf(o), 1); Z.ev.push(['some', o.id]) } Z.ev.push(['venceu', Z.m.zona]); return }
-    const g = b.ouro, nv = e.n.nivel, el = e.n.elite, est = tm?.est || 'base', forte = el || b.chefe, dg = (Z.m.zona ? .66 : .8) * this.dif.premio, sorte = v => Math.random() < v * (forte ? 1 : dg); if (forte || sorte(.45)) this.largar(Z, e.x, e.z, { ouro: Math.round((g[0] + Math.random() * (g[1] - g[0])) * (1 + nv * .2) * (el ? 3 : b.chefe ? 1 : 1 / .45)) }) // menos pilhas, mesmo total
+    const g = b.ouro, nv = e.n.nb || e.n.nivel, el = e.n.elite, est = tm?.est || 'base', forte = el || b.chefe, dg = (Z.m.zona ? .66 : .8) * this.dif.premio, sorte = v => Math.random() < v * (forte ? 1 : dg); if (forte || sorte(.45)) this.largar(Z, e.x, e.z, { ouro: Math.round((g[0] + Math.random() * (g[1] - g[0])) * (1 + nv * .2) * (el ? 3 : b.chefe ? 1 : 1 / .45)) }) // menos pilhas, mesmo total
     const q = b.chefe ? 2 : sorte(b.item * (el ? 5.5 : .5)) ? 1 : 0, js = [...this.jog.values()], cl = js.map(p => this.cl(p)), sc = () => cl[Math.floor(Math.random() * cl.length)], esp = () => [e.x + Math.random() * 3 - 1.5, e.z + Math.random() * 3 - 1.5], mat = (k, n = 1) => this.largar(Z, ...esp(), { mat: k, n })
     for (let i = 0; i < q; i++) this.largar(Z, e.x + Math.random() * 2 - 1, e.z + 1 + Math.random(), { item: rolarItem(nv, b.chefe ? 2.5 : el ? 1.4 : 0, sc(), est) })
     if (b.mat && sorte(el ? 1 : .2)) mat(b.mat, el ? 4 : 2); if (sorte(el ? .9 : .13)) mat('carga', el ? 25 : b.chefe ? 60 : 8 + Math.floor(Math.random() * 8)); if (el && Math.random() < .3 || b.chefe) mat('carga_b', b.chefe ? 40 : 10); if (!b.chefe && sorte(.04)) mat(matBase(), 2); if (el || (!b.chefe && sorte(.03))) mat('cristal'); if (tm && sorte(el ? .8 : .05)) mat('p_' + tm.el, el ? 2 : 1)
