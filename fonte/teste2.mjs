@@ -13,6 +13,6 @@ await pc.evaluate(()=>{__jogo.J.protegido=9e9;__jogo.J.x=19;__jogo.J.z=8}); awai
 await pc.evaluate(()=>__jogo.mudarZona(2)); await pc.waitForTimeout(1200)
 const alvo=async t=>{await pc.evaluate(t=>{const J=__jogo.J,m=[...J.mon.values()].find(m=>m.tipo==t);J.x=m.ax+2.6;J.z=m.az+2.6},t);await pc.waitForTimeout(900)}
 await alvo('fantasma'); await foto(pc,'21_fantasma'); await alvo('golem'); await foto(pc,'22_golem')
-await pc.evaluate(()=>{const b=__jogo.mapa().baus.at(-1);__jogo.J.x=b.x+1.6;__jogo.J.z=b.z+1.2}); await pc.waitForTimeout(900); await pc.keyboard.press('KeyF'); await pc.waitForTimeout(900); await foto(pc,'23_bau')
+await pc.evaluate(()=>{const b=__jogo.mapa().baus.at(-1);__jogo.J.x=b.x+1.6;__jogo.J.z=b.z+1.2}); await pc.waitForTimeout(900); await pc.keyboard.press('KeyE'); await pc.waitForTimeout(900); await foto(pc,'23_bau')
 await pc.evaluate(()=>{__jogo.J.h.nivel=20;__jogo.mudarZona(3)}); await pc.waitForTimeout(900); await pc.evaluate(()=>{const J=__jogo.J,m=[...J.mon.values()].find(m=>m.tipo=='rei');J.x=m.ax+5;J.z=m.az+3}); await pc.waitForTimeout(900); await foto(pc,'24_rei')
 await b.close(); process.exit()

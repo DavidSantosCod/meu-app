@@ -5,6 +5,7 @@ export const NOTAS = [
     'As 55 habilidades ativas ganharam um movimento de corpo próprio: agachar, saltar, girar, cravar a arma, mirar para o alto, mortal para trás.',
     'As que pareciam iguais foram redesenhadas: labaredas em espiral, flecha-broca, canhão de luz, floco de neve gigante, corrente de ferro, raízes, portais, escudos de ouro e muito mais.',
     'As cores das magias agora aparecem de verdade em chão claro, como na vila e na praia. Antes tudo virava um clarão branco.',
+    'No teclado, interagir agora é na letra E. A primeira habilidade passou para a letra F.',
   ] },
   { v: 23, data: '28/12/2026', titulo: 'Mochila maior e limpeza rápida', itens: [
     'A mochila agora guarda 120 itens.',

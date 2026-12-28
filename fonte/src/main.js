@@ -282,11 +282,11 @@ function mudarZona(z) {
 
 // ------------------------------------------------ comandos
 const T0 = new Set(), mouse = { x: 0, y: 0, b: false }; let joy = null, atqBt = false, shift0 = 0
-const TK = { KeyE: 0, KeyR: 1, KeyT: 2, KeyC: 3, Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 }
+const TK = { KeyF: 0, KeyR: 1, KeyT: 2, KeyC: 3, Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 }
 addEventListener('keydown', e => {
   if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !J || editando()) return; if (/Space|Arrow|Tab/.test(e.code)) e.preventDefault(); if (e.repeat) return; T0.add(e.code); const ab = !$('#janela').hidden, tr = !semJanela(), jan = (k, f) => { if (e.code === k) { ab && !$('#janela').classList.contains('mini') ? fecharJanela() : f(); return true } }
   if (e.code === 'Escape') { ab ? fecharJanela() : menuJogo(); return } if (jan('KeyI', abrirMochila) || jan('KeyK', abrirArvore) || jan('KeyJ', () => missoes(null, J.h, cbNpc())) || jan('KeyM', abrirMapa) || tr) return; if (e.code === 'KeyV' && !e.repeat) { clicarVoz(); return }
-  if (e.code in TK) usar(TK[e.code]); if (/Shift/.test(e.code)) shift0 = performance.now(); if (e.code === 'Space') pular(); if (e.code === 'KeyQ') beber(); if (e.code === 'KeyF') agir(); if (e.code === 'KeyG') V.trocarCarga(); if (e.code === 'KeyX') V.golpeDupla()
+  if (e.code in TK) usar(TK[e.code]); if (/Shift/.test(e.code)) shift0 = performance.now(); if (e.code === 'Space') pular(); if (e.code === 'KeyQ') beber(); if (e.code === 'KeyE') agir(); if (e.code === 'KeyG') V.trocarCarga(); if (e.code === 'KeyX') V.golpeDupla()
 })
 addEventListener('keyup', e => { T0.delete(e.code); if (/Shift/.test(e.code) && J && performance.now() - shift0 < 190) esquivar() }); addEventListener('blur', () => { T0.clear(); mouse.b = false; atqBt = false })
 const tela = $('#tela'), dedos = new Map(); let pinca = null
@@ -359,7 +359,7 @@ function verAcao() {
     for (const c of colh) if (c.m.visible) tenta(D(c), 2, { t: 'colhe', c, texto: COLETAS[c.tipo].texto }); if (extras.ent) for (const z in extras.ent) tenta(D(extras.ent[z]), 2.3, { t: 'ent', z: +z, texto: 'Entrar: ' + (SECRETAS[z]?.nome || 'Trono sem Sol') }); if (extras.moe) for (const k in extras.moe) { const m = extras.moe[k].position; tenta(D(m), 1.7, { t: 'moeda', k, texto: 'Pegar a moeda antiga' }) } if (extras.est) for (const k in extras.est) tenta(D(extras.est[k].position), 1.8, { t: 'estrela', k, texto: 'Pegar a estrela caída' }); for (const s of mapaAtual.segredos || []) if (!(s.id === 'lanterna' && j.h.luz[s.reg]) && !(s.id === 'fatuo' && j.h.seg.fatuos) && !(s.id === 'garrafa' && j.h.gar?.[s.k]) && !(s.id === 'duna' && j.h.dun?.[s.k]) && !(s.id === 'xis2' && j.h.seg.garrafas) && !(s.id === 'xis' && j.h.seg.xis) && !(s.id === 'vasc' && j.h.vasc?.[s.k]) && !(s.id === 'alvo' && j.h.seg.alvo) && !(s.id === 'tocha' && (j.h.seg.tochas || j.tochas?.[s.k] > j.t))) tenta(D(s) + .4, s.raio + .4, { t: 'seg', s, texto: s.texto }); if (extras.gal) tenta(D(extras.gal.position), 1.9, { t: 'gal', texto: 'Pegar a galinha!' })
   }
   if (!a && !j.morto) for (const p of j.jog.values()) if (p.hv && !p.morto) tenta(D(p.hv), 2.6, { t: 'troca', p, texto: 'Trocar com ' + p.h.nome })
-  if (a?.texto !== acao?.texto) { const b = $('#b-acao'); b.hidden = !a; if (a) b.innerHTML = (toque ? spr('botoes', 6) : `<kbd data-t="F">${pad.nome('F')}</kbd>`) + `<span>${esc(a.texto)}</span>` } acao = a
+  if (a?.texto !== acao?.texto) { const b = $('#b-acao'); b.hidden = !a; if (a) b.innerHTML = (toque ? spr('botoes', 6) : `<kbd data-t="E">${pad.nome('E')}</kbd>`) + `<span>${esc(a.texto)}</span>` } acao = a
 }
 function agir() {
   const j = J, a = acao; if (!a || j.morto || !semJanela()) return; if (a.t === 'bau') j.enviar({ t: 'bau', i: a.i }); else if (a.t === 'troca') pedirTroca(a.p.id, a.p.h.nome); else if (a.t === 'npc') conversar(a.q.n.id, j.h, cbNpc()); else if (a.t === 'solta') soltarNpc(a.q); else if (a.t === 'ergue') j.erg ||= { id: a.p.id, t: 0, em: j.t }; else if (a.t === 'casa') { j.voltaPos = [j.x, j.z]; mudarZona(CASA) } else if (a.t === 'torre') V.janelaTorre(); else if (a.t === 'subir') mudarZona(j.zona + 1); else if (mapaAtual.casa && a.t !== 'vila') V.agirCasa(a); else if (a.t === 'colhe') colher(a.c); else if (a.t === 'seg') mexer(a.s)
@@ -370,7 +370,7 @@ function agir() {
 }
 // Editor: HUD com exemplos (parceiro, chefe, itens, avisos) para dar para ver tudo o que pode mudar de lugar
 function amostraHud() {
-  const ch = $('#chefe'), ac = $('#b-acao'), g = $('#grupo'), G = [...g.children], f = $('#feed'), F = [...f.children], tx = ac.innerHTML; ch.hidden = ac.hidden = false; ch.className = ''; ch.querySelector('span').textContent = 'Rei Gosma'; ch.querySelector('i').style.width = '70%'; ac.innerHTML = (toque ? spr('botoes', 6) : '<kbd>F</kbd>') + '<span>Abrir baú</span>'
+  const ch = $('#chefe'), ac = $('#b-acao'), g = $('#grupo'), G = [...g.children], f = $('#feed'), F = [...f.children], tx = ac.innerHTML; ch.hidden = ac.hidden = false; ch.className = ''; ch.querySelector('span').textContent = 'Rei Gosma'; ch.querySelector('i').style.width = '70%'; ac.innerHTML = (toque ? spr('botoes', 6) : '<kbd>E</kbd>') + '<span>Abrir baú</span>'
   if (!G.length) g.append(el(`<div><img class="rosto" src="${rosto(1)}" alt=""><div><span>Parceiro 12</span><div class="barra vida"><i></i><em></em></div></div></div>`)); f.innerHTML = `<div>${sprMat('ferro')}<b>+3</b><span>Ferro</span></div><div><img src="ui/icone_moeda.webp" alt=""><b>+25</b><span>ouro</span></div>`; const av = $('#avisos'), A = [...av.children]; av.innerHTML = '<p class="fixa">Aviso de exemplo</p>'
   return () => { ch.hidden = true; ac.hidden = !acao; ac.innerHTML = tx; g.replaceChildren(...G); f.replaceChildren(...F); av.replaceChildren(...A) }
 }

@@ -1,7 +1,7 @@
 // Controle de videogame (Xbox, PlayStation ou generico, pela Gamepad API do navegador): joga e navega nos menus.
 // No jogo: analogico anda, direito mira, A pula, B esquiva (segurado corre), X ataca, Y interage, LB RB LT RT habilidades,
 // cruz: cima pocao, direita mochila, baixo habilidades, esquerda missoes. Start ajustes, Select mapa. Nos menus: cruz escolhe, A confirma, B volta.
-const NOMES = { Q: '✚↑', E: 'LB', R: 'RB', T: 'LT', C: 'RT', Clique: 'X', Shift: 'B', 'Espaço': 'A', I: '✚→', K: '✚↓', J: '✚←', M: 'Sel', Esc: 'Start', F: 'Y', G: 'L3', X: 'R3' }, PS = { LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', X: '□', B: '○', A: '✕', Y: '△', Sel: 'Share' }
+const NOMES = { Q: '✚↑', F: 'LB', R: 'RB', T: 'LT', C: 'RT', Clique: 'X', Shift: 'B', 'Espaço': 'A', I: '✚→', K: '✚↓', J: '✚←', M: 'Sel', Esc: 'Start', E: 'Y', G: 'L3', X: 'R3' }, PS = { LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', X: '□', B: '○', A: '✕', Y: '△', Sel: 'Share' }
 export const pad = { on: false, x: 0, y: 0, mx: 0, my: 0, atq: false, corre: false, nome: t => t }
 let ps = false, ant = [], bT = 0, rep = 0, foco = null, onde = null, trava = 0
 const $ = s => document.querySelector(s), rotulo = t => { const n = NOMES[t] || t; return ps ? n.replace(/^(LB|RB|LT|RT|X|B|A|Y|Sel)$/, k => PS[k]) : n }
