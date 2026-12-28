@@ -1,6 +1,9 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 33, data: '28/12/2026', titulo: 'Sons novos de impacto', itens: [
+    'A carga de alma agora solta uma descarga de raio ao ser ativada.',
+    'Acertar um monstro tem uma pancada de marreta, mais baixa que a carga. O crítico bate mais grave e mais forte.'] },
   { v: 32, data: '28/12/2026', titulo: 'Manequins, parede de armas e uma grade por conjunto', itens: [
     'Cada conjunto agora tem uma grade só, sempre a mesma, de NG até S. O que muda de uma peça para outra é a raridade, e a fusão continua subindo a raridade.',
     'Manequins no baú: um para cada um dos 18 conjuntos. Guarde as peças e veja o conjunto se montar em cores. Dá para vestir tudo com um botão.',

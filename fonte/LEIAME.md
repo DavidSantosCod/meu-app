@@ -138,3 +138,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **v30**: `gradeDe`, `poder`, `gruposFusao`, `evoluida`, `fundir`, `custoRank`, `nivelPede`, `nivelMinimo` em `src/dados.js`; queda de força em área (`o.alv`) em `ferir()` de `src/sala.js`. Teste: `t72.mjs`; luta: `t70.mjs`.
 - **v31**: missões das árvores: `PEDE_PROVA`, `faltaProva`, `novaProva`, `arenaAberta` em `src/dados.js`; arena `mapaProva()` (zonas 960 a 968) em `src/arenas.js`; ondas no `passo` de `src/sala.js`; cartão `caminho()` em `src/ui.js`. Teste: `t73.mjs`.
 - **v32**: `LINHAS` (cada linha tem uma grade), `BANDA` (níveis de cada grade), `arrumaGrade` (peças antigas), coleção (`h.mq`, `h.arm`, `montarSet`, `vestirSet`, `pendurar`) em `src/dados.js`; telas `manequins()` e `parede()` em `src/oficina.js`. Teste: `t74.mjs`.
+- **v33**: sons `impacto_raio` (carga) e `impacto_marreta` (acerto), gerados por `sons/impacto.py`. Volume: `t75.mjs`.

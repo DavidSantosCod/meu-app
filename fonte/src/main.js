@@ -162,7 +162,7 @@ const lugar = id => { const j = J, eu = id === j.id, p = eu ? j : j.jog.get(id);
 let ultDica = -99; const dica = (o, ja) => { const d = MONSTROS[o?.tipo]?.dica; if (d && (ja || J.t - ultDica > 7)) { ultDica = J.t; aviso(d) } }
 function evento(ev) {
   const [t, a, b, c, d, e, f, g, i8] = ev, j = J, o = j.mon.get(a)
-  { const s = t === 'dano' ? (e ? null : c ? 'critico' : 'acerto') : t === 'morreu' ? (MONSTROS[c]?.chefe ? 'chefe' : 'morreu') : t === 'atq' ? (a === j.id ? null : 'golpe') : t === 'hab' ? (a === j.id ? null : 'hab') : t === 'bau' ? 'bau' : t === 'exposto' || t === 'surge' ? 'portal' : t === 'cuspe' ? 'flecha' : null; if (s) tocar(s) }
+  { const s = t === 'dano' ? (e ? null : c ? 'critico' : 'acerto') : t === 'morreu' ? (MONSTROS[c]?.chefe ? 'chefe' : 'morreu') : t === 'atq' ? (a === j.id ? null : 'golpe') : t === 'hab' ? (a === j.id ? null : 'hab') : t === 'bau' ? 'bau' : t === 'exposto' || t === 'surge' ? 'portal' : t === 'cuspe' ? 'flecha' : null; if (s) tocar(s, s === 'acerto' ? .09 : undefined) }
   if (V.evento(ev)) return
   if (t === 'dano' && o) {
     if (!e) o.ferir(); numero(o.x, o.alt + .2, o.z, b, e ? 'q' : c ? 'c' : f ? 'w' : 'd'); if (!e) { P.jorro(o.x, o.alt * .55, o.z, c ? 12 : 6, c ? 7 : 4.5, { cor: c ? ['#ffe15a', '#ffffff'] : ['#fff4cf', '#ffd08a'], t: .3, s0: c ? .55 : .36, tp: 1, fr: 3 }); if (c && d === j.id) fx.treme = Math.max(fx.treme, .2) }
