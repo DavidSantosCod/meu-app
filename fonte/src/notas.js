@@ -1,6 +1,11 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 23, data: '28/12/2026', titulo: 'Mochila maior e limpeza rápida', itens: [
+    'A mochila agora guarda 120 itens.',
+    'Vender ou desmontar tudo: escolha a categoria e os graus, veja quanto vale e confirme. Está na mochila e na loja. Por segurança, peças de conjunto, encantadas e a melhor de cada tipo ficam de fora até você desligar.',
+    'A carga de alma ganhou um som novo, com estalo e lâmina vibrando. Em Ajustes dá para usar um arquivo de som seu, só no seu aparelho.',
+  ] },
   { v: 22, data: '28/12/2026', titulo: 'App próprio para Android', itens: [
     'O Eldoria agora tem um aplicativo de verdade para Android, que não depende do Chrome. Toque em Instalar app para baixar.',
     'O botão Levar meus heróis passa o seu progresso do navegador para o aplicativo.',

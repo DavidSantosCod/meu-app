@@ -129,3 +129,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **Guarde `apk/eldoria.keystore`** (não vai para o GitHub). Sem ela, não dá para atualizar o app por cima do instalado.
 - O jogo reconhece o app por `EldoriaApp` no user agent (`noApk` em `src/tela.js`). Voltar do Android chama `window.__voltar`. Heróis do Chrome chegam por `#herois=`. Teste: `t55.mjs`.
 - **Google no app**: `src/entrar.js` (o Google recusa login em WebView; vai ao navegador e volta por `intent://`, com senha de uma vez só). Teste: `t56.mjs`.
+- **v23**: `limpar()` em `src/ui.js` (vender/desmontar em massa), `LIMITE` = tamanho da mochila, som próprio da carga em `src/som.js` (`somMeu`, só no aparelho). Testes: `t57.mjs`, `t58.mjs`.

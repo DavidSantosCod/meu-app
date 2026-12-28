@@ -17,9 +17,17 @@ function chiado(dur, { vol = .3, f = 1200, f1, q = 1, tipo = 'bandpass', atk = .
 const arp = (ns, d, o = {}) => ns.forEach((n, i) => tom(NOTA(n), o.dur || d * 2.2, { tipo: 'triangle', vol: .22, ...o, t: (o.t || 0) + i * d }))
 // ------------------------------------------------ sons gravados (pacotes RPG Audio e Interface Sounds do Kenney, CC0) em site/s
 const ARQ = 'knifeSlice knifeSlice2 chop drawKnife1 drawKnife2 drawKnife3 handleCoins handleCoins2 handleSmallLeather handleSmallLeather2 dropLeather cloth1 cloth2 cloth3 cloth4 clothBelt beltHandle1 doorOpen_1 doorOpen_2 doorClose_1 creak1 metalLatch metalClick metalPot1 metalPot2 metalPot3 bookOpen bookClose bookFlip1 bookFlip2 footstep00 footstep01 footstep02 footstep03 footstep04 footstep05 u_click_001 u_click_003 u_select_001 u_select_005 u_open_001 u_close_001 u_confirmation_001 u_confirmation_002 u_confirmation_003 u_error_004 u_glass_001 u_glass_005 u_bong_001 u_drop_002 u_switch_003 u_pluck_001 u_maximize_006 u_question_001'.split(' '), BUF = {}
-function baixar() { for (const n of ARQ) fetch(`s/${n}.mp3`).then(r => r.arrayBuffer()).then(a => C.decodeAudioData(a)).then(b => { BUF[n] = b }).catch(() => {}) }
+function baixar() { lerMeu(); for (const n of ARQ) fetch(`s/${n}.mp3`).then(r => r.arrayBuffer()).then(a => C.decodeAudioData(a)).then(b => { BUF[n] = b }).catch(() => {}) }
 // am: toca um som gravado (um dos nomes, sorteado), com volume, velocidade (taxa) e pequena variacao para nao soar repetido
 function am(nomes, { vol = .6, taxa = 1, varia = .08, t = 0, fil } = {}) { const l = [].concat(nomes), b = BUF[l[Math.floor(Math.random() * l.length)]]; if (!b) return false; const s = C.createBufferSource(), g = C.createGain(); s.buffer = b; s.playbackRate.value = taxa * (1 + (Math.random() * 2 - 1) * varia); g.gain.value = vol * .42; if (fil) { const f = C.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = fil; s.connect(f); f.connect(g) } else s.connect(g); g.connect(bEf); s.start(C.currentTime + t); return true }
+// som escolhido pela pessoa (fica so no aparelho dela)
+let meu = null; const CM = 'eldoria_som_carga'
+export const temSomMeu = () => { try { return !!localStorage.getItem(CM) } catch { return false } }
+async function lerMeu() { try { const v = localStorage.getItem(CM); meu = v && C ? await C.decodeAudioData(await (await fetch(v)).arrayBuffer()) : null } catch { meu = null } }
+export async function somMeu(f) {
+  if (!f) { try { localStorage.removeItem(CM) } catch {} meu = null; return '' } if (f.size > 700e3) return 'Escolha um arquivo de até 700 KB.'
+  try { const u = await new Promise((k, r) => { const l = new FileReader(); l.onload = () => k(l.result); l.onerror = r; l.readAsDataURL(f) }), C2 = C || liga(); meu = await C2.decodeAudioData(await f.arrayBuffer()); localStorage.setItem(CM, u); return '' } catch { return 'Não consegui ler esse arquivo de som.' }
+}
 const EF = {
   clique: () => am(['u_click_001', 'u_click_003'], { vol: .5 }),
   abre: () => am('u_select_001', { vol: .55 }),
@@ -29,7 +37,14 @@ const EF = {
   flecha: () => { am('cloth3', { vol: .6, taxa: 1.9 }); chiado(.18, { vol: .16, f: 3800, f1: 1100, q: 2.5 }); tom(240, .07, { tipo: 'triangle', vol: .12, f1: 120 }) },
   magia: () => { tom(520, .3, { tipo: 'sine', vol: .16, f1: 1500 }); tom(783, .26, { tipo: 'triangle', vol: .08, f1: 2100, t: .03 }); tom(1046, .5, { vol: .05, t: .12 }); chiado(.32, { vol: .05, f: 4200, q: 3 }); am('u_glass_005', { vol: .25, taxa: 1.4, t: .05 }) },
   hab: () => { am(['drawKnife1', 'drawKnife2', 'drawKnife3'], { vol: .7 }); chiado(.3, { vol: .14, f: 400, f1: 2400, q: .8 }); tom(150, .3, { tipo: 'sawtooth', vol: .1, f1: 420, fil: 1200 }) },
-  carga: () => { tom(1250, .16, { tipo: 'triangle', vol: .1, f1: 2600 }); tom(420, .22, { vol: .1, f1: 1250 }); chiado(.2, { vol: .07, f: 3200, f1: 7000, q: 2 }); am('u_glass_005', { vol: .22, taxa: 1.5 }) },
+  // carga de alma: estalo seco, energia que sobe, lamina vibrando e brilho no fim. Feito aqui, do zero.
+  carga: () => {
+    if (meu) { const s = C.createBufferSource(), g = C.createGain(); s.buffer = meu; g.gain.value = .4; s.connect(g); g.connect(bEf); s.start(C.currentTime, 0, 2.5); return }
+    chiado(.035, { vol: .2, f: 5200, q: .7, tipo: 'highpass', atk: .001 }); tom(150, .13, { vol: .22, f1: 62, atk: .002 })
+    chiado(.26, { vol: .13, f: 900, f1: 7800, q: 1.6, atk: .06 }); tom(330, .2, { tipo: 'sawtooth', vol: .045, f1: 1980, atk: .03, fil: 5200 })
+    for (const [f, v, d] of [[1870, .06, .5], [2793, .045, .42], [4120, .032, .34], [5630, .02, .26]]) { tom(f, d, { vol: v, f1: f * 1.012, t: .07, atk: .004 }); tom(f * 1.007, d * .9, { vol: v * .7, t: .075, atk: .004 }) }
+    chiado(.38, { vol: .035, f: 9000, f1: 5200, q: 3, t: .12, atk: .03 })
+  },
   acerto: () => { am('chop', { vol: .7, varia: .15 }); tom(150, .09, { tipo: 'square', vol: .08, f1: 60, fil: 700 }) },
   critico: () => { am('chop', { vol: .95, taxa: .82 }); am('metalClick', { vol: .7, taxa: 1.2 }); tom(1500, .16, { tipo: 'triangle', vol: .1, f1: 2500 }) },
   dor: () => { am('dropLeather', { vol: .9, taxa: .8 }); tom(220, .2, { tipo: 'sawtooth', vol: .16, f1: 95, fil: 1000 }) },
