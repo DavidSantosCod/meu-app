@@ -27,7 +27,7 @@ const ERROS = { 'auth/invalid-credential': 'E-mail ou senha não conferem.', 'au
 const erroDe = e => ERROS[e?.code] || (navigator.onLine === false ? ERROS['auth/network-request-failed'] : 'Não deu para entrar agora. Tente de novo.')
 const faz = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 8 ? 'agora' : s < 90 ? `há ${s} s` : s < 5400 ? `há ${Math.round(s / 60)} min` : `há ${Math.round(s / 3600)} h` }
 export const conta = {
-  get usuario() { return usuario }, get escolheu() { return !!ler() }, get estado() { return est },
+  get usuario() { return usuario }, nuvem: () => usuario ? carregar() : Promise.resolve(null), get escolheu() { return !!ler() }, get estado() { return est },
   ligar(o) { L = o }, aoMudar(f) { ouv.add(f); return () => ouv.delete(f) },
   texto() { return !usuario ? '' : est.t === 'indo' ? 'Salvando na nuvem...' : est.t === 'erro' ? 'Sem contato com a nuvem. O jogo segue salvo neste aparelho.' : est.t === 'ok' ? 'Salvo na nuvem ' + faz(est.quando) : '' },
   // ao abrir o jogo: quem ja entrou antes volta conectado e os herois sao conferidos com a nuvem

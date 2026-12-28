@@ -82,3 +82,6 @@ Cenários e armas: KayKit, de Kay Lousberg (CC0). Heróis: Meshy. Interface e co
 
 ## Conversa por voz
 `src/voz.js`: voz pela mesma ligação PeerJS da partida. O convidado abre uma chamada de áudio para o anfitrião quando alguém liga o microfone; o anfitrião mistura as vozes (WebAudio) e repassa, então até 4 jogadores se ouvem. Botão `#b-voz` (tecla V), volume em Ajustes (`cfg.voz`). Teste: `t37.mjs` (microfone falso do Chrome).
+
+## Convites e amigos
+`src/amigos.js` + funções `social*`/`cartao*` em `src/nuvem.js`. Link `?sala=COD` entra direto (cria o herói antes, se preciso); `?amigo=COD` adiciona o amigo. Presença: documento `amigos/{codigo}` = { uid, nome, nivel, sala, visto }, gravado ao entrar, a cada 60 s e ao sair; a lista privada fica em `usuarios/{uid}/social/eu`. Regra necessária no Firestore: `match /amigos/{cod} { allow get: if request.auth != null; allow create: if request.auth != null && request.resource.data.uid == request.auth.uid; allow update: if request.auth != null && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid; }` (sem `list`: só lê quem sabe o código). Teste: `t38.mjs`.

@@ -1,6 +1,12 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 12, data: '27/12/2026', titulo: 'Convites e amigos', itens: [
+    'Toque no código da partida para convidar: o botão do WhatsApp manda um link, e quem tocar nele já entra no seu mundo.',
+    'Novo botão Amigos no menu: cada conta tem um código de amigo. Adicione pelo código ou pelo link.',
+    'A lista mostra quem está jogando agora, com um botão Entrar para cair direto na partida da pessoa.',
+    'Quem joga junto com você entra na sua lista de amigos sozinho. Amigos precisam de conta (botão Conta).',
+  ] },
   { v: 11, data: '27/12/2026', titulo: 'Conversa por voz', itens: [
     'Novo botão de microfone ao lado do mapa (tecla V no PC). Toque para falar com quem está na sua partida.',
     'Quando alguém liga o microfone, os outros já passam a ouvir, mesmo sem ligar o deles.',

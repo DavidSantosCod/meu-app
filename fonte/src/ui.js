@@ -1,5 +1,5 @@
 import { ESTILOS } from './estilo.js'
-import { conta } from './conta.js'
+import { conta } from './conta.js'; import { amigos } from './amigos.js'
 import { htmlNotas } from './notas.js'
 import { precoItem, estoqueLoja, CLASSES, RARIDADES, TIPOS, ESPACOS, EXTRAS, ELEM, ELEMS, MATERIAIS, TROFEUS, FORMAS, SETS, PECAS_SET, ESPEC, HAB, LUGAR, MAX_RANK, ULT_PTS, ATALHOS, PRECO_REFAZER, MAX_MAIS, SEGURO, NPCS, LOJAS, HISTORIA, REGIOES, SEGREDOS, TEMAS, atributos, atualizar, novoHeroi, precoVenda, valorItem, nomeItem, desmontar, somaMat, receita, receitasDe, fabricar, fazerItem, temMat, gastar, qtdTrofeu, rank, pontos, naArvore, podeSubir, faltaPara, subirHab, refazer, titulo, conjunto, chance, pergaminho, encantar, custoElem, porElem, resgatado, historiaDe, formaDe, temaDe, visual, serve, habDe, classeAtiva, estadoArvore, completa, novaProva, provaPronta, concluirProva, faltaRenascer, provaSub, renascer, mestre, NIVEL_MAX, gastos } from './dados.js'
 import * as Tela from './tela.js'
@@ -28,18 +28,19 @@ export function guardar(h, visita) { atualizar(h); const i = save.herois.findInd
 // ---------------- menu inicial
 let tiraConta = null
 export function menu({ jogar, entrar, mudou, sala, erro }) {
-  let onde = ''
+  let onde = '', salaP = sala
   const m = $('#menu'); m.hidden = false; const tela = h => { m.innerHTML = ''; const p = el(`<div class="pm">${h}</div>`); m.append(p); return p }
   const inicio = e => {
     if (!save.herois.length) return criar(true)
+    if (salaP && !e) { const c = salaP; salaP = null; return codigo(c, true) }
     onde = 'inicio'
     const h = save.h, p = tela(`<div class="pilha"><div class="ficha"><button aria-label="Anterior">‹</button><div><img src="${ROSTO[h.genero]}" alt=""><span><b>${esc(h.nome)}</b><small>${titulo(h)} · Nível ${h.nivel}${h.visita ? '<br>cópia do outro jogador' : ''}</small></span></div><button aria-label="Próximo">›</button></div>
-      <button class="bt j">Jogar</button><div class="dois"><button class="bt p amarelo e">Usar código</button><button class="bt p amarelo ct${conta.usuario ? ' on' : ''}">Conta</button></div><div class="dois"><button class="bt p amarelo n">Novo herói</button><button class="bt p amarelo b">Backup</button></div><div class="dois tl"><button class="bt p amarelo aj">Ajustes</button>${Tela.podeInstalar() ? '<button class="bt p amarelo in">Instalar app</button>' : `<button class="bt p amarelo tc">Tela cheia</button>`}</div>${e ? `<p class="nota erro">${esc(e)}</p>` : ''}</div>`)
+      <button class="bt j">Jogar</button><div class="dois"><button class="bt p amarelo e">Usar código</button><button class="bt p amarelo am">Amigos</button></div><div class="dois tres"><button class="bt p amarelo n">Novo herói</button><button class="bt p amarelo ct${conta.usuario ? ' on' : ''}">Conta</button><button class="bt p amarelo b">Backup</button></div><div class="dois tl"><button class="bt p amarelo aj">Ajustes</button>${Tela.podeInstalar() ? '<button class="bt p amarelo in">Instalar app</button>' : `<button class="bt p amarelo tc">Tela cheia</button>`}</div>${e ? `<p class="nota erro">${esc(e)}</p>` : ''}</div>`)
     const [a, b] = p.querySelectorAll('.ficha>button'); a.disabled = b.disabled = save.herois.length < 2; a.style.opacity = b.style.opacity = save.herois.length < 2 ? .25 : 1
     const ir = d => { save.atual = (save.atual + d + save.herois.length) % save.herois.length; save.gravar(); mudou(); inicio() }; a.onclick = () => ir(-1); b.onclick = () => ir(1)
-    p.querySelector('.j').onclick = () => { Tela.aoJogar(); jogar() }; p.querySelector('.e').onclick = () => codigo(); p.querySelector('.ct').onclick = () => { onde = 'conta'; conta.painel(tela('<img class="lg" src="ui/logo.webp" alt=""><div></div>').lastChild, { fim: () => { mudou(); inicio() } }) }; p.querySelector('.n').onclick = () => criar(); p.querySelector('.b').onclick = backup; p.querySelector('.aj').onclick = () => ajustes(); p.querySelector('.tc')?.addEventListener('click', Tela.alternar); p.querySelector('.in')?.addEventListener('click', Tela.instalar)
+    p.querySelector('.j').onclick = () => { Tela.aoJogar(); jogar() }; p.querySelector('.e').onclick = () => codigo(); p.querySelector('.am').onclick = () => janelaAmigos({ entrar: c => { fecharJanela(); codigo(c, true) } }); p.querySelector('.ct').onclick = () => { onde = 'conta'; conta.painel(tela('<img class="lg" src="ui/logo.webp" alt=""><div></div>').lastChild, { fim: () => { mudou(); inicio() } }) }; p.querySelector('.n').onclick = () => criar(); p.querySelector('.b').onclick = backup; p.querySelector('.aj').onclick = () => ajustes(); p.querySelector('.tc')?.addEventListener('click', Tela.alternar); p.querySelector('.in')?.addEventListener('click', Tela.instalar)
   }
-  const codigo = v => { onde = 'codigo'; const p = tela(`<div class="pilha"><h2>Código da partida</h2><input class="cod" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código da partida"><button class="bt ok">Entrar</button><button class="bt amarelo v">Voltar</button><p class="nota">O código aparece na tela de quem criou a partida.</p></div>`), i = p.querySelector('input'); i.value = v || ''; p.querySelector('.v').onclick = () => inicio(); const ok = () => { if (i.value.trim().length < 4) { p.querySelector('.nota').textContent = 'O código tem 4 letras ou números.'; p.querySelector('.nota').classList.add('erro'); return } p.querySelector('.ok').disabled = true; p.querySelector('.ok').textContent = 'Conectando...'; Tela.aoJogar(); entrar(i.value) }; p.querySelector('.ok').onclick = ok; i.onkeydown = e => e.key === 'Enter' && ok(); if (!v) i.focus() }
+  const codigo = (v, direto) => { onde = 'codigo'; const p = tela(`<div class="pilha"><h2>Código da partida</h2><input class="cod" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código da partida"><button class="bt ok">Entrar</button><button class="bt amarelo v">Voltar</button><p class="nota">O código aparece na tela de quem criou a partida.</p></div>`), i = p.querySelector('input'); i.value = v || ''; p.querySelector('.v').onclick = () => inicio(); const ok = () => { if (i.value.trim().length < 4) { p.querySelector('.nota').textContent = 'O código tem 4 letras ou números.'; p.querySelector('.nota').classList.add('erro'); return } p.querySelector('.ok').disabled = true; p.querySelector('.ok').textContent = 'Conectando...'; Tela.aoJogar(); entrar(i.value) }; p.querySelector('.ok').onclick = ok; i.onkeydown = e => e.key === 'Enter' && ok(); if (!v) i.focus(); else if (direto) ok() }
   const criar = primeiro => {
     onde = primeiro ? 'criar1' : 'criar'
     const h = novoHeroi('', save.herois.length % 2, 0)
@@ -56,7 +57,7 @@ export function menu({ jogar, entrar, mudou, sala, erro }) {
     p.querySelector('.i').onclick = () => { try { const h = deCodigo(t.value), ok = guardar(h); save.atual = save.herois.findIndex(o => o.id === h.id); save.gravar(); mudou(); if (ok) inicio(); else n.textContent = 'Este aparelho já tem uma versão mais avançada desse herói.' } catch { n.textContent = 'Esse código não é válido.'; n.classList.add('erro') } }
   }
   tiraConta?.(); tiraConta = conta.aoMudar(() => { if (!m.hidden && (onde === 'inicio' || (onde === 'criar1' && save.herois.length))) { mudou(); inicio() } })
-  inicio(erro); if (sala && save.herois.length) codigo(sala)
+  inicio(erro)
 }
 
 // ---------------- janelas
@@ -263,3 +264,32 @@ export function ajustes(extra) { const d = janela('<div class="corpo rol"></div>
     if (!toque) c.append(el('<p class="nota l">WASD anda. Shift segurado corre; um toque em Shift ou o botão direito esquiva. Espaço pula. Clique ataca. E, R, T e C usam habilidades na direção do mouse. Q bebe poção. F interage. I mochila, K habilidades, J missões, M mapa. A roda do mouse aproxima e afasta.</p>')); else c.append(el('<p class="nota l">Arraste do lado esquerdo para andar; leve até a borda para correr. Aproxime ou afaste com dois dedos. Pular passa por cima de poças, ondas e do rio.</p>'))
     const bs = el('<div class="dois"></div>'), bt = (t, k, f) => { const b = el(`<button class="bt p ${k}">${t}</button>`); b.onclick = f; bs.append(b) }; bt('Voltar ao padrão', 'amarelo', () => { for (const k in PADRAO) if (k !== 'lay') mudar(k, PADRAO[k]); pinta() }); bt(Tela.cheia() ? 'Sair da tela cheia' : 'Tela cheia', 'amarelo', Tela.alternar); bt('Editar tela e menus', '', () => { fecharJanela(); abreEditor() }); bt('Novidades', 'amarelo', () => novidades(1)); extra?.(bt); c.append(bs) }; pinta() }
 export function novidades(todas) { const d = janela(`<div class="corpo rol notas">${htmlNotas(todas)}</div><button class="bt p c">Entendi</button>`, todas ? 'Novidades' : 'O que mudou', 'media'); d.querySelector('.c').onclick = fecharJanela }
+
+// ---- convidar e amigos ----
+const linkJogo = q => location.origin + location.pathname + q
+const zap = t => window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener')
+const copiar = async (t, ok) => { try { await navigator.clipboard.writeText(t); aviso(ok) } catch { aviso(t) } }
+const faz = t => { if (!t) return 'ainda não jogou'; const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 3600 ? `visto há ${Math.max(1, Math.round(s / 60))} min` : s < 86400 ? `visto há ${Math.round(s / 3600)} h` : `visto há ${Math.round(s / 86400)} dia(s)` }
+export function convidar(cod, convidado) {
+  const u = linkJogo('?sala=' + cod + (amigos.cod ? '&amigo=' + amigos.cod : '')), txt = `Vem jogar Eldoria comigo! Toque no link e você já entra na minha partida: ${u}`
+  const d = janela(`<div class="conv"><p>${convidado ? 'Você está na partida' : 'Sua partida'}</p><b class="codz">${esc(cod)}</b><p class="nota">Quem tocar no link entra direto. Também dá para digitar o código em "Usar código".</p>
+    <button class="bt z">Enviar no WhatsApp</button><div class="dois"><button class="bt p amarelo c">Copiar link</button>${navigator.share ? '<button class="bt p amarelo s">Compartilhar</button>' : ''}<button class="bt p amarelo a">Amigos</button></div></div>`, 'Convidar', 'media')
+  d.querySelector('.z').onclick = () => zap(txt); d.querySelector('.c').onclick = () => copiar(u, 'Link da partida copiado.'); d.querySelector('.a').onclick = () => janelaAmigos({})
+  if (navigator.share) d.querySelector('.s').onclick = () => navigator.share({ title: 'Eldoria', text: 'Vem jogar Eldoria comigo! Código ' + cod, url: u }).catch(() => {})
+}
+export function janelaAmigos({ entrar }) {
+  const d = janela('<div class="amg"><p class="nota">Carregando...</p></div>', 'Amigos', 'media'), c = d.querySelector('.amg')
+  if (!conta.usuario) { c.innerHTML = '<p>Para ter amigos e ver quando eles estão jogando, entre na sua conta pelo botão <b>Conta</b> do menu inicial.</p><p class="nota">Sem conta você ainda pode convidar qualquer pessoa pelo link ou pelo código da partida.</p>'; return }
+  const pinta = async msg => {
+    let l; try { await amigos.abrir(); l = await amigos.ver() } catch (e) { c.innerHTML = `<p class="nota erro">${esc(amigos.erro(e))}</p>`; return }
+    if (!d.isConnected) return
+    c.innerHTML = `<div class="meu"><span>Seu código de amigo<b>${esc(amigos.cod)}</b></span><button class="bt p z">Enviar no WhatsApp</button></div>
+      <div class="add"><input maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código do amigo" aria-label="Código do amigo"><button class="bt p amarelo ok">Adicionar</button></div>${msg ? `<p class="nota ${msg.erro ? 'erro' : ''}">${esc(msg.t)}</p>` : ''}
+      <div class="lst">${l.length ? l.map((a, i) => `<div class="am ${a.on ? 'on' : ''}"><i></i><span><b>${esc(a.nome)}${a.nivel ? ` · nível ${a.nivel}` : ''}</b><small>${a.on ? `Jogando agora · partida ${esc(a.sala)}` : faz(a.visto)}</small></span>${a.on && entrar ? `<button class="bt p e" data-i="${i}">Entrar</button>` : ''}<button class="x" data-i="${i}" aria-label="Remover ${esc(a.nome)}">✕</button></div>`).join('') : '<p class="nota">Ninguém na lista ainda. Mande seu código para um amigo e peça o dele. Quem joga junto com você entra na lista sozinho.</p>'}</div>`
+    const link = linkJogo('?amigo=' + amigos.cod); c.querySelector('.z').onclick = () => zap(`Me adiciona no Eldoria! Toque no link: ${link} (meu código de amigo é ${amigos.cod})`)
+    const i = c.querySelector('input'), add = async () => { const b = c.querySelector('.ok'); b.disabled = true; try { const r = await amigos.adicionar(i.value); pinta({ t: r.novo ? `${r.nome} entrou na sua lista.` : `${r.nome} já estava na sua lista.` }) } catch (e) { pinta({ t: amigos.erro(e), erro: 1 }) } }
+    c.querySelector('.ok').onclick = add; i.onkeydown = e => e.key === 'Enter' && add()
+    c.querySelectorAll('.e').forEach(b => b.onclick = () => entrar(l[b.dataset.i].sala)); c.querySelectorAll('.x').forEach(b => b.onclick = async () => { b.disabled = true; try { await amigos.remover(l[b.dataset.i].cod) } catch {} pinta() })
+  }
+  pinta()
+}

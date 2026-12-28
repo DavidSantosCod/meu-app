@@ -4,9 +4,9 @@ import * as T from 'three'
 import { CLASSES, MONSTROS, HAB, MATERIAIS, RECEITAS, TROFEUS, RARIDADES, NPCS, HISTORIA, REGIOES, SEGREDOS, SECRETAS, OCULTOS, COLETAS, ELEM, ORDEM_MENIR, NIVEL_MAX, ATALHOS, atributos as calc, atualizar, danoRecebido, xpPara, pontos, rank, visual, somaMat, resgatado, historiaDe, sortearMissao, sortearReceita, titulo, temaDe, nomeItem, formaDe, habDe, classeAtiva, FORMAS, provaPronta, SETS, PECAS_SET, novoHeroi, fabricar, receitasDe, fazerItem } from './dados.js'
 import { cacheMapas, mover } from './mapa.js'
 import { Sala } from './sala.js'
-import { abrirSala, entrarSala } from './rede.js'; import { voz, alternarMic, aoMudarVoz, vozGente } from './voz.js'
+import { abrirSala, entrarSala } from './rede.js'; import { voz, alternarMic, aoMudarVoz, vozGente } from './voz.js'; import { amigos } from './amigos.js'
 import { quandoSkin, carregar, montarZona, Heroi, Monstro, lootMesh, Efeitos, P, Luz, feito, peca } from './mundo3d.js'
-import { $, el, aviso, feed, save, guardar, menu, mochila, arvore, conversar, missoes, mapaMundo, ajustes, novidades, spr, sprMat, janela, fecharJanela, quandoEditar, rosto, esc, LIMITE } from './ui.js'
+import { $, el, aviso, feed, save, guardar, menu, mochila, arvore, conversar, missoes, mapaMundo, ajustes, convidar, novidades, spr, sprMat, janela, fecharJanela, quandoEditar, rosto, esc, LIMITE } from './ui.js'
 import { toque, alternar } from './tela.js'
 import { iniciarTroca, pedirTroca, trocaMsg, cancelarTroca } from './troca.js'
 import { editar, editando } from './editor.js'
@@ -49,7 +49,7 @@ function morador(n, x, z, r) { const q = new Heroi(n.gen, -1, {}, n); q.x = x; q
 
 // ------------------------------------------------ menu
 function mostrarPrevia(h = save.h) { if (previa) cena.remove(previa.raiz); previa = null; if (!h) return; previa = new Heroi(h.genero, h.classe, visual(h)); previa.r = .62; previa.x = -10; previa.z = 5.6; cena.add(previa.raiz) }
-function abrirMenu(erro) { $('#hud').hidden = true; fecharJanela(); irZona(0, 1); mostrarPrevia(); foco.set(0, 1, 0); alt = 3; menu({ jogar: criarPartida, entrar: entrarPartida, mudou: mostrarPrevia, erro, sala: abrirMenu.usou ? null : new URLSearchParams(location.search).get('sala') }); abrirMenu.usou = true }
+function abrirMenu(erro) { $('#hud').hidden = true; fecharJanela(); irZona(0, 1); mostrarPrevia(); foco.set(0, 1, 0); alt = 3; menu({ jogar: criarPartida, entrar: entrarPartida, mudou: mostrarPrevia, erro, sala: abrirMenu.usou ? null : new URLSearchParams(location.search).get('sala') }); if (!abrirMenu.usou) { const q = new URLSearchParams(location.search), am = q.get('amigo'); if (am) { let n = 0; const t = setInterval(() => { if (conta.usuario) { clearInterval(t); novoAmigo(amigos.limpa(am)) } else if (++n > 20) clearInterval(t) }, 700) } if (q.has('sala') || am) { q.delete('sala'); q.delete('amigo'); try { history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')) } catch {} } } abrirMenu.usou = true }
 
 // ------------------------------------------------ partida
 let relogio
@@ -68,22 +68,22 @@ function criarPartida() {
       if (m.t === 'heroi' && m.h?.id && !conv.has(id)) {
         if (s.jog.size >= 4) { c.send({ t: 'cheia' }); return setTimeout(() => c.close(), 500) }
         conv.set(id, c); const meu = save.herois.find(o => o.id === m.h.id); if (meu && (meu.total || 0) > (m.h.total || 0)) c.send({ t: 'versao', h: { ...meu, visita: undefined } }); else guardar(m.h, true)
-        s.entrar(id, m.h, x => c.open && c.send(x)); aviso(`${String(m.h.nome).slice(0, 14)} entrou na partida!`)
+        novoAmigo(m.am); if (amigos.cod) c.send({ t: 'amigo', cod: amigos.cod }); s.entrar(id, m.h, x => c.open && c.send(x)); aviso(`${String(m.h.nome).slice(0, 14)} entrou na partida!`)
       } else if (m.t === 'copia' && m.h?.id) { if (m.h.id !== j.h.id) guardar(m.h, true); const p = s.jog.get(id); if (p) p.h = s.resumo(m.h) } else if (conv.has(id)) s.receber(id, m)
     })
     c.on('close', tirar); c.tirar = tirar
-  }, e => { if (J !== j) return; if (e.codigo) j.codigo = e.codigo; j.semRede = e.erro; hud() })
+  }, e => { if (J !== j) return; if (e.codigo) { j.codigo = e.codigo; pulso() } j.semRede = e.erro; hud() })
   // O relogio roda fora da tela principal para a partida nao parar se a aba perder o foco.
   relogio = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)']))); let u = performance.now(); relogio.onmessage = () => { const a = performance.now(), d = Math.min(.25, (a - u) / 1000); u = a; for (const [id, t] of calado) { calado.set(id, t + d); if (t > 40) { const c = conv.get(id); c?.tirar(); calado.delete(id); c?.close() } } for (let k = d; k > .001; k -= .05) s.passo(Math.min(.05, k)) }
   j.fechar = () => { relogio.terminate(); j.rede.fechar() }
 }
 function entrarPartida(cod) {
   const h = save.h; let j; const r = entrarSala(cod, {
-    aberto: env => { j = base(); j.convidado = true; j.codigo = cod.toUpperCase().trim(); j.enviar = env; j.rede = r; j.fechar = () => r.fechar(); comecar(j); env({ t: 'heroi', h }) },
-    msg: m => { if (j && J === j) { j.calado = 0; receber(m) } }, fim: t => { if (j) { if (J === j) sair(t) } else abrirMenu(t) },
+    aberto: env => { j = base(); j.convidado = true; j.codigo = cod.toUpperCase().trim(); j.enviar = env; j.rede = r; j.fechar = () => r.fechar(); comecar(j); env({ t: 'heroi', h, am: amigos.cod || undefined }); setTimeout(() => pulso(), 1500) },
+    msg: m => { if (m?.t === 'amigo') return novoAmigo(m.cod); if (j && J === j) { j.calado = 0; receber(m) } }, fim: t => { if (j) { if (J === j) sair(t) } else abrirMenu(t) },
   })
 }
-function sair(t) { cancelarTroca(); const j = J; J = null; gravar(j, 1); j.fechar(); if (j.hv) cena.remove(j.hv.raiz); for (const c of [j.jog, j.mon, j.loot]) for (const o of c.values()) cena.remove(o.hv?.raiz || o.raiz || o.m || o); $('#rotulos').innerHTML = $('#grupo').innerHTML = $('#feed').innerHTML = ''; nomes.clear(); mapaDe = cacheMapas(); abrirMenu(t) }
+function sair(t) { pulso(1); cancelarTroca(); const j = J; J = null; gravar(j, 1); j.fechar(); if (j.hv) cena.remove(j.hv.raiz); for (const c of [j.jog, j.mon, j.loot]) for (const o of c.values()) cena.remove(o.hv?.raiz || o.raiz || o.m || o); $('#rotulos').innerHTML = $('#grupo').innerHTML = $('#feed').innerHTML = ''; nomes.clear(); mapaDe = cacheMapas(); abrirMenu(t) }
 function gravar(j = J, ja) { if (!j) return; j.h.mod = Date.now(); save.gravar(); conta.salvar(j.h, ja); salvoHud(); if (j.convidado) j.enviar({ t: 'copia', h: j.h }) }
 let salvoT = 0; function salvoHud() { const a = performance.now(); if (a - salvoT < 15000) return; salvoT = a; const s = $('#salvo'); s.textContent = conta.usuario ? 'Salvo na conta' : 'Jogo salvo'; s.classList.remove('on'); void s.offsetWidth; s.classList.add('on') }
 let gravarEm = 0; const sujou = () => { gravarEm ||= performance.now() + 1200; hud() }
@@ -255,7 +255,10 @@ const abrirMapa = () => { const j = J; if (j) mapaMundo(j.h, mapaDe(j.sem, 0), j
 $('#b-mochila').onclick = abrirMochila; $('#b-hab').onclick = abrirArvore; $('#b-mis').onclick = () => J && missoes(null, J.h, cbNpc()); $('#mis').onclick = $('#b-mis').onclick; $('#b-mapa').onclick = abrirMapa; $('#b-tela').onclick = alternar; const pintaVoz = () => { const b = $('#b-voz'); b.classList.toggle('on', voz.mic); b.classList.toggle('ativa', voz.ativa); b.classList.toggle('fala', voz.falando); b.classList.toggle('ouve', voz.ouvindo); b.setAttribute('aria-pressed', voz.mic) }
 async function clicarVoz() { if (!J) return; const era = voz.mic, ok = await alternarMic(); if (voz.erro) return aviso(voz.erro); tocar(ok ? 'abre' : 'fecha'); aviso(ok ? (vozGente() || J.jog.size ? 'Microfone ligado. Quem está na partida já te ouve.' : 'Microfone ligado. Quem entrar na partida vai te ouvir.') : era ? 'Microfone desligado. Você continua ouvindo.' : '') }
 aoMudarVoz(pintaVoz, () => { if (!voz.mic) aviso('Conversa por voz ligada na partida. Toque no microfone para falar também.') }); $('#b-voz').onclick = clicarVoz; $('#b-sair').onclick = () => menuJogo(); document.addEventListener('contextmenu', e => e.preventDefault())
-$('#b-sala').onclick = async () => { const j = J; if (!j?.codigo) return; const u = location.origin + location.pathname + '?sala=' + j.codigo; try { if (toque && navigator.share) await navigator.share({ title: 'RPG Coop', text: 'Entra na minha partida! Código ' + j.codigo, url: u }); else { await navigator.clipboard.writeText(u); aviso('Link da partida copiado.') } } catch { aviso('Código da partida: ' + j.codigo) } }
+$('#b-sala').onclick = () => { const j = J; if (j?.codigo) convidar(j.codigo, j.convidado) }
+// presenca: conta para os amigos que estou jogando (ao entrar, a cada minuto e ao sair)
+const pulso = fora => { const j = J; if (j && conta.usuario) amigos.pulso({ nome: j.h.nome, nivel: j.h.nivel, sala: fora ? '' : j.codigo || '' }) }; setInterval(() => pulso(), 60000); addEventListener('pagehide', () => pulso(1))
+const novoAmigo = cod => { if (cod && conta.usuario && cod !== amigos.cod) amigos.adicionar(cod).then(r => r.novo && aviso(`${r.nome} entrou na sua lista de amigos.`)).catch(() => {}) }
 function menuJogo() { ajustes(bt => { if (J.zona) bt('Voltar à vila', '', () => { fecharJanela(); mudarZona(0) }); bt(J.convidado ? 'Sair da partida' : 'Encerrar partida', 'vermelho', () => sair()) }) }
 const cbNpc = () => { const j = J; return { mudou: () => { j.vida = Math.min(j.vida, atributos(j.h).vida); vestir(); sujou() }, feito: () => P.jorro(j.x, 1.2, j.z, 26, 4, { cor: ['#ffd24a', '#fff2b0'], t: .8, s0: .4, tp: 1, g: 5, vy: 3 }), buff: (k, s, t) => { j.b[k] = { s, ate: j.t + t }; fx.subir(j.x, j.z, '#ffb52a') }, renasceu: c => { j.vida = atributos(j.h).vida; aviso(`Nova classe: ${CLASSES[c].nome}!`, 1); aviso('Você voltou ao nível 1 e mantém tudo o que aprendeu.'); brilhoSet(j.x, j.z); vestir(); sujou() }, premio: premiar, nova: () => { j.h.mis.push(sortearMissao(j.h)); sujou(); hudMis() }, encantou: (r, i, el) => { const cor = el ? ELEM[el].cor : (i.mais || 0) > 12 ? '#ffb03a' : (i.mais || 0) > 9 ? '#c06bff' : '#4fa8ff'; if (r === 'ok') { fx.subir(j.x, j.z, cor); fx.explosao(j.x, j.z, 3, cor); j.hv.gesto('ergue', .9) } else { fx.estilhaco(j.x, 1.2, j.z, '#9aa8c0', 22, 5); fx.treme = .8 } } } }
 function beber() { const j = J; if (!j || j.morto) return; const m = atributos(j.h).vida; if (!j.h.pocoes) return aviso('Sem poções. Seu Bento vende na vila.'); if (j.vida >= m || j.espP > j.t) return; j.espP = j.t + 7; j.h.pocoes--; tocar('pocao'); const c = Math.round(m * .4); j.vida = Math.min(m, j.vida + c); numero(j.x, 2.4, j.z, '+' + c, 'v'); fx.subir(j.x, j.z, '#8df07a'); sujou() }
@@ -387,7 +390,7 @@ function laco(a) {
   rotulos(dt); estilo.render(cena, cam)
 }
 addEventListener('pagehide', () => { gravar(J, 1); if (J?.convidado) J.enviar({ t: 'tchau' }) }); addEventListener('pageshow', e => { if (e.persisted && J?.convidado) sair('Você saiu da partida.') }); document.addEventListener('visibilitychange', () => { if (document.hidden) gravar(J, 1) })
-window.__jogo = { get J() { return J }, save, gravar, som: __som, tocar, mudarZona, atacar, usar, esquivar, pular, fx, P, R, cam, cfg, vestir, agir, abrirArvore, abrirMochila, abrirMapa, conversar: id => conversar(id, J.h, cbNpc()), premiar, darReceita, get gente() { return gente }, mapa: () => mapaAtual }
+window.__jogo = { get J() { return J }, sair: () => { sair(); abrirMenu() }, save, gravar, som: __som, tocar, mudarZona, atacar, usar, esquivar, pular, fx, P, R, cam, cfg, vestir, agir, abrirArvore, abrirMochila, abrirMapa, conversar: id => conversar(id, J.h, cbNpc()), premiar, darReceita, get gente() { return gente }, mapa: () => mapaAtual }
 save.ler(); aplicar(); iniciarSom(); conta.ligar({ save, atualizar, emJogo: () => J?.h?.id, mudou: () => { if (!J) mostrarPrevia() } }); conta.iniciar()
 // ?demo=dragao&g=1&c=2 (g: 0 homem, 1 mulher; c: 0 guerreiro, 1 arqueiro, 2 mago): heroi de demonstracao com o conjunto completo. Nada e gravado neste aparelho.
 const qs = new URLSearchParams(location.search), demo = qs.get('demo'); if (SETS[demo]) { const dg = +qs.get('g') ? 1 : 0, dc = Math.min(2, +qs.get('c') || 0), h = novoHeroi('Demo', dg, dc); Object.assign(h, { nivel: 30, andar: 13, ouro: 5000, pocoes: 9 }); for (const p of PECAS_SET) h.equip[p] = SETS[demo].receita ? fabricar(h, receitasDe(dc).find(r => r.tipo === p && r.est === demo)) : { ...fazerItem(p, dc, 4, 25, { est: demo }), set: demo }; h.equip.arma = SETS[demo].receita ? fabricar(h, receitasDe(dc).find(r => r.tipo === 'arma')) : fazerItem('arma', dc, 4, 25, { est: demo }); save.herois = [h]; save.atual = 0; save.gravar = () => {} }
