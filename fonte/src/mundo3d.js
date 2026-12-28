@@ -18,7 +18,7 @@ const solto = g => { const n = new T.BufferGeometry(); for (const k of ['positio
 export async function carregar(progresso) {
   const L = new GLTFLoader(), p = [0, 0, 0, 0], pesos = [1.56, .57, .52, .25]
   const um = (u, i) => L.loadAsync(u, e => { p[i] = e.total ? e.loaded / e.total : .5; progresso(p.reduce((s, v, k) => s + v * pesos[k], 0) / 2.9) })
-for (const [f, g] of [['itens', [9, 3]], ['itens2', [9, 3]], ['equip', [22, 8]], ['sets', [5, 11]]]) { const t = await new T.TextureLoader().loadAsync('ui/' + f + '.webp').catch(() => null); if (t) { t.colorSpace = T.SRGBColorSpace; folhas[f] = { t, g } } }
+for (const [f, g] of [['itens', [9, 3]], ['itens2', [9, 3]], ['equip', [22, 8]], ['conj', [10, 9]]]) { const t = await new T.TextureLoader().loadAsync('ui/' + f + '.webp').catch(() => null); if (t) { t.colorSpace = T.SRGBColorSpace; folhas[f] = { t, g } } }
   const [cen, h, m, mo] = await Promise.all([um('m/cenario.glb?v=' + VER, 0), um('m/homem.glb?v=' + VER, 1), um('m/mulher.glb?v=' + VER, 2), um('m/monstros.glb?v=' + VER, 3), lerPacote('m/v3.bin?v=' + VER)])
   mats.cor = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }); mats.brilho = new T.MeshBasicMaterial({ vertexColors: true }); mo.scene.updateMatrixWorld(true)
   mo.scene.traverse(o => { if (o.isMesh) { const no = o.parent.userData?.name?.includes('/') ? o.parent : o; (feitos[no.userData.name] ||= { p: no.position.clone(), g: [] }).g.push([o.geometry, o.material.name]) } })
@@ -395,9 +395,11 @@ const folhas = {}
 export const icone3d = (f, n, tam) => { const F = folhas[f], [c, l] = F.g, t = F.t.clone(); t.repeat.set(1 / c, 1 / l); t.offset.set((n % c) / c, 1 - (Math.floor(n / c) + 1) / l); const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, alphaTest: .3 })); s.scale.setScalar(tam); return s }
 // Posicao do icone de cada equipamento: [folha, indice]. Pecas de estilo proprio vem dos modelos 3D (ui/equip.webp).
 export const FORMAS_L = ['espada', 'machado', 'martelo', 'arco', 'arcolongo', 'besta', 'cajado', 'varinha', 'orbe'], EST_L = ['base', 'gosma', 'bosque', 'magma', 'espectro', 'solar', 'dragao', 'astral']
+// ordem dos sets em ui/conj.webp (skin/icones/recorta.py): 5 pecas de cada
+const ICO_SETS = 'gosma bosque magma espectro solar dragao astral geada trovao abismo sombra fenix engrenagem fera xogum farao corsario arcano'.split(' ')
 export function iconeItem(i) {
-  const e = Math.max(0, EST_L.indexOf(i.est || 'base')), c = Math.max(0, i.classe), nv = SETS_NOVOS.indexOf(i.est)
-  if (nv >= 0 && i.tipo !== 'arma') { const k = ['elmo', 'armadura', 'luvas', 'botas', 'capa'].indexOf(i.tipo); if (k >= 0) return ['sets', nv * 5 + k] }
+  const e = Math.max(0, EST_L.indexOf(i.est || 'base')), c = Math.max(0, i.classe), nv = ICO_SETS.indexOf(i.est)
+  if (nv >= 0 && i.tipo !== 'arma') { const k = ['elmo', 'armadura', 'luvas', 'botas', 'capa'].indexOf(i.tipo); if (k >= 0) return ['conj', nv * 5 + k] }
   if (i.tipo === 'arma') return ['equip', e * 22 + FORMAS_L.indexOf(modeloArma(formaDe(i)))]; if (i.tipo === 'anel') return ['itens', 24]; if (i.tipo === 'amuleto') return ['itens', 25]; if (i.tipo === 'capa') return e ? ['equip', e * 22 + 21] : ['itens2', 23]
   if (e) return ['equip', e * 22 + { elmo: 9, armadura: 12, luvas: 15, botas: 18 }[i.tipo] + c]; return i.tipo === 'elmo' ? ['itens2', 18 + c] : i.tipo === 'armadura' ? ['itens', 21 + c] : i.tipo === 'luvas' ? ['itens2', c ? 22 : 21] : ['itens', 26]
 }
@@ -523,8 +525,8 @@ let tGrad; const grad = () => { if (!tGrad) { const c = document.createElement('
 // ---------------------------------------------------------------- Boneco do inventario: o heroi com tudo que esta usando
 export function boneco(tela, h) {
   const R = new T.WebGLRenderer({ canvas: tela, alpha: true, antialias: true }), c = new T.Scene(), cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 40), sol = new T.DirectionalLight('#fff', 2.2); sol.position.set(3, 5, 5); c.add(new T.HemisphereLight('#fff8e6', '#8a7a5a', 1.8), sol); cam.position.set(0, 2.6, 9); cam.lookAt(0, 1.2, 0)
-  let hv, vivo = true, giro = .35, ant = performance.now(), arr = null; const trocar = h => { if (hv) c.remove(hv.raiz); hv = new Heroi(h.genero, h.classe, visual(h)); hv.mudo = true; c.add(hv.raiz) }; trocar(h)
-  const laco = a => { if (!vivo) return; requestAnimationFrame(laco); const dt = Math.max(0, Math.min(.05, (a - ant) / 1000)); ant = a; const w = tela.clientWidth, H = tela.clientHeight; if (!w || !H) return; const p = Math.min(2, devicePixelRatio); if (tela.width !== Math.round(w * p) || tela.height !== Math.round(H * p)) { R.setPixelRatio(p); R.setSize(w, H, false); const z = 1.5, as = w / H; cam.left = -z * as; cam.right = z * as; cam.top = z; cam.bottom = -z; cam.updateProjectionMatrix() } if (arr == null) giro += dt * .35; hv.r = giro; hv.passo(dt); R.render(c, cam) }; requestAnimationFrame(laco)
+  let hAt, hv, vivo = true, giro = .35, ant = performance.now(), arr = null; const trocar = h => { if (hv) c.remove(hv.raiz); hAt = h; hv = new Heroi(h.genero, h.classe, visual(h)); hv.mudo = true; c.add(hv.raiz) }; trocar(h)
+  const laco = a => { if (!vivo) return; requestAnimationFrame(laco); const dt = Math.max(0, Math.min(.05, (a - ant) / 1000)); ant = a; const w = tela.clientWidth, H = tela.clientHeight; if (!w || !H) return; const p = Math.min(2, devicePixelRatio); if (tela.width !== Math.round(w * p) || tela.height !== Math.round(H * p)) { R.setPixelRatio(p); R.setSize(w, H, false); const z = 1.5, as = w / H; cam.left = -z * as; cam.right = z * as; cam.top = z; cam.bottom = -z; cam.updateProjectionMatrix() } if (hv.vis.s && !hv.pele && skins[chaveSkin(hv.vis.s, hAt.classe, hAt.genero)]?.cena) trocar(hAt); if (arr == null) giro += dt * .35; hv.r = giro; hv.passo(dt); R.render(c, cam) }; requestAnimationFrame(laco)
   tela.onpointerdown = e => { arr = e.clientX; tela.setPointerCapture(e.pointerId) }; tela.onpointermove = e => { if (arr != null) { giro += (e.clientX - arr) * .012; arr = e.clientX } }; tela.onpointerup = () => { arr = null }
   return { trocar, fim() { vivo = false; R.dispose(); R.forceContextLoss() } }
 }

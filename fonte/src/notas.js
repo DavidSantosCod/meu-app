@@ -1,6 +1,9 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 16, data: '27/12/2026', titulo: 'Ícones novos dos conjuntos', itens: [
+    'Os 18 conjuntos ganharam ícones refeitos a partir das armaduras novas: elmo, peitoral, luvas, botas e capa de cada um.',
+  ] },
   { v: 15, data: '27/12/2026', titulo: 'Praça dos ofícios', itens: [
     'Corrigido: no computador a tela do jogo aparecia encolhida num canto.',
     'Encantar ficou claro: o que você veste fica num quadro verde, e a mochila em outro. A peça escolhida mostra um selo de Equipado ou Na mochila.',

@@ -11,7 +11,7 @@ export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};
 const ROSTO = ['ui/rosto_homem.webp', 'ui/rosto_mulher.webp']
 export const rosto = g => ROSTO[g ? 1 : 0]
 // Icones: folha (grade colunas x linhas) + posicao
-const G = { itens: [9, 3], itens2: [9, 3], hab0: [9, 3], hab1: [9, 3], hab2: [9, 3], botoes: [9, 3], equip: [22, 8], sets: [5, 11], npcs: [4, 2] }
+const G = { itens: [9, 3], itens2: [9, 3], hab0: [9, 3], hab1: [9, 3], hab2: [9, 3], botoes: [9, 3], equip: [22, 8], conj: [10, 9], npcs: [4, 2] }
 export const spr = (f, i, k = '') => { const [c, l] = G[f]; return `<i class="spr f-${f} ${k}" style="background-position:${(i % c) / (c - 1) * 100}% ${Math.floor(i / c) / (l - 1) * 100}%"></i>` }
 export const sprMat = (k, c = '') => spr(MATERIAIS[k].f, MATERIAIS[k].i, c + (/^d_/.test(k) ? ' divino' : ''))
 export const aviso = (t, grande) => { const p = document.createElement('p'); p.textContent = t; if (grande) p.className = 'grande'; $('#avisos').append(p); while ($('#avisos').children.length > 3) $('#avisos').firstChild.remove(); setTimeout(() => p.remove(), 3000) }

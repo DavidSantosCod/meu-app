@@ -94,3 +94,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - As barracas ficam em `blender/oficios.py` (uma função por morador). Prévia rápida: `python3 blender/ver_oficios.py` gera `/tmp/of.png`. Para levar ao jogo: `python3 blender/v3.py && node empacotar_v3.mjs`.
 - Posição, lugar do morador (`pe`) e bloqueios (`bl`) ficam em `NPCS`, no `src/dados.js`. Fotos da vila: `node t42.mjs /tmp/v '[[x,z,zoom]]'`.
 - Tela de encantar: função `encanta` em `src/ui.js`, teste `t43.mjs`. Não use a classe CSS `pc` em peças da tela: ela marca o `body` no computador.
+- Ícones dos conjuntos: folhas do GPT em `skin/icones/`; `python3 skin/icones/recorta.py` recorta e monta `site/ui/conj.webp` (10 x 9, ordem em `ICO_SETS`). Fotos: `t44.mjs`.
