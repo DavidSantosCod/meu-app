@@ -208,8 +208,8 @@ export const LOJAS = {
 }
 // ---------------- setores da praca. u = direita da tela, v = para baixo da tela (x = (u+v)/raiz2, z = (v-u)/raiz2); w e h = tamanho do piso
 export const SETORES = [
-  { nome: 'EQUIPAMENTOS', u: -11.5, v: -4.3, w: 15.4, h: 6.6, cor: '#c98a6a', forte: '#8a2f2f', alto: 4.7 }, { nome: 'POÇÕES', u: 11.5, v: -4.3, w: 15.4, h: 6.6, cor: '#a9c98a', forte: '#2f7a42', alto: 4.7 },
-  { nome: 'ENCANTAMENTOS', u: -8.9, v: 9, w: 10.4, h: 6.6, cor: '#b3a0d8', forte: '#4a2f9a', alto: 4.7 }, { nome: 'MISSÕES', u: 8.9, v: 9, w: 10.4, h: 6.6, cor: '#e0c070', forte: '#a8741a', alto: 4.1 },
+  { nome: 'Ferreiros', simb: 'ferro', u: -11.5, v: -4.3, w: 15.4, h: 6.6, cor: '#c98a6a', forte: '#8a2f2f', alto: 4.7 }, { nome: 'Poções', simb: 'frasco', dentro: 4, u: 11.5, v: -4.3, w: 15.4, h: 6.6, cor: '#a9c98a', forte: '#2f7a42', alto: 4.7 },
+  { nome: 'Encantos', simb: 'livro', u: -8.9, v: 9, w: 10.4, h: 6.6, cor: '#b3a0d8', forte: '#4a2f9a', alto: 4.7 }, { nome: 'Missões', simb: 'rolo', u: 8.9, v: 9, w: 10.4, h: 6.6, cor: '#e0c070', forte: '#a8741a', alto: 4.1 },
 ]
 // ---------------- moradores. pe: onde ele fica na barraca [lado, frente]; bl: circulos que bloqueiam [lado, frente, raio]. andar: onde estao presos; 0 = ja mora na vila
 export const NPCS = [

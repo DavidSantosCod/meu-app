@@ -1,6 +1,9 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 37, data: '28/12/2026', titulo: 'Vila mais medieval', itens: [
+    'Saíram os letreiros grandes e o piso colorido da praça. No lugar, tabuletas de guilda entalhadas em madeira, penduradas por correntes, que balançam com o vento.',
+    'Cada setor tem o seu símbolo: bigorna, frasco, livro e pergaminho. Flâmulas de pano marcam os cantos, e o chão virou calçamento de pedra gasto.'] },
   { v: 36, data: '28/12/2026', titulo: 'Apagar herói', itens: [
     'Na tela inicial, a lixeira ao lado do herói apaga ele deste aparelho e da nuvem. O jogo pede confirmação e deixa copiar um backup antes.'] },
   { v: 35, data: '28/12/2026', titulo: 'Um escudo para cada conjunto', itens: [

@@ -2,10 +2,10 @@
 import * as T from 'three'
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { TessellateModifier } from 'three/examples/jsm/modifiers/TessellateModifier.js'
-const TAU = Math.PI * 2, tess = new TessellateModifier(.075, 5), sin = Math.sin, cos = Math.cos
+export const TAU = Math.PI * 2; const tess = new TessellateModifier(.075, 5), sin = Math.sin, cos = Math.cos
 const MT = { m: { metalness: .72, roughness: .3 }, f: { metalness: .02, roughness: .62 }, l: { metalness: .12, roughness: .28 }, b: { metalness: 0, roughness: .22, emissive: 1 } } // metal, fosco, laqueado, brilho
 const OURO = '#f0b32e', PRATA = '#cfd6e6', ACO = '#8f98ad'
-class Peca {
+export class Peca {
   constructor() { this.g = {} }
   add(geo, cor, mt = 'f', bx = 0, by = 0) { // cor levemente mais escura embaixo
     let g = geo.index ? geo.toNonIndexed() : geo; g.deleteAttribute('uv'); if (g.attributes.uv1) g.deleteAttribute('uv1'); const n = g.attributes.position.count, c = new T.Color(cor), a = new Float32Array(n * 3), p = g.attributes.position
@@ -24,18 +24,18 @@ class Peca {
   }
 }
 // ---- contornos: listas de pontos (sentido anti-horario), prontas para encolher e furar
-const liso = p => new T.Shape(p.map(q => q.clone ? q : new T.Vector2(...q)))
-const P = (...l) => l.map(q => new T.Vector2(...q)), curva = (l, n = 48) => new T.SplineCurve([...l, l[0]].map(q => new T.Vector2(...q))).getPoints(n).slice(0, -1)
-const circ = (r, n = 40, sy = 1, x = 0, y = 0) => Array.from({ length: n }, (_, i) => new T.Vector2(x + cos(i / n * TAU) * r, y + sin(i / n * TAU) * r * sy))
-function encolhe(p, d) { const n = p.length; return p.map((q, i) => { const a = p[(i + n - 1) % n], b = p[(i + 1) % n], u = q.clone().sub(a).normalize(), v = b.clone().sub(q).normalize(), nx = -(u.y + v.y), ny = u.x + v.x, L = Math.hypot(nx, ny) || 1, k = Math.min(2, 1 / Math.max(.35, (nx * -u.y + ny * u.x) / L)); return new T.Vector2(q.x + nx / L * d * k, q.y + ny / L * d * k) }) }
-const bez = (ini, ...c) => { const s = new T.Path(); s.moveTo(...ini); for (const q of c) q.length === 2 ? s.lineTo(...q) : q.length === 4 ? s.quadraticCurveTo(...q) : s.bezierCurveTo(...q); const p = s.getPoints(9); if (p[0].distanceTo(p.at(-1)) < 1e-4) p.pop(); const l = p.filter((q, i) => !i || q.distanceTo(p[i - 1]) > 1e-4); return T.ShapeUtils.area(l) < 0 ? l.reverse() : l }
+export const liso = p => new T.Shape(p.map(q => q.clone ? q : new T.Vector2(...q)))
+export const P = (...l) => l.map(q => new T.Vector2(...q)), curva = (l, n = 48) => new T.SplineCurve([...l, l[0]].map(q => new T.Vector2(...q))).getPoints(n).slice(0, -1)
+export const circ = (r, n = 40, sy = 1, x = 0, y = 0) => Array.from({ length: n }, (_, i) => new T.Vector2(x + cos(i / n * TAU) * r, y + sin(i / n * TAU) * r * sy))
+export function encolhe(p, d) { const n = p.length; return p.map((q, i) => { const a = p[(i + n - 1) % n], b = p[(i + 1) % n], u = q.clone().sub(a).normalize(), v = b.clone().sub(q).normalize(), nx = -(u.y + v.y), ny = u.x + v.x, L = Math.hypot(nx, ny) || 1, k = Math.min(2, 1 / Math.max(.35, (nx * -u.y + ny * u.x) / L)); return new T.Vector2(q.x + nx / L * d * k, q.y + ny / L * d * k) }) }
+export const bez = (ini, ...c) => { const s = new T.Path(); s.moveTo(...ini); for (const q of c) q.length === 2 ? s.lineTo(...q) : q.length === 4 ? s.quadraticCurveTo(...q) : s.bezierCurveTo(...q); const p = s.getPoints(9); if (p[0].distanceTo(p.at(-1)) < 1e-4) p.pop(); const l = p.filter((q, i) => !i || q.distanceTo(p[i - 1]) > 1e-4); return T.ShapeUtils.area(l) < 0 ? l.reverse() : l }
 const espelha = (p, sx = -1) => p.map(q => new T.Vector2(q.x * sx, q.y)).reverse()
-const move = (p, x, y, a = 0, k = 1) => p.map(q => new T.Vector2(x + (q.x * cos(a) - q.y * sin(a)) * k, y + (q.x * sin(a) + q.y * cos(a)) * k))
+export const move = (p, x, y, a = 0, k = 1) => p.map(q => new T.Vector2(x + (q.x * cos(a) - q.y * sin(a)) * k, y + (q.x * sin(a) + q.y * cos(a)) * k))
 const brasao = (w = .33, t = .38, b = -.45, bico = .04) => bez([0, b], [w * .98, b * .45, w, t * .25], [w, t * .6, w * .92, t], [w * .45, t - .01, 0, t + bico], [-w * .45, t - .01, -w * .92, t], [-w, t * .6, -w, t * .25], [-w * .98, b * .45, 0, b])
 const raio2 = P([.06, .24], [-.13, .01], [-.02, .02], [-.07, -.25], [.13, .06], [.02, .05])
-const folha = (w, h) => bez([0, 0], [w, h * .35, 0, h], [-w, h * .35, 0, 0]), pena = (w, h) => bez([0, 0], [w * 1.1, h * .2, w * .9, h * .75], [w * .5, h * .95, 0, h], [-w * .5, h * .95, -w * .9, h * .75], [-w * 1.1, h * .2, 0, 0])
-const estrela = (n, R, r, g = Math.PI / 2) => Array.from({ length: n * 2 }, (_, i) => new T.Vector2(cos(g + i / n * Math.PI) * (i % 2 ? r : R), sin(g + i / n * Math.PI) * (i % 2 ? r : R)))
-const losango = (w, h) => P([w, 0], [0, h], [-w, 0], [0, -h])
+export const folha = (w, h) => bez([0, 0], [w, h * .35, 0, h], [-w, h * .35, 0, 0]), pena = (w, h) => bez([0, 0], [w * 1.1, h * .2, w * .9, h * .75], [w * .5, h * .95, 0, h], [-w * .5, h * .95, -w * .9, h * .75], [-w * 1.1, h * .2, 0, 0])
+export const estrela = (n, R, r, g = Math.PI / 2) => Array.from({ length: n * 2 }, (_, i) => new T.Vector2(cos(g + i / n * Math.PI) * (i % 2 ? r : R), sin(g + i / n * Math.PI) * (i % 2 ? r : R)))
+export const losango = (w, h) => P([w, 0], [0, h], [-w, 0], [0, -h])
 const ladoDe = (s, ...l) => { const q = l.map(v => new T.Vector2(v[0] * s, v[1])); return T.ShapeUtils.area(q) < 0 ? q.reverse() : q }
 const DES = {
   gosma(p) { // roda de geleia escorrendo, coroa de ouro

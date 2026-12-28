@@ -1,3 +1,4 @@
+import { tabuleta, flamula, calcamento } from './tabuletas.js'
 import { escudoDe, TEM_ESCUDO } from './escudos.js'
 import { cartum } from './cartum.js'
 import { COREO, poses } from './coreo.js'
@@ -91,24 +92,19 @@ export function montarZona(mapa) {
     const d = new T.Mesh(new T.CircleGeometry(1.1, 14), new T.MeshBasicMaterial({ color: cor, transparent: true, opacity: .4 })); d.rotation.x = -Math.PI / 2; d.position.set(a.x, y + .03, a.z); raiz.add(d)
     const s = brilho(cor, 4.5); s.position.set(a.x, 1, a.z); raiz.add(s); vivos.push(t => { anel.rotation.z = t; s.material.opacity = .65 + Math.sin(t * 2.4) * .2 })
   }
+  if (!mapa.zona) vivos.push(...(fixo.userData.vento || []))
   raiz.userData.agua && vivos.push(t => raiz.userData.agua.uniforms.t.value = t)
   const baus = mapa.baus.map(b => { const nm = b.bom ? 'dungeon/chest_gold' : 'dungeon/chest', m = new T.Group(), tp = peca(nm + '_tampa'); m.add(peca(nm), tp); tp.position.set(...PIVO_TAMPA); m.userData.tampa = tp; m.scale.setScalar(.95); m.position.set(b.x, .05, b.z); m.rotation.y = b.rot; raiz.add(m); return m })
   return { raiz, vivos, baus, limpar() { if (!mapa.zona) raiz.remove(fixo); raiz.traverse(o => { if (o.isMesh && !Object.values(geos).some(p => p.g === o.geometry) && o.geometry !== PL) o.geometry.dispose() }) } }
 }
 const CH = { vila: [.275, .5, .43], bosque: [.31, .48, .32], praia: [.115, .62, .72], picos: [.57, .45, .9], queimada: [.03, .16, .24], pantano: [.24, .26, .25], ilhas: [.12, .62, .74], cristal: [.74, .34, .7], ossos: [.09, .52, .58] }
-// piso e letreiro de cada setor da praca
+// piso de pedra, tabuleta de guilda no canto de dentro (perto da praca) e flamula no de fora
 function setores(raiz, mapa) {
-  const SQ = Math.SQRT1_2, r = rng(3)
-  for (const s of mapa.setores || []) {
-    const E = 40, c = document.createElement('canvas'), W = c.width = Math.round(s.w * E), H = c.height = Math.round(s.h * E), q = c.getContext('2d'), k = new T.Color(), cor = d => '#' + k.set(s.cor).offsetHSL(0, 0, d).getHexString()
-    q.beginPath(); q.roundRect(4, 4, W - 8, H - 8, 46); q.clip(); q.fillStyle = cor(-.16); q.fillRect(0, 0, W, H)
-    for (let y = 0, l = 0; y < H; y += 44, l++) for (let x = -30 * (l % 2) - 20; x < W;) { const w = 52 + r() * 30; q.fillStyle = cor((r() - .5) * .07); q.beginPath(); q.roundRect(x + 2.5, y + 2.5, w - 5, 39, 9); q.fill(); x += w }
-    q.lineWidth = 20; q.strokeStyle = s.forte; q.beginPath(); q.roundRect(10, 10, W - 20, H - 20, 40); q.stroke()
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const m = new T.Mesh(new T.PlaneGeometry(s.w, s.h).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ map: t, transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })), x = (s.u + s.v) * SQ, z = (s.v - s.u) * SQ; m.position.set(x, .035, z); m.rotation.y = Math.PI / 4; m.receiveShadow = true; raiz.add(m)
-    // letreiro em dois postes, atras das barracas
-    const c2 = document.createElement('canvas'); c2.width = 1024; c2.height = 176; const g = c2.getContext('2d'); g.fillStyle = s.forte; g.fillRect(0, 0, 1024, 176); g.strokeStyle = '#ffe0a0'; g.lineWidth = 10; g.strokeRect(14, 14, 996, 148); g.fillStyle = '#fff6dc'; g.textAlign = 'center'; g.textBaseline = 'middle'; let tf = 118; do g.font = `800 ${tf}px "Baloo 2"`; while (g.measureText(s.nome).width > 930 && --tf); g.fillText(s.nome, 512, 98)
-    const t2 = new T.CanvasTexture(c2); t2.colorSpace = T.SRGBColorSpace; t2.anisotropy = 8; const L_ = s.w > 12 ? 7.6 : 6.6, P_ = new T.Group(), md = L('#6b4326'); P_.add(caixa(.26, s.alto + .5, .26, md, -L_ / 2 - .1, (s.alto + .5) / 2), caixa(.26, s.alto + .5, .26, md, L_ / 2 + .1, (s.alto + .5) / 2)); const pl = new T.Group(); pl.position.y = s.alto; pl.rotation.x = -.3; pl.add(caixa(L_ + .25, L_ * .172 + .25, .16, md, 0, 0, -.1)); const f = new T.Mesh(new T.PlaneGeometry(L_, L_ * .172), new T.MeshBasicMaterial({ map: t2 })); f.position.z = .01; pl.add(f); P_.add(pl)
-    const v = s.v - s.h / 2 + .15; P_.position.set((s.u + v) * SQ, 0, (v - s.u) * SQ); P_.rotation.y = Math.PI / 4; raiz.add(P_); for (const l of [-1, 1]) { const u = s.u + l * (L_ / 2 + .1); mapa.blocos.push([(u + v) * SQ, (v - u) * SQ, .25]) }
+  const SQ = Math.SQRT1_2, r = rng(3), ld = (raiz.userData.vento = []); const em = (o, u, v) => { o.position.set((u + v) * SQ, 0, (v - u) * SQ); o.rotation.y = Math.PI / 4; raiz.add(o) }
+  for (const [i, s] of (mapa.setores || []).entries()) {
+    const m = calcamento(s.w + 1.6, s.h + 1.6, r, s.cor); em(m, s.u, s.v); m.position.y = .035; m.receiveShadow = true
+    const d = Math.sign(s.u), cima = s.v < 0, ui = d * (s.dentro || 2.95), vi = cima ? s.v + s.h / 2 - .2 : s.v - s.h / 2 + .4, t = tabuleta(s.simb, s.nome, d); em(t.o, ui, vi); t.o.scale.setScalar(1.08); mapa.blocos.push([(ui + vi) * SQ, (vi - ui) * SQ, .3]); ld.push(q => { t.b.rotation.z = Math.sin(q * 1.3 + i * 1.7) * .035; t.b.rotation.x = Math.sin(q * .9 + i) * .03 - .3 })
+    for (const [u, v] of [[s.u + d * (s.w / 2 - .1), s.v - s.h / 2 + .3], [s.u - d * (s.w / 2 - 1.2), s.v - s.h / 2 + .1]].slice(0, cima ? 2 : 1)) { const f = flamula(s.forte); em(f.o, u, v); mapa.blocos.push([(u + v) * SQ, (v - u) * SQ, .2]); ld.push(q => f.vento(q, i * 2 + u)) }
   }
 }
 function chao(raiz, mapa) {
