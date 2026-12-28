@@ -1,3 +1,4 @@
+import { cartum } from './cartum.js'
 import { COREO, poses } from './coreo.js'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -234,13 +235,14 @@ export class Heroi {
     this.pele = !!pele; if (pele) {} else if (vis.s) for (const [p, b] of [['elmo', 'Head'], ['ombro_e', 'LeftArm'], ['ombro_d', 'RightArm'], ['peito', 'Spine2'], ['saia', 'Hips'], ['luva_e', 'LeftForeArm'], ['luva_d', 'RightForeArm'], ['bota_e', 'LeftLeg'], ['bota_d', 'RightLeg']]) prender(feito(`set/${p}_${vis.s}_${classe}`), O[b] || O.Spine1)
     else { if (classe === 2) { const ch = chapeuDe(genero ? null : '#4f8a34'); ch.scale.setScalar(.98); ch.position.set(pos(O.Head).x, 1.79, pos(O.Head).z - .02); ch.rotation.x = -.3; prender(ch, O.Head) } if (classe === 1 && !vis.c) { const q = peca('armas/quiver'), b = O.Spine2 || O.Spine1; q.scale.setScalar(.95); q.position.copy(pos(b)).add(V3(-.05, .08, -.3)); q.rotation.set(.1, 0, .5); prender(q, b) } }
     if (vis.c) { const c = this.capa = new T.Group(), m = feito('set/capa_' + vis.c); c.position.copy(m.position); m.position.set(0, 0, 0); c.add(m); prender(c, O.Spine2 || O.Spine1); this.capaQ = c.quaternion.clone() }
+    if (globalThis.__cartum) cartum(this.raiz)
     this.encanto(vis)
     const A = this.aura = brilho(0xffffff, 3); A.position.y = .5; A.visible = false; this.raiz.add(A); if (vis.s) { this.cs = feitosCor[vis.s]; const c = chaoBrilho(this.cs, 3.2, .38); this.raiz.add(c); this.halo = c }
   }
   // Brilho do encantamento: +4 azul fraco, +7 azul forte, +10 violeta, +13 dourado. Com pedra, a cor e a do elemento.
   encanto(v) {
     const n = v.m || 0, el = v.l ? ELEM[v.l[0]] : null; if (n < 4 && !el) return; const cor = el ? el.cor : n > 12 ? '#ffb03a' : n > 9 ? '#c06bff' : '#4fa8ff', f = Math.min(1, (n >= 4 ? .3 + (n - 4) * .08 : 0) + (el ? .28 + v.l[1] * .07 : 0)); this.enc = { cor, cs: el?.cs || [cor, '#ffffff'], f, el: v.l?.[0] }
-    const mt = matEncanto(cor, f); this.matE = mt; this.arma.children[0].children.slice().forEach(o => { const c = new T.Mesh(o.geometry, mt); c.renderOrder = 5; this.arma.children[0].add(c) }); if (this.escudo && n >= 4) this.escudo.children.slice().forEach(o => { const c = new T.Mesh(o.geometry, mt); this.escudo.add(c) })
+    const mt = matEncanto(cor, f); this.matE = mt; this.arma.children[0].children.slice().forEach(o => { const c = new T.Mesh(o.geometry, mt); c.renderOrder = 5; this.arma.children[0].add(c) });
     const pt = /arco/.test(this.forma) ? [-.6, -.2, .2, .6] : this.forma === 'orbe' ? [0] : this.forma === 'besta' ? [0] : this.forma === 'espada' ? [.35, .65, .95] : this.forma === 'varinha' ? [.55] : [.75, 1]; this.enc.pt = pt; for (const y of pt) { const s = halo(cor, .6 + f * .6); s.position.y = y; s.material.opacity = .3 + f * .4; this.arma.add(s) }
   }
   // Carga de alma: a arma acende por inteiro, a energia corre para a ponta e estoura num clarao. n: 1 azul, 2 dourada

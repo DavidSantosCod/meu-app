@@ -1,6 +1,11 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 27, data: '28/12/2026', titulo: 'Som dos golpes', itens: [
+    'O barulho de corte ao atacar saiu. Agora o som toca, baixinho, só quando o golpe acerta.',
+    'A carga de alma ficou mais suave: energia que sobe e fecha num baque grave.',
+    'O brilho do encantamento agora fica só na arma. O escudo voltou ao normal.',
+  ] },
   { v: 26, data: '28/12/2026', titulo: 'Menu novo, com fundo vivo', itens: [
     'O menu inicial ganhou uma ilustração animada: moinho girando, cachoeira, pétalas e vagalumes. Seu herói aparece no círculo de pedra com o equipamento que está usando.',
   ] },
