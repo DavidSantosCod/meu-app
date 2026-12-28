@@ -1,6 +1,12 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 25, data: '28/12/2026', titulo: 'A praça arrumada', itens: [
+    'A vila agora tem quatro setores com piso colorido e letreiro: Equipamentos, Poções, Encantamentos e Missões. Todas as barracas ficam de frente para você.',
+    'Chegue perto de uma barraca para ler o que ela faz.',
+    'Loja de morador que ainda está preso aparece como lote vazio, com o andar onde ele está.',
+    'A pedra de viagem ficou no centro da praça, o poço na saída de baixo e o mural de rumores junto das missões.',
+  ] },
   { v: 24, data: '28/12/2026', titulo: 'Cada habilidade com a sua cara', itens: [
     'As 55 habilidades ativas ganharam um movimento de corpo próprio: agachar, saltar, girar, cravar a arma, mirar para o alto, mortal para trás.',
     'As que pareciam iguais foram redesenhadas: labaredas em espiral, flecha-broca, canhão de luz, floco de neve gigante, corrente de ferro, raízes, portais, escudos de ouro e muito mais.',

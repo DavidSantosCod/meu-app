@@ -1,6 +1,6 @@
 // Mapas em dados puros (sem 3D): o anfitriao simula e todos desenham a partir daqui.
 // Camera olha de (+x,+z) para (-x,-z): "fundo" da tela = -x e -z.
-import { rng, chefeDo, temaDe, npcDoAndar, REGIOES, ORDEM_MENIR, SECRETAS, CASA } from './dados.js'
+import { rng, chefeDo, temaDe, npcDoAndar, REGIOES, ORDEM_MENIR, SECRETAS, CASA, SETORES } from './dados.js'
 import { mapaEspecial } from './arenas.js'
 
 // ---------------- mundo de fora: ilhas do mar do sul, lagoas do pantano e passarelas. LIM = metade do tamanho do mundo
@@ -10,9 +10,27 @@ const PASSA = [[0, 68.6, 0], [8.5, 81, 1], [-9, 80, 1], [20, 92.5, 0], [-20, 91,
 const PEDRAS = [[27.9, 86], [31, 86.3], [34.1, 86.7], [-30.8, 95.2], [-33.4, 94.8], [-36, 94.3], [92.6, 17.4], [94.6, 19.6]]
 const LAGOAS = [[92, -14, 6], [99, 21, 7.4], [80, 44, 5.4], [112, 42, 6], [84, -58, 6.4], [108, -46, 5]] // a segunda tem uma ilhota com bau
 // caminhos de terra: [x1, z1, x2, z2, meia largura]
-export const trilhas = [[0, 0, -20, -20, 1.9], [0, 0, -9, 11, 1.7], [2, 8, 0, 17, 1.4], [0, 0, 2, 13, 1.3], [0, 0, 8, -13, 1.5], [0, 0, 33, 5, 1.4], [33, 5, 46, 3, 1.3], [0, 0, 2, 33, 1.3], [2, 33, 8, 48, 1.2], [8, -13, 8.6, -33, 1.2], [8.6, -33, 0, -50, 1.2], [-9, 5, -33, 4, 1.2], [0, 0, -9, 5, 1.2], [-33, 4, -48, -2, 1.2],
+export const trilhas = [[0, 0, -20, -20, 1.9], [-13.51, 12.66, 12.66, -13.51, 1.5], [0, 0, 7.07, 7.07, 2], [7.07, 7.07, 11.95, 7.14, 1.6], [7.07, 7.07, 7.14, 11.95, 1.6], [11.95, 7.14, 33, 5, 1.4], [7.14, 11.95, 2, 33, 1.4], [12.66, -13.51, 8.6, -33, 1.3], [-13.51, 12.66, -33, 4, 1.3], [19.8, -4.81, 11.74, 6.93, 1.1], [-21.71, -0.35, -21.92, 9.19, 1.1], [33, 5, 46, 3, 1.3], [2, 33, 8, 48, 1.2], [8.6, -33, 0, -50, 1.2], [-33, 4, -48, -2, 1.2],
   [46, 3, 62, 0, 1.3], [62, 0, 82, 4, 1.4], [82, 4, 106, 2, 1.3], [82, 4, 90, 34, 1.2], [90, 34, 98, 54, 1.2], [82, 4, 88, -30, 1.2], [8, 48, 0, 64, 1.3], [0, -50, -4, -78, 1.4], [-4, -78, 10, -104, 1.3], [-4, -78, -36, -92, 1.2], [10, -92, 48, -96, 1.2], [-48, -2, -80, -5, 1.4], [-80, -5, -96, 4, 1.3], [-96, 4, -96, 48, 1.2], [-86, -8, -100, -50, 1.2], [-100, -50, -98, -76, 1.2]]
 
+// A praca em setores. Roda no fim, para o sorteio do resto do mundo continuar igual ao de sempre.
+const U_ = (u, v) => [+((u + v) * Math.SQRT1_2).toFixed(2), +((v - u) * Math.SQRT1_2).toFixed(2)]
+function arrumaVila(pecas, blocos, seg, moedas, ninhos) {
+  const perto = (a, b, x, z) => Math.abs(a - x) < .02 && Math.abs(b - z) < .02
+  const move = (x, z, n) => { for (const p of pecas) if (perto(p[1], p[3], x, z)) { p[1] = n[0]; p[3] = n[1]; if (n[2] != null) p[4] = n[2] } for (const b of blocos) if (perto(b[0], b[1], x, z)) { b[0] = n[0]; b[1] = n[1] } for (const s of seg) if (perto(s.x, s.z, x, z)) { s.x = n[0]; s.z = n[1] } for (const m of moedas) if (perto(m[0], m[1], x, z)) { m[0] = n[0]; m[1] = n[1] } }
+  const tira = (x, z) => { for (const [l, i, k] of [[pecas, 1, 3], [blocos, 0, 1]]) for (let q = l.length - 1; q >= 0; q--) if (perto(l[q][i], l[q][k], x, z)) l.splice(q, 1) }
+  tira(-11, 2.2) // o mercado antigo repetia a barraca do Seu Bento
+  move(-12, 9, U_(18, 18.6)); move(-20.5, 12, U_(-24.4, -5.4)); move(-5.8, 6.8, [...U_(0, 13.6), .785]) // taverna, casa azul, poco
+  move(-4.6, .4, U_(0, 0)); move(-3.4, -3.4, U_(-3.2, -9)); move(1.8, 4.2, U_(10, 8)); move(4.8, 1.4, U_(12.4, 8)) // pedra de viagem, placa das pedras, mural e rumores
+  move(-5.6, 12.4, U_(-15.6, 8.6)); move(12.6, -8.4, U_(14.4, 1.8)); move(-13.6, 5.4, U_(-20.6, 1.4)); move(1.6, 10.6, U_(-14.8, 12)); move(7.6, -11.4, U_(14.6, -9.4)); move(-15.6, 11.6, U_(21.6, 15.6)); move(-14.6, 5, U_(-13.7, -8.2)); move(-3.8, -11.8, U_(4.4, -11)) // menires, barris e a moeda
+  // o trigo e as cercas dao lugar a rua do moinho
+  const d = U_(4.5, 1.5); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) move(11.5 + j * 4.7, -13 - i * 5.1, [11.5 + j * 4.7 + d[0], -13 - i * 5.1 + d[1]]); for (let i = 1; i < 4; i++) tira(9.4 + i * 2.6, -10.2); move(13.8, -18.2, [13.8 + d[0], -18.2 + d[1]])
+  for (const n of ninhos) if (n.x === 22 && n.z === 1) { n.x = 27.5; n.z = -1 } else if (n.x === 19 && n.z === -5) { n.x = 27; n.z = -8 } else if (n.x === 18 && n.z === 6) { n.x = 23; n.z = 7 }
+  // tira arvores e pedras de cima dos setores, das ruas e das casas que mudaram
+  const casas = [[18, 18.6, 4.2], [-24.4, -5.4, 3.6], [0, 13.6, 2.6]].map(([u, v, r]) => [...U_(u, v), r]).concat(pecas.filter(p => p[0] === 'vila/building_grain').map(p => [p[1], p[3], 3.3]))
+  for (let i = pecas.length - 1; i >= 0; i--) { const [m, x, , z] = pecas[i]; if (!/^vila\/(tree|rock)/.test(m) || Math.hypot(x, z) > 32) continue; const u = (x - z) * Math.SQRT1_2, v = (x + z) * Math.SQRT1_2
+    if (SETORES.some(s => Math.abs(u - s.u) < s.w / 2 + 1.6 && v > s.v - s.h / 2 - 1.5 && v < s.v + s.h / 2 + 4) || casas.some(c => Math.hypot(x - c[0], z - c[1]) < c[2]) || trilhas.some(([a, b, p, q, w]) => { const dx = p - a, dz = q - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a - dx * t, z - b - dz * t) < w + 1.3 })) tira(x, z) }
+}
 export function mapaVila() {
   const pecas = [], blocos = []
   const R90 = Math.PI / 2
@@ -160,8 +178,9 @@ export function mapaVila() {
     let ac = null; for (let k = 0; k < 900 && !ac; k++) { const a = k * 2.4, d = Math.sqrt(k) * .8, x = cx + Math.sin(a) * d, z = cz + Math.cos(a) * d; if (regiao(x, z) === g && [0, 1, 2, 3, 4, 5, 6, 7].every(i => [1.6, 3.4].every(R => { const u = x + Math.sin(i * .785) * R, v = z + Math.cos(i * .785) * R; return base(u, v) && !agua(u, v) })) && !blocos.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + 1.9) && !seg.some(s => Math.hypot(s.x - x, s.z - z) < 7) && !ocultos.some(s => Math.hypot(s.x - x, s.z - z) < 8) && !baus.some(s => Math.hypot(s.x - x, s.z - z) < 4) && !Object.values(entradas).some(s => Math.hypot(s[0] - x, s[1] - z) < 6)) ac = [x, z] }
     if (!ac) { console.warn('sem lugar para a lanterna', g); continue } P('luz/lanterna', ac[0], ac[1], .8, 1.15, .75); S('lanterna', ac[0], ac[1], 2.8, 'Acender a lanterna', { reg: g }); for (let i = ninhos.length - 1; i >= 0; i--) if (Math.hypot(ninhos[i].x - ac[0], ninhos[i].z - ac[1]) < 8) ninhos.splice(i, 1)
   }
+  arrumaVila(pecas, blocos, seg, moedas, ninhos)
   return {
-    zona: 0, pecas, blocos, dentro: (x, z) => base(x, z) && !agua(x, z), dentroAr: base, lim: LIM, agua, fundo, regiao, anel, pontes: [...pontes, ...PASSA], estrelas, lago: LAGO, inicio: [0, 0], segredos: seg, moedas, ocultos, entradas, coletas, armadilhas: [],
+    zona: 0, setores: SETORES, pecas, blocos, dentro: (x, z) => base(x, z) && !agua(x, z), dentroAr: base, lim: LIM, agua, fundo, regiao, anel, pontes: [...pontes, ...PASSA], estrelas, lago: LAGO, inicio: [2.4, 2.4], segredos: seg, moedas, ocultos, entradas, coletas, armadilhas: [],
     brilhos, acoes: [{ t: 'descer', x: -17, z: -25.2, raio: 2.4, texto: 'Entrar na dungeon' }, ...lugares], baus, chefes: [], ninhos,
   }
 }
