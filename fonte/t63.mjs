@@ -1,0 +1,6 @@
+// video do menu: usa uma copia em webm, porque o navegador de teste nao toca mp4
+import { b, foto } from './base.mjs'; import fs from 'fs'
+const c = await b.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' }), p = await c.newPage(); p.on('pageerror', e => console.log('ERRO', e.message)); await p.route('**/ui/menu.mp4*', r => r.fulfill({ body: fs.readFileSync('/tmp/menu.webm'), contentType: 'video/webm' }))
+await p.addInitScript(() => { window.__semAto = 1 }); await p.goto('http://localhost:8080/?peer=localhost:9000'); await p.waitForFunction(() => window.__jogo && !document.querySelector('#carga')); await p.fill('input', 'Apolo'); await p.click('.ok'); await p.waitForTimeout(4000)
+const est = () => p.evaluate(() => { const f = __jogo.fundo?.(); return f && { t: f.v?.currentTime, w: f.w, video: !!f.t.isVideoTexture, parado: f.v?.paused } }); console.log(await est()); await foto(p, 'menu_video'); await p.waitForTimeout(1500); console.log(await est())
+await p.click('.j'); await p.waitForFunction(() => __jogo.J?.hv); await p.waitForTimeout(500); console.log('no jogo', await est()); await p.evaluate(() => __jogo.sair()); await p.waitForTimeout(1500); console.log('voltou', await est()); await b.close(); process.exit()

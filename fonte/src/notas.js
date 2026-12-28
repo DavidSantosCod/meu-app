@@ -1,6 +1,9 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 26, data: '28/12/2026', titulo: 'Menu novo, com fundo vivo', itens: [
+    'O menu inicial ganhou uma ilustração animada: moinho girando, cachoeira, pétalas e vagalumes. Seu herói aparece no círculo de pedra com o equipamento que está usando.',
+  ] },
   { v: 25, data: '28/12/2026', titulo: 'A praça arrumada', itens: [
     'A vila agora tem quatro setores com piso colorido e letreiro: Equipamentos, Poções, Encantamentos e Missões. Todas as barracas ficam de frente para você.',
     'Chegue perto de uma barraca para ler o que ela faz.',
