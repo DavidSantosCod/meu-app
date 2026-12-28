@@ -1,5 +1,5 @@
 // Anfitriao da partida: monstros, bau, loot e acertos. Roda igual sozinho ou em dupla.
-import { nivelMinimo, DIFS, forcaMonstro, areaDe, REGIOES, MONSTROS, CLASSES, FORMAS, HAB, TEMAS, rolarItem, pecaDeSet, matBase, visual, sortearReceita, eTorre } from './dados.js'
+import { sorteiaLinha, gradeDoNivel, nivelMinimo, DIFS, forcaMonstro, areaDe, REGIOES, MONSTROS, CLASSES, FORMAS, HAB, TEMAS, rolarItem, pecaDeSet, matBase, visual, sortearReceita, eTorre } from './dados.js'
 import { mover, cacheMapas } from './mapa.js'
 
 export class Sala {
@@ -180,8 +180,10 @@ export class Sala {
     if (Math.random() < (b.chefe ? .45 : el ? .06 : .004)) mat('d_armadura'); if (Math.random() < (b.chefe ? .3 : el ? .04 : .0025)) mat('d_arma')
     if (Math.random() < (b.chefe ? .4 : el ? .05 : .002)) this.largar(Z, ...esp(), { rec: sortearReceita(sc()) })
     if (e.n.tita) { for (const p of js.filter(p => p.zona === Z.m.zona && Math.hypot(p.x - e.x, p.z - e.z) < 30)) this.largar(Z, ...esp(), { item: rolarItem(nv, 2.2, this.cl(p), REGIOES[e.n.tita].est) }); mat('estrela', 3); mat('cristal', 4); mat('d_arma'); mat('d_armadura') }
+    // ate o andar 15 o chefe da mais o conjunto dele; o resto e qualquer conjunto da grade do andar
+    const estS = () => Z.m.zona <= 15 && Math.random() < .65 ? est : sorteiaLinha(gradeDoNivel(nv))
     if (b.chefe) { // cada jogador presente ganha uma peca do conjunto, da propria classe
-      for (const p of js.filter(p => p.zona === Z.m.zona)) { this.largar(Z, ...esp(), { item: pecaDeSet(est, this.cl(p), nv) }); if (Math.random() < .45) this.largar(Z, ...esp(), { item: pecaDeSet(est, this.cl(p), nv) }) }
+      for (const p of js.filter(p => p.zona === Z.m.zona)) { this.largar(Z, ...esp(), { item: pecaDeSet(estS(), this.cl(p), nv) }); if (Math.random() < .45) this.largar(Z, ...esp(), { item: pecaDeSet(estS(), this.cl(p), nv) }) }
       mat(b.trofeu); mat('cristal', 3); mat('estrela', 2); mat('p_' + tm.el, 4); mat('e_arma', 2); mat('e_armadura', 3); if (Math.random() < .75) mat('b_armadura'); if (Math.random() < .6) mat('b_arma'); for (const o of [...Z.mon]) if (o.n.temp) { o.vida = 0; Z.mon.splice(Z.mon.indexOf(o), 1); Z.ev.push(['some', o.id]) }
     }
     if (sorte(el ? .25 : .045)) this.largar(Z, e.x + .9, e.z, { pocao: 1 })

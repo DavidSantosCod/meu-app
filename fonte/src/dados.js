@@ -78,8 +78,13 @@ export const TIPOS = {
 }
 export const ESPACOS = ['arma', 'elmo', 'armadura', 'luvas', 'botas', 'capa', 'anel', 'amuleto']
 const DE_CLASSE = { arma: 1, elmo: 1, armadura: 1, luvas: 1, botas: 1 }
-const NOMES_EST = { base: ['do Bosque', 'da Raposa', 'da Aurora', 'do Moinho', 'da Montanha', 'da Lua', 'do Trovão', 'da Vila', 'das Ruínas', 'do Viajante', 'do Corvo'], gosma: ['Gosmenta', 'da Corte Roxa', 'do Fosso'], bosque: ['das Raízes', 'dos Esporos', 'da Clareira'], magma: ['de Basalto', 'da Fornalha', 'das Cinzas'], espectro: ['do Além', 'dos Ossos', 'da Geada'], solar: ['da Alvorada', 'do Meio-dia', 'do Oráculo'] }
-const LENDAS = ['Quebra-Aurora', 'Última Promessa', 'Voz do Trovão', 'Canção de Inverno', 'Juramento de Ferro', 'Sangue Antigo', 'Noite sem Lua', 'Coração Selvagem', 'Riso do Corvo', 'Luz Emprestada', 'Mil Passos', 'Tempestade Mansa', 'Fim da Estrada', 'Raiz do Mundo', 'Véu de Cinzas']
+// Linhas de equipamento: cada linha (visual/conjunto) tem UMA grade, sempre a mesma, e um sobrenome so. A raridade e que varia.
+export const LINHAS = { base: [0, 'da Vila'], gosma: [0, 'Gosmento'], bosque: [1, 'do Bosque'], magma: [1, 'de Magma'], espectro: [2, 'do Além'], fera: [2, 'da Fera'], corsario: [2, 'do Corsário'], solar: [3, 'do Sol'], geada: [3, 'da Geada'], abismo: [3, 'do Abismo'], engrenagem: [3, 'da Engrenagem'], dragao: [4, 'do Dragão'], trovao: [4, 'do Trovão'], sombra: [4, 'da Sombra'], xogum: [4, 'do Xogum'], farao: [4, 'do Faraó'], astral: [5, 'das Estrelas'], fenix: [5, 'da Fênix'], arcano: [5, 'Arcano'] }
+export const EST_ARMA = ['base', 'gosma', 'bosque', 'magma', 'espectro', 'solar', 'dragao', 'astral'] // linhas que tem modelo de arma
+export const BANDA = [[1, 5], [6, 10], [11, 13], [14, 20], [21, 28], [29, 99]], NIVEL_GRADE = [1, 10, 22, 35, 50, 65] // nivel das pecas de cada grade; nivel do heroi para forjar mitica
+export const gradeDoNivel = n => { const k = BANDA.findIndex(b => n <= b[1]); return k < 0 ? 5 : k }, gradeEst = est => LINHAS[est || 'base']?.[0] ?? 0
+export const sorteiaLinha = (g, tipo) => um(Object.keys(LINHAS).filter(e => LINHAS[e][0] === g && e !== 'base' && (tipo !== 'arma' || EST_ARMA.includes(e))))
+const naBanda = (n, est) => { const [a, b] = BANDA[gradeEst(est)]; return Math.max(a, Math.min(b, n)) }
 // Conjuntos: caem so do chefe de cada lugar. Com as 5 pecas de roupa, o visual do heroi muda inteiro.
 export const SETS = {
   gosma: { nome: 'Corte do Rei Gosma', chefe: 'rei', b: { 2: { vidaP: .12 }, 3: { danoP: .1, regen: .6 }, 5: { vidaP: .2, dureza: .1, area: 12 } } }, bosque: { nome: 'Ancião do Bosque', chefe: 'matriarca', b: { 2: { regen: 1 }, 3: { crit: 8, vel: 6 }, 5: { roubo: 4, danoP: .15, regen: 1.2 } } }, magma: { nome: 'Coração de Magma', chefe: 'colosso', b: { 2: { danoP: .12 }, 3: { queima: 3, dureza: .08 }, 5: { danoP: .22, area: 18, queima: 2 } } }, espectro: { nome: 'Vestes do Ceifador', chefe: 'ceifador', b: { 2: { crit: 8 }, 3: { evasao: .08, vel: 6 }, 5: { critD: .5, roubo: 4, recarga: 10 } } }, dragao: { nome: 'Dragão Rubro', receita: 1, b: { 2: { danoP: .14, vidaP: .1 }, 3: { roubo: 3, critD: .25 }, 5: { danoP: .3, dureza: .12, area: 20, velAtq: 12 } } }, astral: { nome: 'Constelação', receita: 1, b: { 2: { recarga: 10, crit: 5 }, 3: { danoP: .16, regen: 1 }, 5: { danoP: .28, recarga: 15, vel: 10, area: 25 } } }, solar: { nome: 'Guardião do Sol', chefe: 'guardiao', b: { 2: { recarga: 8 }, 3: { danoP: .12, vidaP: .12 }, 5: { danoP: .2, recarga: 12, velAtq: 15, regen: 1 } } },
@@ -111,15 +116,16 @@ export const nomeItem = i => (i.mais ? '+' + i.mais + ' ' : '') + i.nome + (i.el
 export function rolarItem(nivel, sorte = 0, classe = null, est = 'base') { sorte += Math.min(1, nivel * .03) // mais fundo, itens melhores
   let r = Math.random() * 100 / (1 + sorte), q = 0; for (const [i, lim] of [[3, 2], [2, 11], [1, 38], [0, 101]]) if (r < lim) { q = i; break }
   const tipo = um(['arma', 'arma', 'arma', 'elmo', 'elmo', 'armadura', 'armadura', 'luvas', 'botas', 'botas', 'capa', 'anel', 'amuleto'])
-  return fazerItem(tipo, classe != null && Math.random() < .65 ? classe : Math.floor(Math.random() * 3), q, nivel, { est: q && Math.random() < .75 ? est : 'base' })
+  return fazerItem(tipo, classe != null && Math.random() < .65 ? classe : Math.floor(Math.random() * 3), q, nivel, { est: gradeEst(est) === gradeDoNivel(nivel) && est !== 'base' && Math.random() < .75 ? est : 'base' })
 }
 export function fazerItem(tipo, c, q, nivel, o = {}) {
-  const t = TIPOS[tipo], cl = DE_CLASSE[tipo] ? Math.max(0, c) : -1, est = o.est || 'base', i = { id: uid(), tipo, classe: cl, q, nivel, est, extra: [] }
+  let est = o.est || 'base'; if (est === 'base' && (nivel > BANDA[0][1] || Math.random() < .35)) est = sorteiaLinha(gradeDoNivel(nivel), tipo); if (tipo === 'arma' && !EST_ARMA.includes(est)) est = sorteiaLinha(gradeEst(est), tipo); nivel = naBanda(nivel, est)
+  const t = TIPOS[tipo], cl = DE_CLASSE[tipo] ? Math.max(0, c) : -1, i = { id: uid(), tipo, classe: cl, q, nivel, est, extra: [] }
   if (tipo === 'arma') i.forma = o.forma || um(FC[cl])
   i.valor = Math.max(1, Math.round((t.base + t.porNivel * nivel) * RARIDADES[q].mult * ((o.forjado ? .98 : .88) + Math.random() * (o.forjado ? .17 : .24)))); i.extra = rolarExtras(q === 4 ? 3 : Math.min(3, q), nivel, tipo)
-  if (q === 5) i.extra = rolarExtras(3, nivel, tipo).map(([k, v]) => [k, Math.round(v * 1.4)]); const base = tipo === 'arma' ? FORMAS[i.forma].nome : t.n ? t.n[cl] : t.nome; if (o.set) { i.set = est; i.nome = base + ' · ' + SETS[est].nome } else i.nome = q === 3 ? `${um(LENDAS)} (${base})` : base + ' ' + (o.forjado ? 'da Forja' : um(NOMES_EST[est])); return i
+  if (q === 5) i.extra = rolarExtras(3, nivel, tipo).map(([k, v]) => [k, Math.round(v * 1.4)]); const base = tipo === 'arma' ? FORMAS[i.forma].nome : t.n ? t.n[cl] : t.nome; if (o.set) { i.set = est; i.nome = base + ' · ' + SETS[est].nome } else i.nome = base + ' ' + LINHAS[est][1]; return i
 }
-export const pecaDeSet = (est, classe, nivel) => fazerItem(um(['arma', 'elmo', 'elmo', 'armadura', 'armadura', 'luvas', 'luvas', 'botas', 'botas', 'capa', 'capa']), classe, 4, nivel, { est, set: 1 })
+export const pecaDeSet = (est, classe, nivel) => fazerItem(um([...(EST_ARMA.includes(est) ? ['arma'] : []), 'elmo', 'elmo', 'armadura', 'armadura', 'luvas', 'luvas', 'botas', 'botas', 'capa', 'capa']), classe, 4, nivel, { est, set: 1 })
 export const precoVenda = i => Math.round((4 + i.nivel * 3 + (i.mais || 0) * 8) * RARIDADES[i.q].mult ** 1.6)
 // ---------------- pecas miticas: so se fabricam na ferraria, depois de achar o pergaminho da receita. Custam caro.
 const MIT = (id, nome, forma, est, d, pod, mat, ouro) => ({ id, nome, tipo: 'arma', forma, classe: FORMAS[forma].c, est, q: 5, d, pod, mat, ouro })
@@ -132,10 +138,26 @@ export const RECEITAS = [
 export const receitasDe = classe => RECEITAS.filter(x => x.classe == null || x.classe === classe)
 export const sortearReceita = classe => um(receitasDe(classe)).id
 export function fabricar(h, rc) { const nv = Math.max(4, (h.andar || 1) + 2), i = fazerItem(rc.tipo, h.classe, 5, nv, { est: rc.est, set: rc.set, forma: rc.forma, forjado: 1 }); if (!rc.set) { i.nome = rc.nome; i.pod = rc.pod; i.d = rc.d } return i }
-// ---------------- grade do item (como no Lineage): depende do nivel e da raridade da peca, nao do sorteio nem do encanto
-export const GRADES = [{ n: 'NG', nome: 'Sem grade', min: 0, cor: '#7d7468' }, { n: 'D', nome: 'Grade D', min: 8, cor: '#4f8f3a' }, { n: 'C', nome: 'Grade C', min: 18, cor: '#2a86b8' }, { n: 'B', nome: 'Grade B', min: 32, cor: '#6a4fd0' }, { n: 'A', nome: 'Grade A', min: 50, cor: '#d0561c' }, { n: 'S', nome: 'Grade S', min: 75, cor: '#c01f3c' }]
+// ---------------- grade do item (como no Lineage): vem da linha da peca (LINHAS)
+export const GRADES = [{ n: 'NG', nome: 'Sem grade', cor: '#7d7468' }, { n: 'D', nome: 'Grade D', cor: '#4f8f3a' }, { n: 'C', nome: 'Grade C', cor: '#2a86b8' }, { n: 'B', nome: 'Grade B', cor: '#6a4fd0' }, { n: 'A', nome: 'Grade A', cor: '#d0561c' }, { n: 'S', nome: 'Grade S', cor: '#c01f3c' }]
 export const potencia = (q, nivel) => RARIDADES[q].mult * nivel + (RARIDADES[q].mult - 1) * 2
-export const gradeDe = i => { const p = potencia(i.q, i.nivel); let g = 0; GRADES.forEach((x, k) => { if (p >= x.min) g = k }); return g }
+export const gradeDe = i => gradeEst(i.est)
+export const nomeBase = i => i.tipo === 'arma' ? FORMAS[formaDe(i)].nome : TIPOS[i.tipo].n ? TIPOS[i.tipo].n[Math.max(0, i.classe)] : TIPOS[i.tipo].nome
+// pecas antigas: a grade vinha do nivel. Agora vem da linha: cada peca vai para uma linha da sua forca; conjuntos ficam como estao
+function arrumaGrade(i) {
+  if (!i?.tipo) return; if (i.set || i.pod) { const a = BANDA[gradeEst(i.est)][0]; if (i.nivel < a) { const k = nominal({ ...i, nivel: a }) / nominal(i); i.nivel = a; i.valor = Math.round(i.valor * k) } return }
+  const g = gradeDoNivel(i.nivel); if (gradeEst(i.est) !== g || !LINHAS[i.est] || i.tipo === 'arma' && !EST_ARMA.includes(i.est)) i.est = g ? sorteiaLinha(g, i.tipo) : 'base'; i.nome = nomeBase(i) + ' ' + LINHAS[i.est][1]
+}
+// ---------------- colecao: manequins (h.mq[conjunto][tipo]) e parede de armas (h.arm['forma_linha'])
+export const chaveArma = i => formaDe(i) + '_' + (i.est || 'base')
+const melhorDe = (h, f) => [...h.itens, ...h.bau].filter(f).sort((a, b) => poder(b) - poder(a))[0]
+const sai = (h, i) => { h.itens = h.itens.filter(x => x !== i); h.bau = h.bau.filter(x => x !== i) }
+// poe no manequim a melhor peca de cada parte; a que estava la volta para a mochila
+export function montarSet(h, s) { const m = h.mq[s] ||= {}; let n = 0; for (const t of PECAS_SET) { const i = melhorDe(h, x => x.set === s && x.tipo === t && serve(h, x)); if (!i || m[t] && poder(m[t]) >= poder(i)) continue; sai(h, i); if (m[t]) h.itens.push(m[t]); m[t] = i; n++ } if (PECAS_SET.every(t => m[t])) h.setv[s] = 1; return n }
+export const podeMontar = (h, s) => PECAS_SET.filter(t => { const i = melhorDe(h, x => x.set === s && x.tipo === t && serve(h, x)), a = h.mq[s]?.[t]; return i && (!a || poder(i) > poder(a)) }).length
+export function vestirSet(h, s) { const m = h.mq[s] || {}; for (const t of PECAS_SET) { const i = m[t], a = h.equip[t]; if (!i || !serve(h, i)) continue; delete m[t]; h.equip[t] = i; if (a) a.set && !h.mq[a.set]?.[t] ? (h.mq[a.set] ||= {})[t] = a : h.itens.push(a) } }
+export function guardarVestido(h, s) { const m = h.mq[s] ||= {}; for (const t of PECAS_SET) { const a = h.equip[t]; if (a?.set !== s || m[t]) continue; m[t] = a; delete h.equip[t] } if (PECAS_SET.every(t => m[t])) h.setv[s] = 1 }
+export function pendurar(h, k) { const i = melhorDe(h, x => x.tipo === 'arma' && chaveArma(x) === k), a = h.arm[k]; if (!i || a && poder(a) >= poder(i)) return null; sai(h, i); if (a) h.itens.push(a); h.arm[k] = i; return i }
 const nominal = i => (TIPOS[i.tipo].base + TIPOS[i.tipo].porNivel * i.nivel) * RARIDADES[i.q].mult, sorteio = i => Math.max(.88, Math.min(1.15, i.valor / nominal(i)))
 // poder: um numero so para comparar qualquer peca. Conta grade, sorteio, encanto, bonus e elemento
 export const poder = i => { const n = i.mais || 0; return Math.round(potencia(i.q, i.nivel) * 10 * sorteio(i) * (1 + n * .08 + Math.max(0, n - 6) * .05) * (1 + (i.extra || []).length * .04 + (i.el ? .05 * i.el.n : 0) + (i.pod ? .15 : 0))) }
@@ -144,12 +166,12 @@ export const LIMITE_BAU = 240
 export const proxQ = i => i.q >= 5 ? null : i.q === 3 && /anel|amuleto/.test(i.tipo) ? 5 : i.q + 1
 export const custoFusao = i => ({ ouro: Math.round([40, 120, 350, 900, 2400][i.q] * (1 + i.nivel * .05) / 5) * 5, mat: i.q === 3 ? { estrela: proxQ(i) === 5 ? 3 : 1 } : i.q === 4 ? { estrela: 3 } : {} })
 export function gruposFusao(h, q) {
-  const m = new Map(), eq = Object.values(h.equip).filter(Boolean); for (const i of [...eq, ...h.itens]) if (i.q === q) { const k = [i.tipo, i.classe, i.tipo === 'arma' ? formaDe(i) : ''].join(); m.has(k) || m.set(k, []); m.get(k).push(i) }
+  const m = new Map(), eq = Object.values(h.equip).filter(Boolean); for (const i of [...eq, ...h.itens]) if (i.q === q) { const k = [gradeDe(i), i.tipo, i.classe, i.tipo === 'arma' ? formaDe(i) : ''].join(); m.has(k) || m.set(k, []); m.get(k).push(i) }
   return [...m.values()].map(l => { l.sort((a, b) => poder(b) - poder(a)); const base = l[0], gasta = l.slice(1).filter(i => !i.mais && !i.el && !eq.includes(i)).reverse().slice(0, 2); return { l, base, gasta, veste: eq.includes(base), pronto: gasta.length === 2 && proxQ(base) != null } }).sort((a, b) => b.pronto - a.pronto || b.l.length - a.l.length)
 }
 export function evoluida(i, h) { // como a peca fica; o bonus novo so e sorteado na hora
   const q = proxQ(i), o = { ...i, q, extra: (i.extra || []).map(x => [...x]) }; o.valor = Math.max(i.valor + 1, Math.round(nominal(o) * sorteio(i))); if (q === 5) o.extra = o.extra.map(([k, v]) => [k, Math.round(v * 1.4)])
-  if (q === 4 && !o.set) { o.set = o.est = SETS[i.est]?.chefe ? i.est : temaDe(h.andar || 1).est; const t = TIPOS[i.tipo]; o.nome = (i.tipo === 'arma' ? FORMAS[formaDe(i)].nome : t.n ? t.n[i.classe] : t.nome) + ' · ' + SETS[o.set].nome } return o
+  if (q === 4 && !o.set) { o.set = o.est = SETS[i.est] ? i.est : 'gosma'; const t = TIPOS[i.tipo]; o.nome = (i.tipo === 'arma' ? FORMAS[formaDe(i)].nome : t.n ? t.n[i.classe] : t.nome) + ' · ' + SETS[o.set].nome } return o
 }
 export function fundir(h, g) {
   const i = g.base, c = custoFusao(i); if (!g.pronto || !g.gasta.every(x => h.itens.includes(x)) || !temMat(h, c)) return null; gastar(h, c); h.itens = h.itens.filter(x => !g.gasta.includes(x)); Object.assign(i, evoluida(i, h))
@@ -203,7 +225,7 @@ export const NPCS = [
 ]
 // Loja da armeira: preco de compra pelo nivel e raridade; na venda vale o mesmo preco do inventario (precoVenda). O estoque e do heroi e muda a cada dia ou nivel.
 export const precoItem = i => Math.round((40 + (i.nivel || 1) * 16) * [1, 2, 4, 8, 12, 16][i.q || 0] * (i.tipo === 'arma' ? 1.3 : 1) * (1 + (i.mais || 0) * .15) / 5) * 5
-export function estoqueLoja(h, novo) { const dia = new Date().toISOString().slice(0, 10); if (novo || !h.loja || h.loja.dia !== dia || h.loja.nv !== h.nivel) { const q = () => { const r = Math.random(); return r < .4 ? 0 : r < .8 ? 1 : r < .97 ? 2 : 3 }; h.loja = { dia, nv: h.nivel, itens: [...Object.keys(TIPOS), 'arma', 'arma'].map(t => fazerItem(t, h.classe, q(), h.nivel)) } } return h.loja.itens }
+export function estoqueLoja(h, novo) { const dia = new Date().toISOString().slice(0, 10); if (novo || !h.loja || h.loja.dia !== dia || h.loja.nv !== h.nivel) { const q = () => { const r = Math.random(); return r < .4 ? 0 : r < .8 ? 1 : r < .97 ? 2 : 3 }; h.loja = { dia, nv: h.nivel, itens: [...Object.keys(TIPOS), 'arma', 'arma'].map(t => fazerItem(t, h.classe, q(), Math.max(1, h.andar || 1))) } } return h.loja.itens }
 export const npcDoAndar = a => NPCS.find(n => n.andar === a && a > 0)
 export const resgatado = (h, id) => { const n = NPCS.find(n => n.id === id); return !n.andar || !!h.npcs?.[id] }
 // ---------------- missoes. A historia vem em ordem; as avulsas sao sorteadas pela Capita.
@@ -259,7 +281,8 @@ export function atualizar(h) {
     const b = h.classe * 27, n = {}; for (const k in h.hab) n[b + +k] = h.hab[k]; h.hab = n; h.atalhos = (h.atalhos || []).map(i => i == null ? null : b + i)
     h.esp = { [h.classe]: [0, 1, 2].filter(e => naArvore(h, h.classe, e) > 0).sort((x, y) => naArvore(h, h.classe, y) - naArvore(h, h.classe, x)) }
   }
-  h.bau ||= []; h.setv ||= {}; h.luz ||= {}; h.pets ||= {}; h.torre ||= { s: 0, d: 0 }; h.trof ||= {}; h.horta ||= []; h.ss ??= 1
+  h.bau ||= []; h.mq ||= {}; h.arm ||= {}; h.setv ||= {}; if (h.grade32 !== 1) { h.grade32 = 1; for (const i of [...h.itens, ...h.bau, ...Object.values(h.equip)]) arrumaGrade(i); delete h.loja }
+  h.luz ||= {}; h.pets ||= {}; h.torre ||= { s: 0, d: 0 }; h.trof ||= {}; h.horta ||= []; h.ss ??= 1
   if (!h.trofOk) { h.trofOk = 1; for (const [k, m] of Object.entries({ rei: 'coroa', matriarca: 'coracao', colosso: 'nucleo', ceifador: 'foice', guardiao: 'mascara' })) if (h.mat[m] || (h.hist || 0) > HISTORIA.findIndex(s => s.a === k)) h.trof[k] = 1; for (const e of Object.keys(SETS)) if (setInteiro(h) === e) h.setv[e] = 1 }
   h.pt ??= Math.max(h.nivel, gastos(h)); if (h.custo30 !== 1) { h.custo30 = 1; if (gastos(h) > h.pt) { refazer(h); h.mudou30 = 1 } } // habilidades ficaram mais caras: quem passou da conta recebe tudo de volta
   if (h.provaV !== 1) { h.provaV = 1; if (h.prova && !h.prova.sub) delete h.prova; for (const c in h.esp) if (h.esp[c].length > 1) { h.esp[c] = [h.esp[c].slice().sort((x, y) => naArvore(h, c, y) - naArvore(h, c, x))[0]]; h.mudou31 = 1 } } // missoes novas: arvores extras pedem a missao; o que ja foi aprendido continua valendo
