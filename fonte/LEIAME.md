@@ -123,3 +123,8 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **Porta dos dois**: bloco "sala selada" em `mapaDungeon` (precisa de duas pessoas de verdade, sem atalho para quem joga só).
 - **Modelos**: `blender/vida.py`, prévia com `python3 blender/ver_vida.py '<filtro>' <espaco> <colunas> /tmp/x.png`. Ícones: `skin/icones/itens3.py`.
 - Testes: `t50.mjs` (sozinho), `t51.mjs` (em dupla, até o final). Nos testes antigos a cena do ato não abre; para abrir, passe `ato:1` ao `novo()`.
+
+## App Android próprio (v22)
+- `apk/`: aplicativo mínimo (WebView em tela cheia) que abre o jogo publicado; não depende do Chrome. `bash apk/montar.sh` gera `site/Eldoria.apk`. O jogo se atualiza sozinho pela internet: só refaça o APK se mudar a pasta `apk/`.
+- **Guarde `apk/eldoria.keystore`** (não vai para o GitHub). Sem ela, não dá para atualizar o app por cima do instalado.
+- O jogo reconhece o app por `EldoriaApp` no user agent (`noApk` em `src/tela.js`). Voltar do Android chama `window.__voltar`. Heróis do Chrome chegam por `#herois=`. Teste: `t55.mjs`.

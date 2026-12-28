@@ -3,7 +3,8 @@ import { janela, fecharJanela, aviso } from './ui.js'
 const raiz = document.documentElement, pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen, CH = 'rpgcoop.tela'
 import { toque } from './cfg.js'
 export { toque }
-export const ehApp = () => matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches && !document.fullscreenElement || navigator.standalone === true
+export const noApk = /EldoriaApp\//.test(navigator.userAgent) // aplicativo proprio (pasta apk/)
+export const ehApp = () => noApk || matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches && !document.fullscreenElement || navigator.standalone === true
 export const cheia = () => !!(document.fullscreenElement || document.webkitFullscreenElement)
 const iphone = /iPhone|iPod/.test(navigator.userAgent) || /iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1
 export const podeCheia = () => !!pedir && document.fullscreenEnabled !== false && !ehApp()
@@ -27,6 +28,7 @@ navigator.getInstalledRelatedApps?.().then(l => { jaTem = l.length > 0; mudou() 
 const urlJogo = () => location.origin + location.pathname
 export const podeInstalar = () => !ehApp()
 export async function instalar() {
+  if (/Android/.test(navigator.userAgent)) return baixarApp()
   if (convite) { const c = convite; convite = window.__conv = null; c.prompt(); await c.userChoice.catch(() => {}); return mudou() }
   const android = /Android/.test(navigator.userAgent), chrome = android && /Chrome\//.test(navigator.userAgent) && !/MiuiBrowser|SamsungBrowser|OPR|EdgA|Firefox/.test(navigator.userAgent) && !dentroDeApp
   const passos = iphone ? ['Abra o jogo no Safari e toque em Compartilhar (o quadrado com a seta para cima).', 'Escolha “Adicionar à Tela de Início” e confirme.', 'Abra pelo ícone Eldoria e vire o celular: ele abre sem a barra do navegador.']
@@ -38,4 +40,11 @@ export async function instalar() {
   const d = janela(`<ol class="passos">${passos.map(p => `<li>${p}</li>`).join('')}</ol>${iphone ? '<p class="nota">No iPhone, use Backup para levar o herói ao app.</p>' : '<p class="nota">Os heróis salvos no Chrome aparecem também no app.</p>'}<div class="dois">${abre ? '<button class="bt p g">Abrir no Chrome</button>' : ''}<button class="bt p amarelo c">Entendi</button></div>`, jaTem ? 'Já instalado' : 'Instalar como app', 'media'); d.querySelector('.c').onclick = fecharJanela
   if (abre) d.querySelector('.g').onclick = () => { location.href = `intent://${urlJogo().replace(/^https?:\/\//, '')}#Intent;scheme=https;package=com.android.chrome;end` }
 }
+// Android: o icone instalado pelo Chrome nao abre em alguns Xiaomi/Poco; o aplicativo proprio nao depende do Chrome.
+function baixarApp() {
+  const d = janela(`<ol class="passos"><li>Toque em <b>Baixar o app</b> e abra o arquivo <b>Eldoria.apk</b> quando terminar.</li><li>Se o celular perguntar, permita instalar apps desta fonte. O Play Protect pode avisar que não conhece o app: escolha instalar assim mesmo.</li><li>Depois de instalar, volte aqui e toque em <b>Levar meus heróis</b>.</li></ol><p class="nota">Já tinha um ícone Eldoria que não abria? Desinstale o antigo antes.</p><div class="dois"><a class="bt p g" href="Eldoria.apk" download="Eldoria.apk">Baixar o app</a><button class="bt p amarelo l">Levar meus heróis</button></div>${convite ? '<button class="bt p amarelo k">Instalar pelo Chrome</button>' : ''}`, 'App do Eldoria', 'media')
+  d.querySelector('.l').onclick = () => { location.href = `intent://${urlJogo().replace(/^https?:\/\//, '')}?app=1${levar()}#Intent;scheme=https;package=com.davidsantos.eldoria;end` }
+  d.querySelector('.k')?.addEventListener('click', async () => { const c = convite; if (!c) return; convite = window.__conv = null; c.prompt(); await c.userChoice.catch(() => {}); mudou() })
+}
+let levar = () => ''; export const quandoLevar = f => { levar = f }
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {})

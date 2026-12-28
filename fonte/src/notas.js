@@ -1,6 +1,11 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 22, data: '28/12/2026', titulo: 'App próprio para Android', itens: [
+    'O Eldoria agora tem um aplicativo de verdade para Android, que não depende do Chrome. Toque em Instalar app para baixar.',
+    'O botão Levar meus heróis passa o seu progresso do navegador para o aplicativo.',
+    'A tecla F dos avisos de ação ficou nítida: letra maior, sem sombra.',
+  ] },
   { v: 21, data: '28/12/2026', titulo: 'Barra mais leve', itens: ['No computador, a barra de ações perdeu a moldura de madeira: ficaram só os espaços, no mesmo estilo dos ícones da direita.'] },
   { v: 20, data: '28/12/2026', titulo: 'A rainha sem aurora', itens: [
     'A história ganhou quatro atos, uma vilã e um final. Vésper espera no Trono sem Sol; antes, acendam as oito lanternas, uma em cada região.',

@@ -25,6 +25,9 @@ const CH = 'rpgcoop.v1'
 export const save = { herois: [], atual: 0, ler() { try { Object.assign(this, JSON.parse(localStorage.getItem(CH)) || {}) } catch {} this.herois = (this.herois || []).filter(h => h && h.id).map(atualizar); this.atual = Math.min(this.atual | 0, Math.max(0, this.herois.length - 1)) }, gravar() { try { localStorage.setItem(CH, JSON.stringify({ herois: this.herois, atual: this.atual })) } catch {} }, get h() { return this.herois[this.atual] } }
 const paraCodigo = h => 'RPG1.' + btoa(unescape(encodeURIComponent(JSON.stringify(h))))
 function deCodigo(c) { const h = JSON.parse(decodeURIComponent(escape(atob(c.trim().replace(/^RPG1\./, ''))))); if (!h.id || !CLASSES[h.classe]) throw 0; const b = novoHeroi(h.nome, h.genero ? 1 : 0, h.classe); return atualizar({ ...b, v: undefined, ...h, itens: Array.isArray(h.itens) ? h.itens : [], equip: h.equip || {} }) }
+// herois do Chrome para o aplicativo: vao no proprio endereco (#herois=, que nao vai para a internet), depois do sinal, e so entram se forem mais novos
+Tela.quandoLevar(() => save.herois.length ? '#herois=' + encodeURIComponent(save.herois.map(paraCodigo).join('~')) : '')
+export function trazerHerois() { const q = new URLSearchParams(location.hash.slice(1)).get('herois'); if (!q || !Tela.noApk) return 0; let n = 0; for (const c of q.split('~')) try { if (guardar(deCodigo(c))) n++ } catch {} history.replaceState(null, '', './?app=1'); if (n) setTimeout(() => aviso(n > 1 ? `${n} heróis chegaram!` : 'Seu herói chegou!', 1), 1500); return 1 }
 export function guardar(h, visita) { atualizar(h); const i = save.herois.findIndex(o => o.id === h.id); if (i < 0) { save.herois.push({ ...h, visita }); save.gravar(); return true } if ((h.total || 0) >= (save.herois[i].total || 0)) { save.herois[i] = { ...h, visita: save.herois[i].visita }; save.gravar(); return true } return false }
 
 // ---------------- menu inicial

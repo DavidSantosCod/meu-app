@@ -208,3 +208,6 @@ input:not([type=range]),textarea{width:100%;border:.17rem solid #b9793a;backgrou
 .pc #acoes .cd{inset:0;border-radius:.5rem}
 .pc #b-acao{bottom:calc(var(--b) + 4.1rem)}body.apertado #b-acao,body.apertado #feed{bottom:calc(var(--b) + 4.1rem)}.pc #b-dupla{bottom:calc(var(--b) + 5rem)}
 .pc #acoes #a-pocao>b,.pc #acoes #a-carga>b{position:absolute;left:auto;bottom:auto;right:-.35rem;top:-.45rem;min-width:1.2rem;padding:0 .25rem;background:var(--marrom);color:var(--creme);border:.07rem solid #b9793a;border-radius:1rem;font-size:.75rem;line-height:1.05rem;text-align:center;z-index:1}
+#b-acao kbd{text-shadow:none!important;background:#fff8e4;color:#2a170b;font-weight:800;font-size:1.2rem;line-height:1.7rem;min-width:1.8rem;height:1.8rem;padding:0 .45rem;text-align:center;border:0;border-radius:.4rem;box-shadow:0 .16rem 0 #b98a3f}
+.pc #b-acao{text-shadow:0 .08rem 0 #2a170b}
+a.bt{display:grid;place-items:center;text-decoration:none}
