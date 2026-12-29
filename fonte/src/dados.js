@@ -366,7 +366,9 @@ export const setInteiro = h => { const s = h.equip.elmo?.set; return s && PECAS_
 // Resumo do visual, enviado aos outros aparelhos
 // o visual vem da linha: as 5 roupas iguais bastam, em qualquer raridade. Os bonus continuam so das pecas de conjunto e miticas (i.set)
 export const linhaInteira = h => { const e = h.equip.elmo?.est; return e && SETS[e] && PECAS_SET.every(p => h.equip[p]?.est === e) ? e : null }
-export const visual = h => { const a = h.equip.arma; return { k: h.classe === 3 ? 3 : 0, p: h.pet || 0, f: formaDe(a || { classe: h.classe }), e: a?.est || 'base', q: a?.q || 0, m: a?.mais || 0, l: a?.el ? [a.el.t, a.el.n] : 0, s: h.semSkin ? 0 : linhaInteira(h) || 0, c: h.equip.capa ? SETS[h.equip.capa.est]?.capa || h.equip.capa.est || 'base' : 0 } }
+// menor encanto das 5 roupas, quando todas passaram de +16: acende o campo celestial em volta do heroi
+export const setCeu = h => { const m = Math.min(...PECAS_SET.map(p => h.equip[p]?.mais || 0)); return m >= MAX_MAIS ? m : 0 }
+export const visual = h => { const a = h.equip.arma; return { k: h.classe === 3 ? 3 : 0, p: h.pet || 0, f: formaDe(a || { classe: h.classe }), e: a?.est || 'base', q: a?.q || 0, m: a?.mais || 0, a: setCeu(h), l: a?.el ? [a.el.t, a.el.n] : 0, s: h.semSkin ? 0 : linhaInteira(h) || 0, c: h.equip.capa ? SETS[h.equip.capa.est]?.capa || h.equip.capa.est || 'base' : 0 } }
 export function atributos(h, bs = []) {
   const c = CLASSES[h.classe], nb = h.nivel - 1 + (h.leg || 0) * LEGADO, s = { vida: c.vida + c.porNivel * nb, dano: c.dano + c.danoNivel * nb, defesa: 0, crit: 8 + (c.crit || 0), critD: 1.8 + (c.critD || 0), vel: 0, velAtq: 0, recarga: 0, roubo: 0, evasao: 0, queima: 0, perfura: 0, dureza: 0, regen: 0, area: 0, folego: 0, congela: 0, elem: 0, danoP: 0, vidaP: 0, esqP: 0, inv: 0, invT: 0, benT: 0 }
   const soma = (o, k = 1) => { for (const e in o) s[e] = (s[e] || 0) + o[e] * k }

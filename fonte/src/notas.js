@@ -1,6 +1,7 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 49, data: '29/12/2026', titulo: 'Celestial na cor do elemento', itens: ['O brilho celestial da arma agora segue a cor do elemento dela: auréola, lâmina, estrelas, círculo e asas. Sem elemento, continua dourado.', 'Com elmo, peito, luvas, botas e capa em +16 ou mais, uma área de luz cerca o herói, também na cor do elemento.'] },
   { v: 48, data: '29/12/2026', titulo: 'Visual do conjunto em qualquer raridade', itens: ['Vestir as 5 peças da mesma linha (elmo, peito, luvas, botas e capa) agora muda o visual do herói, sejam elas raras, épicas ou lendárias. Antes só valia para as peças "De conjunto".', 'Os bônus do conjunto continuam sendo das peças "De conjunto" e Míticas. O inventário mostra quantas peças faltam.'] },
   { v: 47, data: '29/12/2026', titulo: 'Brilho celestial e o caminho até +20', itens: [
     'Arma +16 ganha brilho celestial: lâmina de luz, auréola e estrelas em volta. Em +18 acende um círculo de luz no chão, e em +20 abrem asas de luz.',

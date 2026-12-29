@@ -1,4 +1,4 @@
-import { vestirCeu } from './celestial.js'
+import { vestirCeu, campoCeu, paleta } from './celestial.js'
 import { tabuleta, flamula, calcamento } from './tabuletas.js'
 import { escudoDe, TEM_ESCUDO } from './escudos.js'
 import { armaDe, EST_NOVAS, FORMAS_N } from './armas.js'
@@ -250,13 +250,13 @@ export class Heroi {
     else { if (classe === 2) { const ch = chapeuDe(vis.k === 3 ? '#7a3fd0' : genero ? null : '#4f8a34'); ch.scale.setScalar(.98); ch.position.set(pos(O.Head).x, 1.79, pos(O.Head).z - .02); ch.rotation.x = -.3; prender(ch, O.Head) } if (classe === 1 && !vis.c) { const q = peca('armas/quiver'), b = O.Spine2 || O.Spine1; q.scale.setScalar(.95); q.position.copy(pos(b)).add(V3(-.05, .08, -.3)); q.rotation.set(.1, 0, .5); prender(q, b) } }
     if (vis.c) { const c = this.capa = new T.Group(), m = feito('set/capa_' + vis.c); c.position.copy(m.position); m.position.set(0, 0, 0); c.add(m); prender(c, O.Spine2 || O.Spine1); this.capaQ = c.quaternion.clone() }
     if (globalThis.__cartum) cartum(this.raiz)
-    this.encanto(vis)
+    this.encanto(vis); if (vis.a > 15) this.campo = campoCeu(this, vis.a, vis.l ? ELEM[vis.l[0]]?.cor : null)
     const A = this.aura = brilho(0xffffff, 3); A.position.y = .5; A.visible = false; this.raiz.add(A); if (vis.s) { this.cs = feitosCor[vis.s]; const c = chaoBrilho(this.cs, 3.2, .38); this.raiz.add(c); this.halo = c }
   }
   // Brilho do encantamento: +4 azul fraco, +7 azul forte, +10 violeta, +13 dourado. Com pedra, a cor e a do elemento.
   encanto(v) {
     const n = v.m || 0, el = v.l ? ELEM[v.l[0]] : null; if (n < 4 && !el) return
-    if (n > 15) { this.enc = { cor: '#ffe9a8', cs: ['#ffffff', '#ffe07a', '#a8ecff', ...(el ? [el.cor] : [])], f: .55 + (n - 16) * .1, el: 'ceu', pt: this.pontas() }; this.ceu = vestirCeu(this, n, el?.cor, halo); return }
+    if (n > 15) { const C = paleta(el?.cor); this.enc = { cor: el ? C.c : '#ffe9a8', cs: ['#ffffff', C.c, C.s, C.f], f: .55 + (n - 16) * .1, el: 'ceu', pt: this.pontas() }; this.ceu = vestirCeu(this, n, el?.cor, halo, v.a > 15); return }
     const cor = el ? el.cor : n > 12 ? '#ffb03a' : n > 9 ? '#c06bff' : '#4fa8ff', f = Math.min(1, (n >= 4 ? .3 + (n - 4) * .08 : 0) + (el ? .28 + v.l[1] * .07 : 0)); this.enc = { cor, cs: el?.cs || [cor, '#ffffff'], f, el: v.l?.[0] }
     const mt = matEncanto(cor, f); this.matE = mt; this.arma.children[0].children.slice().forEach(o => { const c = new T.Mesh(o.geometry, mt); c.renderOrder = 5; this.arma.children[0].add(c) });
     const pt = /arco/.test(this.forma) ? [-.6, -.2, .2, .6] : this.forma === 'orbe' ? [0] : this.forma === 'besta' ? [0] : this.forma === 'espada' ? [.35, .65, .95] : this.forma === 'varinha' ? [.55] : [.75, 1]; this.enc.pt = pt; for (const y of pt) { const s = halo(cor, .6 + f * .6); s.position.y = y; s.material.opacity = .3 + f * .4; this.arma.add(s) }
@@ -361,7 +361,7 @@ export class Heroi {
     if (this.flecha) { const v = this.ativo && !rl && c.puxa; this.flecha.visible = !!v; if (v) { this.o.RightHand.getWorldPosition(tv).applyMatrix4(tm); tv2.copy(this.arma.position).sub(tv).normalize(); this.flecha.position.copy(tv).addScaledVector(tv2, .42); this.flecha.quaternion.setFromUnitVectors(tv3.set(0, 0, 1), tv2) } }
     if (this.capa) { const al = rl ? 0 : .06 + Math.min(1.05, this.vel * .13) + Math.sin(this.t * (this.vel > .6 ? 11 : 1.7)) * (this.vel > .6 ? .06 : .025); this.capaA += (al - this.capaA) * Math.min(1, dt * 7); this.capa.quaternion.copy(this.capaQ); this.capa.rotateX(this.capaA) }
     if (this.matE) this.matE.uniforms.t.value = this.t
-    this.ceu?.(this.t)
+    this.ceu?.(this.t); this.campo?.(this.t)
     if (this.cgT > 0) this.carregar(dt)
     if (this.classe === 0 || this.giro) this.lastro(dt, this.ativo || this.giro > 0)
     if (this.fl != null) { this.fl -= dt; const v = this.fl > 0; this.malha.material.emissive.setHex(v ? 0xaa2211 : 0); if (!v) this.fl = null }
