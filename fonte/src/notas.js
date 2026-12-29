@@ -1,6 +1,16 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 44, data: '29/12/2026', titulo: 'Barras, modo automático e pausa', itens: [
+    'Agora são três barras de habilidades. Troque pelo botão com o número ou com a tecla Tab. Em Habilidades, escolha a barra antes de escolher o botão.',
+    'Poção, soulshot e buffs saíram da barra e ganharam lugar próprio, com Alt+1, Alt+2 e Alt+3. As barras ficam só para as habilidades.',
+    'Modo automático: a poção é bebida na porcentagem de vida que você escolher, o soulshot sai em todo golpe e os buffs se renovam na luta. Botão direito no ícone liga e desliga; no celular, segure o ícone ou toque na engrenagem.',
+    'O fôlego dura bem mais: cerca de 14 segundos correndo em luta e quase 30 fora dela. Esquivar e pular gastam metade, e ele volta mais rápido.',
+    'Arraste habilidades e itens (armas, poção, cargas, mapa) para a barra. No PC são 8 espaços, nas teclas 1 a 8; no celular são 6, e basta segurar o ícone e arrastar. Para tirar, arraste para fora.',
+    'Duas armas na barra: um toque troca de uma para a outra no meio da luta.',
+    'Pergaminhos de encantar também se fundem: 3 comuns viram 1 bênção, e 3 bênçãos viram 1 divino. Fica na ferraria, em Fundir 3 em 1, e na tela de encantar.',
+    'O jogo pausa ao abrir um menu quando você joga sozinho. Dá para desligar em Ajustes.',
+    'Na ferraria, a aba Criar agora também faz peças Míticas, acima das Lendárias.'] },
   { v: 43, data: '29/12/2026', titulo: 'Combos, eventos e desafio da semana', itens: [
     'Combos entre as classes: um deixa o efeito no monstro e o outro completa com o golpe certo. São 6, como Estilhaço (congelado + golpe de guerreiro ou arqueiro) e Condução (molhado ou congelado + raio). Dá para fazer sozinho, mas em dupla é bem mais forte. A lista fica na janela de habilidades, botão Combos.',
     'Eventos no mapa aberto: de tempos em tempos a vila é invadida, uma caravana pede escolta ou um portal das sombras se abre. O aviso aparece no topo da tela, com a direção e a distância, e o lugar fica marcado no mapa.',

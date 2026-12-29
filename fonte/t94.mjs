@@ -1,0 +1,5 @@
+import { b, novo } from './base.mjs'
+const p = await novo('p', { viewport: { width: 1366, height: 768 } }, ''); p.on('pageerror', e => console.log('ERRO', e.message)); await p.fill('.pm input', 'M'); await p.locator('.classes button').nth(3).click(); await p.click('.pm .ok'); await p.click('.pm .j'); await p.waitForFunction(() => __jogo.J?.hv); await p.waitForTimeout(800)
+await p.evaluate(() => { const h = __jogo.J.h; h.nivel = 60; h.andar = 20; h.ouro = 90000; h.npcs.ferreiro = 1; for (const k of ['ouro_b', 'cristal', 'estrela', 'runa', 'coroa', 'ferro']) h.mat[k] = 60; __jogo.conversar('ferreiro') }); await p.waitForTimeout(500)
+await p.locator('.rar', { hasText: 'Mítico' }).click(); await p.waitForTimeout(300); await p.screenshot({ path: '/tmp/m1.png' }); await p.locator('.bt', { hasText: /^Forjar$/ }).click(); await p.waitForTimeout(2600); await p.screenshot({ path: '/tmp/m2.png' }); console.log(await p.evaluate(() => { const h = __jogo.J.h, i = h.itens.at(-1); return JSON.stringify([i, h.ouro, h.mat.estrela, h.mat.coroa]) }))
+await b.close(); process.exit()

@@ -1,9 +1,9 @@
 // Controle de videogame (Xbox, PlayStation ou generico, pela Gamepad API do navegador): joga e navega nos menus.
 // No jogo: analogico anda, direito mira, A pula, B esquiva (segurado corre), X ataca, Y interage, LB RB LT RT habilidades,
-// cruz: cima pocao, direita mochila, baixo habilidades, esquerda missoes. Start ajustes, Select mapa. Nos menus: cruz escolhe, A confirma, B volta.
-const NOMES = { Q: '✚↑', F: 'LB', R: 'RB', T: 'LT', C: 'RT', Clique: 'X', Shift: 'B', 'Espaço': 'A', I: '✚→', K: '✚↓', J: '✚←', M: 'Sel', Esc: 'Start', E: 'Y', G: 'L3', X: 'R3' }, PS = { LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', X: '□', B: '○', A: '✕', Y: '△', Sel: 'Share' }
+// cruz: cima pocao (segurar: buffs), direita mochila, baixo troca a barra (segurar: habilidades), esquerda missoes. Start ajustes, Select mapa. Nos menus: cruz escolhe, A confirma, B volta.
+const NOMES = { 1: 'LB', 2: 'RB', 3: 'LT', 4: 'RT', 'Alt+1': '✚↑', 'Alt+2': 'L3', 'Alt+3': '✚↑ …', Tab: '✚↓', Q: '✚↑', F: 'LB', R: 'RB', T: 'LT', C: 'RT', Clique: 'X', Shift: 'B', 'Espaço': 'A', I: '✚→', K: '✚↓ …', J: '✚←', M: 'Sel', Esc: 'Start', E: 'Y', G: 'L3', X: 'R3' }, PS = { LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', X: '□', B: '○', A: '✕', Y: '△', Sel: 'Share' }
 export const pad = { on: false, x: 0, y: 0, mx: 0, my: 0, atq: false, corre: false, nome: t => t }
-let ps = false, ant = [], bT = 0, rep = 0, foco = null, onde = null, trava = 0
+const seg = {}; let ps = false, ant = [], bT = 0, rep = 0, foco = null, onde = null, trava = 0
 const $ = s => document.querySelector(s), rotulo = t => { const n = NOMES[t] || t; return ps ? n.replace(/^(LB|RB|LT|RT|X|B|A|Y|Sel)$/, k => PS[k]) : n }
 pad.nome = t => pad.on ? rotulo(t) : t
 function modo(on) { if (pad.on === on) return; pad.on = on; document.body.classList.toggle('pad', on); for (const k of document.querySelectorAll('#hud kbd, #acoes kbd, #cantos kbd, #b-acao kbd')) { k.dataset.t ||= k.textContent; k.textContent = on ? rotulo(k.dataset.t) : k.dataset.t } if (!on) { limpa(); Object.assign(pad, { x: 0, y: 0, mx: 0, my: 0, atq: false, corre: false }) } }
@@ -39,6 +39,6 @@ export function lerControle(dt, a) {
   else { limpa(); onde = null
     if (a.emJogo()) { const d = Math.max(1, Math.hypot(x, y)); pad.x = x / d; pad.y = y / d; pad.mx = rx; pad.my = ry; pad.atq = B[2]
       if (ap(1)) bT = performance.now(); if (solto(1) && bT && !pad.corre) a.esquivar(); pad.corre = !!(B[1] && bT && performance.now() - bT > 190)
-      if (ap(0)) a.pular(); if (ap(3)) a.agir(); [4, 5, 6, 7].forEach((b, k) => ap(b) && a.usar(k)); if (ap(12)) a.beber(); if (ap(15)) a.mochila(); if (ap(13)) a.arvore(); if (ap(14)) a.missoes(); if (ap(8)) a.mapa(); if (ap(10)) a.carga(); if (ap(11)) a.dupla(); if (ap(9)) a.menu() } }
+      if (ap(0)) a.pular(); if (ap(3)) a.agir(); [4, 5, 6, 7].forEach((b, k) => ap(b) && a.usar(k)); for (const [b, curto, longo] of [[12, a.beber, a.buffs], [13, a.barra, a.arvore]]) { if (ap(b)) seg[b] = performance.now(); if (B[b] && seg[b] && performance.now() - seg[b] > 420) { seg[b] = 0; longo() } if (solto(b) && seg[b]) { seg[b] = 0; curto() } } if (ap(15)) a.mochila(); if (ap(14)) a.missoes(); if (ap(8)) a.mapa(); if (ap(10)) a.carga(); if (ap(11)) a.dupla(); if (ap(9)) a.menu() } }
   ant = B
 }

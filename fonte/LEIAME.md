@@ -149,3 +149,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **v41**: um espírito por vez (`invocar`, `dispensar`, `devolver` em `src/sala.js`).
 - **v42**: removido o furo nas paredes (`furo`/`furar`) da câmera livre, a pedido.
 - **v43**: combos (`COMBOS` em dados.js, `combo` em acontece.js), eventos do mapa (`acontece.js` no servidor, `eventos.js` na tela), desafio da semana (`REGRAS`/`desafioSemana` em aventura.js, zona 953) e armas dos 11 conjuntos (`armas.js`, ícones em `site/ui/armas.webp`).
+- **v44**: três barras (`h.barras`, `h.barra`; `h.atalhos` é sempre a ativa), apoio e automático (`auto.js`, `h.aut`), fôlego maior e forja mítica na aba Criar (`receita(tipo, 5, nivel)`). Barra de 8 com habilidades e itens (`atalhos.js`), arrastar (`arrasta.js`), fusão de pergaminhos (`fundirPerg`) e pausa (`cfg.pausa`, `pausado()`).

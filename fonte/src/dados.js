@@ -190,11 +190,15 @@ export function encantar(h, i, bento) { // devolve 'ok', 'volta' ou 'quebra'
   if (Math.random() * 100 < chance(alvo, bento)) { i.mais = alvo; return 'ok' } if (bento) { i.mais = SEGURO; return 'volta' }
   h.itens = h.itens.filter(o => o !== i); if (h.equip[i.tipo] === i) delete h.equip[i.tipo]; somaMat(h, { cristal: 2 + i.q * 2 + alvo, estrela: i.q > 1 ? 1 : 0 }); return 'quebra'
 }
+// fundir pergaminhos: 3 de um viram 1 do proximo (comum, abencoado, divino)
+export const FUNDE_PERG = { e_arma: 'b_arma', b_arma: 'd_arma', e_armadura: 'b_armadura', b_armadura: 'd_armadura' }
+export function fundirPerg(h, k, n = 1) { n = Math.min(n, Math.floor((h.mat[k] || 0) / 3)); if (n < 1 || !FUNDE_PERG[k]) return 0; h.mat[k] -= n * 3; somaMat(h, { [FUNDE_PERG[k]]: n }); return n }
 export const custoElem = i => { const n = i.el?.n || 0; return { pedras: [2, 4, 7, 11, 16][n], ouro: 60 * (n + 1) * (n + 1), chance: [100, 90, 75, 60, 45][n] } }
 export function porElem(h, i, t) { const novo = i.el?.t !== t, c = custoElem(novo ? {} : i); if (!novo && i.el.n >= 5 || (h.mat['p_' + t] || 0) < c.pedras || h.ouro < c.ouro) return null; h.mat['p_' + t] -= c.pedras; h.ouro -= c.ouro; if (Math.random() * 100 >= c.chance) return 'falha'; i.el = { t, n: novo ? 1 : i.el.n + 1 }; return 'ok' }
 // ---------------- ferraria
 const CUSTO_TIPO = { arma: ['ferro', 'madeira'], elmo: ['ferro', 'couro'], armadura: ['couro', 'ferro'], luvas: ['couro', 'essencia'], botas: ['couro', 'gosma'], capa: ['couro', 'esporo'], anel: ['ferro', 'essencia'], amuleto: ['couro', 'runa'] }
-export function receita(tipo, q, nivel) { const [a, b] = CUSTO_TIPO[tipo], c = { [a]: 3 + q * 2, [b]: 2 + q * 2 }; if (q >= 2) { c.cristal = q === 2 ? 2 : 4; c.ouro_b = q === 2 ? 2 : 5 } if (q === 3) { c.estrela = 2; c.trofeu = 1 } return { mat: c, ouro: Math.round([0, 60, 180, 500][q] * (1 + nivel * .12)) } }
+export function receita(tipo, q, nivel) { if (q === 5) return { mat: { ouro_b: 16, cristal: 20, estrela: 8, trofeu: 3, runa: 12 }, ouro: Math.round(2600 * (1 + nivel * .1) / 10) * 10 } // mitica sem pergaminho: linha sorteada e mais cara
+  const [a, b] = CUSTO_TIPO[tipo], c = { [a]: 3 + q * 2, [b]: 2 + q * 2 }; if (q >= 2) { c.cristal = q === 2 ? 2 : 4; c.ouro_b = q === 2 ? 2 : 5 } if (q === 3) { c.estrela = 2; c.trofeu = 1 } return { mat: c, ouro: Math.round([0, 60, 180, 500][q] * (1 + nivel * .12)) } }
 export const qtdTrofeu = h => TROFEUS.reduce((s, t) => s + (h.mat?.[t] || 0), 0)
 export const temMat = (h, c) => h.ouro >= c.ouro && Object.entries(c.mat).every(([k, n]) => (k === 'trofeu' ? qtdTrofeu(h) : h.mat?.[k] || 0) >= n)
 export function gastar(h, c) { h.ouro -= c.ouro; for (let [k, n] of Object.entries(c.mat)) { if (k === 'trofeu') k = TROFEUS.reduce((a, b) => (h.mat[b] || 0) > (h.mat[a] || 0) ? b : a); h.mat[k] -= n } }
@@ -274,12 +278,12 @@ export function missoesDoDia(h) {
 export const COLETAS = { ferro: { da: 'ferro', texto: 'Minerar ferro' }, ouro: { da: 'ouro_b', texto: 'Minerar ouro' }, cristal: { da: 'cristal', texto: 'Minerar cristal' }, erva: { da: 'erva', texto: 'Colher erva' }, erva_fria: { da: 'erva_fria', texto: 'Colher erva fria' }, erva_sol: { da: 'erva_sol', texto: 'Colher erva do sol' } }
 // ---------------- heroi
 export const xpPara = n => Math.round(40 + n * 32 + n * n * 3.2)
-export const NIVEL_MAX = 100, ATALHOS = 4
-export const novoHeroi = (nome, genero, classe) => ({ v: 3, id: uid(), nome, genero, classe, nivel: 1, xp: 0, total: 0, ouro: 20, pocoes: 3, andar: 1, itens: [], equip: {}, mat: {}, hab: {}, atalhos: [null, null, null, null], cls: [classe], esp: {}, pt: 1, npcs: {}, hist: 0, mis: [], rec: {}, seg: {}, reg: {} })
+export const NIVEL_MAX = 100, ATALHOS = 8, BARRAS = 3
+export const novoHeroi = (nome, genero, classe) => ({ v: 3, id: uid(), nome, genero, classe, nivel: 1, xp: 0, total: 0, ouro: 20, pocoes: 3, andar: 1, itens: [], equip: {}, mat: {}, hab: {}, atalhos: Array(ATALHOS).fill(null), cls: [classe], esp: {}, pt: 1, npcs: {}, hist: 0, mis: [], rec: {}, seg: {}, reg: {} })
 // Ate a v35 a tela de criar deixava todo heroi registrado como guerreiro por dentro. Aqui ele volta a ser da classe escolhida:
 // os pontos voltam, e as pecas de guerreiro que ele juntou por causa do erro viram pecas da classe dele, com a mesma forca
 function consertaClasse(h) {
-  const c = h.classe; h.cls = [c]; h.hab = {}; h.esp = {}; h.atalhos = Array(ATALHOS).fill(null); if (h.prova) delete h.prova; h.bau ||= []; h.mudou36 = 1
+  const c = h.classe; h.cls = [c]; h.hab = {}; h.esp = {}; h.atalhos = Array(ATALHOS).fill(null); delete h.barras; if (h.prova) delete h.prova; h.bau ||= []; h.mudou36 = 1
   h.itens.push(...Object.values(h.arm || {})); h.arm = {}; const troca = i => { if (!i || !DE_CLASSE[i.tipo] || i.classe === veste(c)) return; const antes = nomeBase(i), de = i.classe; if (i.tipo === 'arma') i.forma = FC[c][Math.max(0, FC[Math.max(0, de)].indexOf(formaDe(i))) % FC[c].length]; i.classe = veste(c); if (i.nome && !i.pod) i.nome = i.nome.replace(antes, nomeBase(i)) }
   for (const i of [...h.itens, ...h.bau, ...Object.values(h.equip), ...Object.values(h.mq || {}).flatMap(m => Object.values(m))]) troca(i)
 }
@@ -298,10 +302,19 @@ export function atualizar(h) {
   if (!h.trofOk) { h.trofOk = 1; for (const [k, m] of Object.entries({ rei: 'coroa', matriarca: 'coracao', colosso: 'nucleo', ceifador: 'foice', guardiao: 'mascara' })) if (h.mat[m] || (h.hist || 0) > HISTORIA.findIndex(s => s.a === k)) h.trof[k] = 1; for (const e of Object.keys(SETS)) if (setInteiro(h) === e) h.setv[e] = 1 }
   h.pt ??= Math.max(h.nivel, gastos(h)); if (h.custo30 !== 1) { h.custo30 = 1; if (gastos(h) > h.pt) { refazer(h); h.mudou30 = 1 } } // habilidades ficaram mais caras: quem passou da conta recebe tudo de volta
   if (h.provaV !== 1) { h.provaV = 1; if (h.prova && !h.prova.sub) delete h.prova; for (const c in h.esp) if (h.esp[c].length > 1) { h.esp[c] = [h.esp[c].slice().sort((x, y) => naArvore(h, c, y) - naArvore(h, c, x))[0]]; h.mudou31 = 1 } } // missoes novas: arvores extras pedem a missao; o que ja foi aprendido continua valendo
-  h.atalhos = Array.from({ length: ATALHOS }, (_, k) => { const i = h.atalhos?.[k]; return i != null && habDe(i)?.a && h.hab[i] ? i : null }); return h
+  h.aut = { ...autPadrao(h.ss === 0 ? 0 : 1), ...h.aut }; h.ss ||= 1; arrumaBarras(h) // carga desligada antes vira "manual"
+  if (!h.barras44) { h.barras44 = 1; for (const b of h.barras) b.forEach((i, k) => { if (eBuff(i)) b[k] = null }) } return h
 }
 // ---- habilidades: numero unico = classe * 27 + arvore * 9 + posicao
 export const habDe = i => HAB[Math.floor(i / 27)]?.[i % 27]
+// Tres barras de habilidades. h.atalhos e sempre a que esta na tela; h.barras guarda as tres e h.barra diz qual e.
+export const itemDe = (h, v) => { const id = String(v).slice(3); return [...(h.itens || []), ...Object.values(h.equip || {}), ...(h.bau || [])].find(i => i?.id === id) }
+const cabe = (h, v) => typeof v === 'number' ? habDe(v)?.a && h.hab[v] : typeof v === 'string' && (/^(poc|ss1|ss2|mapa)$/.test(v) || v.startsWith('eq:') && itemDe(h, v))
+const limpaBarra = (h, b) => Array.from({ length: ATALHOS }, (_, k) => cabe(h, b?.[k]) ? b[k] : null)
+export function arrumaBarras(h) { h.barra = Math.min(BARRAS - 1, Math.max(0, h.barra | 0)); const v = h.barras || []; h.barras = Array.from({ length: BARRAS }, (_, n) => limpaBarra(h, n === h.barra ? h.atalhos : v[n])); h.atalhos = h.barras[h.barra]; return h }
+export function mudaBarra(h, n) { arrumaBarras(h); h.barra = (n + BARRAS) % BARRAS; h.atalhos = h.barras[h.barra]; return h.barra }
+// Buffs ficam no botao proprio, fora das barras
+export const eBuff = i => i != null && /^(buff|benc|barreira|uivo)$/.test(habDe(i)?.k), buffsDe = h => Object.keys(h.hab || {}).map(Number).filter(i => h.hab[i] && habDe(i)?.a && eBuff(i)).sort((a, b) => a - b), autPadrao = ss => ({ po: 0, pct: 50, ss, bu: 0, fora: {} })
 // subir custa cada vez mais e pede nivel do heroi: linha 1, 2, 3 e suprema
 export const custoRank = (i, n) => [1, 1, 2, 2, 3][n] * (i % 9 === 8 ? 2 : 1)
 export const nivelPede = (i, n) => (i % 9 === 8 ? 30 : [1, 8, 18][LUGAR[i % 9][1]]) + n * 4
@@ -455,9 +468,9 @@ export const HAB = [[
 ]]
 export function podeSubir(h, i) { const c = Math.floor(i / 27), e = Math.floor(i % 27 / 9), k = i % 9, [, lin, req] = LUGAR[k], st = estadoArvore(h, c, e); return h.cls.includes(c) && (st === 'aberta' || st === 'livre') && rank(h, i) < MAX_RANK && pontos(h) >= custoRank(i, rank(h, i)) && h.nivel + (h.leg || 0) * 100 >= nivelPede(i, rank(h, i)) && naArvore(h, c, e) >= (k === 8 ? ULT_PTS : LINHA_PTS[lin]) && (req == null || rank(h, i - k + req) > 0) }
 export function faltaPara(h, i) { const c = Math.floor(i / 27), e = Math.floor(i % 27 / 9), k = i % 9, [, lin, req] = LUGAR[k], g = k === 8 ? ULT_PTS : LINHA_PTS[lin], st = estadoArvore(h, c, e); if (st === 'trancada' || st === 'prova') return 'Cumpra a missão desta árvore para continuar.'; if (rank(h, i) >= MAX_RANK) return 'No máximo.'; if (naArvore(h, c, e) < g) return `Precisa de ${g} níveis de habilidade em ${ESPEC[c][e].nome}.`; if (h.nivel + (h.leg || 0) * 100 < nivelPede(i, rank(h, i))) return `Só no nível ${nivelPede(i, rank(h, i))} do herói.`; if (req != null && !rank(h, i - k + req)) return `Precisa de ${habDe(i - k + req).nome}.`; return pontos(h) < custoRank(i, rank(h, i)) ? `Custa ${custoRank(i, rank(h, i))} ${custoRank(i, rank(h, i)) > 1 ? 'pontos' : 'ponto'} e você tem ${Math.max(0, pontos(h))}. Cada nível do herói dá um.` : '' }
-export function subirHab(h, i) { if (!podeSubir(h, i)) return false; const c = Math.floor(i / 27), e = Math.floor(i % 27 / 9); if (!(h.esp[c] || []).length) h.esp[c] = [e]; h.hab[i] = rank(h, i) + 1; if (habDe(i).a && h.hab[i] === 1) { const v = h.atalhos.indexOf(null); if (v >= 0) h.atalhos[v] = i } return true }
+export function subirHab(h, i) { if (!podeSubir(h, i)) return false; const c = Math.floor(i / 27), e = Math.floor(i % 27 / 9); if (!(h.esp[c] || []).length) h.esp[c] = [e]; h.hab[i] = rank(h, i) + 1; if (habDe(i).a && h.hab[i] === 1 && !eBuff(i)) { arrumaBarras(h); l: for (const f of [6, ATALHOS]) for (const b of [h.atalhos, ...h.barras]) { const v = b.indexOf(null); if (v >= 0 && v < f) { b[v] = i; break l } } } return true }
 export const PRECO_REFAZER = h => 30 + gastos(h) * 25
-export const refazer = h => { h.hab = {}; h.atalhos = Array(ATALHOS).fill(null) }
+export const refazer = h => { h.hab = {}; h.atalhos = Array(ATALHOS).fill(null); delete h.barras; arrumaBarras(h) }
 export const danoRecebido = (d, def) => Math.max(1, Math.round(d * 60 / (60 + def)))
 export function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
 
