@@ -1,9 +1,9 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
-  { v: 45, data: '29/12/2026', titulo: 'Ponteiro novo no PC', itens: [
-    'O mouse agora tem um ponteiro do jogo: seta dourada com contorno, fácil de achar em qualquer cenário, e um anel que gira em volta.',
-    'Em cima de um monstro ele vira uma mira vermelha, e cada clique solta uma onda.',
+  { v: 46, data: '29/12/2026', titulo: 'A espada vira ponteiro', itens: [
+    'No PC, o mouse agora é uma espada: a ponta da lâmina é onde você clica. Ela solta pó dourado ao se mover.',
+    'Em cima de um monstro a lâmina fica em brasa, e cada clique dá um corte com faíscas. Nos botões ela fica dourada.',
     'Em Ajustes, escolha o tamanho Normal ou Grande, ou volte para o ponteiro do sistema.'] },
   { v: 44, data: '29/12/2026', titulo: 'Barras, modo automático e pausa', itens: [
     'Agora são três barras de habilidades. Troque pelo botão com o número ou com a tecla Tab. Em Habilidades, escolha a barra antes de escolher o botão.',
