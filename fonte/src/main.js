@@ -1,4 +1,5 @@
 import { criarAuto } from './auto.js'
+import { criarPonteiro } from './ponteiro.js'
 import { criarArrasta } from './arrasta.js'
 import { icoAtalho, qtdAtalho } from './atalhos.js'
 import { abrirBau } from './oficina.js'
@@ -500,6 +501,8 @@ function ambiente(dt) {
   if (J.zona && !mapaAtual.tema.id.match(/gelo|bosque|templo/)) for (const l of mapaAtual.luzes) if (Math.hypot(l[0] - foco.x, l[2] - foco.z) < 13 && Math.random() < .4) P.solta(l[0], l[1], l[2], { vy: 1.4, vx: Math.random() - .5, cor: '#ffa63a', t: .9, s0: .2, s1: 0 })
 }
 let ant = performance.now(), media = 16, tq = 0
+// monstro embaixo do ponteiro: compara com o tamanho dele na tela
+const PT = criarPonteiro({ emJogo: () => !!J?.hv && !editando(), pad: () => pad.on, monstro: (x, y) => { const u = innerHeight / (2 * alt); for (const o of J.mon.values()) { const [a, b] = tela2(o.x, .7 * o.tam, o.z), r = Math.max(24, u * .75 * o.tam); if (Math.hypot(a - x, (b - y) * .85) < r) return 1 } return 0 } })
 function laco(a) {
   requestAnimationFrame(laco); const bruto = Math.max(0, a - ant), dt = Math.min(.05, bruto / 1000); ant = a; const t = a / 1000
   if (!editando()) lerControle(dt, CTRL)
@@ -512,7 +515,7 @@ function laco(a) {
   sol.target.position.set(Math.round(foco.x), 0, Math.round(foco.z)); sol.position.copy(sol.target.position).add(v3.set(20, 38, -6)); if (J) lamp.position.set(J.x + 1, 4, J.z + 1)
   // ajusta a qualidade antes de desenhar: mudar o tamanho apaga a tela
   if (bruto < 200) { media += (bruto - media) * .03; if ((tq += bruto) > 4000) { tq = 0; if (media > 26 && pr > .8) { pr = Math.max(.8, pr * .82); tam() } else if (media > 30 && sol.castShadow) sol.castShadow = false } }
-  rotulos(dt); estilo.render(cena, cam)
+  rotulos(dt); PT.passo(dt); estilo.render(cena, cam)
 }
 addEventListener('pagehide', () => { gravar(J, 1); if (J?.convidado) J.enviar({ t: 'tchau' }) }); addEventListener('pageshow', e => { if (e.persisted && J?.convidado) sair('Você saiu da partida.') }); document.addEventListener('visibilitychange', () => { if (document.hidden) gravar(J, 1) })
 window.__jogo = { get J() { return J }, giro, fundo: () => fundo, V, mapa: () => mapaAtual, conferirHist, sair: () => { sair(); abrirMenu() }, save, gravar, som: __som, tocar, mudarZona, atacar, usar, esquivar, pular, fx, P, R, cam, cfg, vestir, agir, abrirArvore, abrirMochila, abrirMapa, conversar: id => conversar(id, J.h, cbNpc()), premiar, darReceita, recebi, get gente() { return gente }, foto3d(w, h, sen) { // foto do mundo inteiro, vista de cima inclinada (gera ui/mundo.webp, ver mapa_foto.mjs)

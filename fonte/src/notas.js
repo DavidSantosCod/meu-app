@@ -1,6 +1,10 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 45, data: '29/12/2026', titulo: 'Ponteiro novo no PC', itens: [
+    'O mouse agora tem um ponteiro do jogo: seta dourada com contorno, fácil de achar em qualquer cenário, e um anel que gira em volta.',
+    'Em cima de um monstro ele vira uma mira vermelha, e cada clique solta uma onda.',
+    'Em Ajustes, escolha o tamanho Normal ou Grande, ou volte para o ponteiro do sistema.'] },
   { v: 44, data: '29/12/2026', titulo: 'Barras, modo automático e pausa', itens: [
     'Agora são três barras de habilidades. Troque pelo botão com o número ou com a tecla Tab. Em Habilidades, escolha a barra antes de escolher o botão.',
     'Poção, soulshot e buffs saíram da barra e ganharam lugar próprio, com Alt+1, Alt+2 e Alt+3. As barras ficam só para as habilidades.',
