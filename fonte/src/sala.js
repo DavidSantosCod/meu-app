@@ -2,6 +2,7 @@
 import { sorteiaLinha, gradeDoNivel, nivelMinimo, DIFS, forcaMonstro, areaDe, REGIOES, MONSTROS, CLASSES, FORMAS, HAB, TEMAS, rolarItem, pecaDeSet, matBase, visual, sortearReceita, eTorre } from './dados.js'
 import { mover, cacheMapas } from './mapa.js'
 
+import { Acontece } from './acontece.js'
 export class Sala {
   constructor(semente, dif = 1) { this.dif = DIFS[dif] || DIFS[1]; this.semente = semente; this.mapa = cacheMapas(); this.jog = new Map(); this.zonas = new Map(); this.prox = 1; this.t = 0; this.acum = 0; this.dupla = 0 }
   entrar(id, heroi, enviar) {
@@ -97,7 +98,7 @@ export class Sala {
     if (m.ss) this.zona(p.zona).ev.push(['carga', p.id, m.ss === 2 ? 2 : 1])
     if (m.hab != null && m.hab >= 0) return this.habilidade(p, m)
     const Z = this.zona(p.zona), F = FORMAS[m.f] || FORMAS.espada, kc = F.c, c = CLASSES[kc], x = m.x, z = m.z, r = m.r, fx = Math.sin(r), fz = Math.cos(r), ar = 1 + (m.ar || 0) / 100
-    const D = Math.min(+m.dano || 1, 99999), al = [], o = this.op(p, m, x, z, F.vel < .9 ? 1.5 : 1); o.arma = m.el ? { t: m.el.t, n: m.el.n, b: m.eb || 0 } : null; if (m.cg && Math.random() < m.cg * .07) o.gelo = 1.2
+    const D = Math.min(+m.dano || 1, 99999), al = [], o = this.op(p, m, x, z, F.vel < .9 ? 1.5 : 1); o.bas = kc; o.arma = m.el ? { t: m.el.t, n: m.el.n, b: m.eb || 0 } : null; if (m.cg && Math.random() < m.cg * .07) o.gelo = 1.2
     const alc = c.alcance * F.alc
     if (kc === 0) { al.push([x + fx * 1.3, z + fz * 1.3]); this.area(Z, x + fx * alc, z + fz * alc, c.raio * F.raio * ar, D, o) }
     else if (kc === 1) {
@@ -208,6 +209,7 @@ export class Sala {
       if (b.imune) return
     }
     if (e.esc && !(e.exp > 0)) { if (!o.mudo && this.t - (e.avisou || -9) > .35) { e.avisou = this.t; Z.ev.push(['imune', e.id, o.dono]) } if (e.tipo !== 'colosso') return; d *= .3 }
+    d = this.combo(Z, e, d, o); if (Z.m.desafio?.id === 'vidro' && !o.mudo) d *= 2
     // habilidade em area: forca total nos 3 primeiros, 45% nos outros. Assim ninguem varre a sala com um botao
     if (o.alv && !b.obj && !o.mudo) { let k = 0; for (const [a, t] of o.alv) { if (a === e) break; if (a.vida > 0 || this.t - t < .5) k++ } o.alv.set(e, this.t); if (k >= 3) d *= .45 }
     const crit = !o.mudo && Math.random() < (o.crit ?? .08), tm = Z.m.tema; let fr = 0
@@ -215,6 +217,7 @@ export class Sala {
     let ex = 0; if (o.arma) { ex = d * .07 * o.arma.n * (1 + o.arma.b); if (Math.random() < .12 + o.arma.n * .04) { const q = o.arma; if (q.t === 'fogo') o = { ...o, fogo: Math.max(o.fogo || 0, 2 + q.n) }; if (q.t === 'gelo') o = { ...o, gelo: .8 + q.n * .2 }; if (q.t === 'agua') { o = { ...o, emp: (o.emp || 1) * 1.8 }; e.fraco = 4 } if (q.t === 'luz') Z.ev.push(['efeito', o.dono, 'curaz', .02 + q.n * .006, 'luz']); if (q.t === 'raio') { const v = Z.mon.find(a => a !== e && !MONSTROS[a.tipo].obj && Math.hypot(a.x - e.x, a.z - e.z) < 5.5); if (v) { Z.ev.push(['arco', +e.x.toFixed(1), +e.z.toFixed(1), +v.x.toFixed(1), +v.z.toFixed(1)]); this.depois(Z, .06, () => this.ferir(Z, v, d * (.3 + q.n * .08), { dono: o.dono, mudo: 1, x: e.x, z: e.z })) } } } }
     d = Math.max(1, Math.round((d + ex) * (.9 + Math.random() * .2) * (crit ? o.cd || 1.8 : 1)))
     e.vida -= d; e.bravo = Math.max(e.bravo || 0, 8); if (!o.mudo && !o.dupla && !o.inv && this.jog.size > 1 && this.dupla < 100) { const p = this.jog.get(o.dono); if (p && this.par(p)) this.dupla = Math.min(100, this.dupla + (b.chefe ? 1.5 : e.n.elite ? 1.6 : 1.2)) }
+    if (!o.mudo) this.marcaDono(e, o)
     if (!o.mudo) { const L = Math.hypot(e.x - o.x, e.z - o.z) || 1, f = b.fixo ? 0 : (o.emp ?? 1) * 7 / b.tam / b.tam; if (f > .01) { e.kx = (e.x - o.x) / L * f; e.kz = (e.z - o.z) / L * f } const q = b.chefe || e.n.tita ? .3 : e.n.elite ? .6 : 1
       if (o.fraco) e.fraco = Math.max(e.fraco || 0, o.fraco); if (o.lento) e.lento = Math.max(e.lento || 0, o.lento * q); if (o.marca) { e.marca = Math.max(e.marca || 0, o.marca); e.marcaV = Math.max(e.marcaV || 0, o.marcaV) }
       if (o.gelo) e.gelo = Math.max(e.gelo, o.gelo * q); if (o.tonto) e.tonto = Math.max(e.tonto, o.tonto * q); if (o.fogo) { e.fogo = 3; e.fogoD = Math.max(1, d * o.fogo * .035); e.fogoT = .5; e.fogoO = o.dono } if (o.veneno) { e.venen = 5; e.venenD = Math.max(1, d * .09); e.venenT = .6; e.fogoO = o.dono } }
@@ -223,6 +226,7 @@ export class Sala {
     if (b.chefe && e.vida > 0) this.fase(Z, e)
     if (e.vida > 0) return
     Z.mon.splice(Z.mon.indexOf(e), 1); Z.ev.push(['morreu', e.id, e.n.temp ? Math.round(e.xp / 3) : e.xp, e.tipo, e.n.tita ? 2 : e.n.elite ? 1 : 0, o.dono, e.n.nivel])
+    this.morreuDesafio(Z, e); if (Z.m.desafio && b.chefe) Z.venceu = 1
     if (e.n.temp) return; if (Z.m.semana || Z.m.final || Z.m.prova && b.chefe) { for (const o of [...Z.mon]) if (o.n.temp) { o.vida = 0; Z.mon.splice(Z.mon.indexOf(o), 1); Z.ev.push(['some', o.id]) } Z.ev.push(['venceu', Z.m.zona]); return }
     const g = b.ouro, nv = e.n.nb || e.n.nivel, el = e.n.elite, est = tm?.est || 'base', forte = el || b.chefe, dg = (Z.m.zona ? .66 : .8) * this.dif.premio, sorte = v => Math.random() < v * (forte ? 1 : dg); if (forte || sorte(.45)) this.largar(Z, e.x, e.z, { ouro: Math.round((g[0] + Math.random() * (g[1] - g[0])) * (1 + nv * .2) * (el ? 3 : b.chefe ? 1 : 1 / .45)) }) // menos pilhas, mesmo total
     const q = b.chefe ? 2 : sorte(b.item * (el ? 5.5 : .5)) ? 1 : 0, js = [...this.jog.values()], cl = js.map(p => this.cl(p)), sc = () => cl[Math.floor(Math.random() * cl.length)], esp = () => [e.x + Math.random() * 3 - 1.5, e.z + Math.random() * 3 - 1.5], mat = (k, n = 1) => this.largar(Z, ...esp(), { mat: k, n })
@@ -307,15 +311,15 @@ export class Sala {
       if (Z.m.porta && !Z.porta) { const w = Z.m.porta.placas.map(q => vivos.find(p => Math.hypot(p.x - q[0], p.z - q[1]) < 1.35)); if (w[0] && w[1] && w[0] !== w[1]) { Z.porta = 1; Z.m.blocos = Z.m.blocos.filter(b => b !== Z.m.porta.b); Z.ev.push(['porta']) } }
       if (eTorre(zn) && !Z.limpo && !Z.mon.some(e => !e.n.temp)) { Z.limpo = 1; Z.ev.push(['limpo', Z.m.torre, aqui.map(p => p.h.nome)]) }
       if (Z.m.prova && !Z.fim && !Z.mon.some(e => !e.n.temp)) { // provacao: a proxima onda entra 2,5 s depois da anterior
-        const seg = aqui.some(p => p.h.pv === 2) ? 4 : 3; if (Z.prx == null) Z.prx = this.t + 2.5; else if (this.t >= Z.prx) { Z.prx = null; const k = Z.onda = (Z.onda || 0) + 1, nv = Math.max(4, Math.round(2 + Math.max(...ps.map(p => p.h.nivel)) * .3)), ch = k > seg, l = ch ? [Z.m.chefe] : Z.m.ondas[k - 1]; if (ch) Z.fim = 1; l.forEach((n, i) => { const w = i / l.length * 6.28 + k, d = ch ? 0 : 6 + i % 2 * 2.5, [x, z] = mover(Z.m, 0, -1, Math.sin(w) * d, Math.cos(w) * d, .6); this.nascer(Z, { ...n, x, z, nivel: ch ? nv - 1 : nv, vk: ch ? .8 : 1 }) }); Z.ev.push(['onda', k, seg, ch ? Z.m.chefe.tipo : 0]) }
+        const seg = Z.m.desafio ? Z.m.ondas.length : aqui.some(p => p.h.pv === 2) ? 4 : 3; if (Z.prx == null) Z.prx = this.t + 2.5; else if (this.t >= Z.prx) { Z.prx = null; const k = Z.onda = (Z.onda || 0) + 1, nv = Math.max(4, Math.round(2 + Math.max(...ps.map(p => p.h.nivel)) * .3)), ch = k > seg, l = ch ? [Z.m.chefe] : Z.m.ondas[k - 1]; if (ch) Z.fim = 1; l.forEach((n, i) => { const w = i / l.length * 6.28 + k, d = ch ? 0 : 6 + i % 2 * 2.5, [x, z] = mover(Z.m, 0, -1, Math.sin(w) * d, Math.cos(w) * d, .6); this.nascer(Z, { ...n, x, z, nivel: ch ? nv - 1 : nv, vk: (ch ? .8 : 1) * (n.vk || 1) }) }); Z.ev.push(['onda', k, seg, ch ? Z.m.chefe.tipo : 0]) }
       }
-      if (!zn && Z.luz) this.luzes(Z)
+      if (!zn && Z.luz) this.luzes(Z); if (!zn) this.eventos(Z, dt, aqui); if (Z.m.desafio) this.tempoDesafio(Z, dt)
       for (const e of [...Z.mon]) {
         if (!zn && !aqui.some(p => Math.hypot(p.x - e.x, p.z - e.z) < 34)) continue
         if (e.vida <= 0) continue
         if (e.tipo === 'orbe') { this.orbe(Z, e, dt, vivos); continue }
         if (e.venen > 0) { e.venen -= dt; if ((e.venenT -= dt) <= 0) { e.venenT = .6; this.ferir(Z, e, e.venenD, { mudo: 1, dono: e.fogoO }); if (e.vida <= 0) continue } }
-        if (e.fraco > 0) e.fraco -= dt; if (e.lento > 0) e.lento -= dt; if (e.marca > 0 && (e.marca -= dt) <= 0) e.marcaV = 0
+        if (e.fraco > 0) e.fraco -= dt; if (e.lento > 0) e.lento -= dt; if (e.molh > 0) e.molh -= dt; if (e.marca > 0 && (e.marca -= dt) <= 0) e.marcaV = 0
         if (e.fogo > 0) { e.fogo -= dt; if ((e.fogoT -= dt) <= 0) { e.fogoT = .5; this.ferir(Z, e, e.fogoD, { mudo: 1, dono: e.fogoO }); if (e.vida <= 0) continue } }
         e.gelo = Math.max(0, e.gelo - dt); e.tonto = Math.max(0, e.tonto - dt)
         const b = MONSTROS[e.tipo]; if (b.obj) { e.anda = 0; continue }
@@ -328,6 +332,7 @@ export class Sala {
         let a = null, md = e.bravo ? 22 : e.luz ? 40 : zn ? (Z.m.torre && !b.chefe ? 40 : b.visao) : Z.m.regiao(e.x, e.z) === 'vila' ? 6.5 : b.visao * .85
         for (const p of vivos) { const d = Math.hypot(p.x - e.x, p.z - e.z); if (d < md) { md = d; a = p } }
         if (Z.ali?.length) { let pr = md; for (const q of Z.ali) { const d = Math.hypot(q.x - e.x, q.z - e.z), w = d * (q.u.prov ? .45 : 1.15); if (d < (q.u.prov ? 11 : 7) && w < pr) { pr = w; md = d; a = q } } }
+        if (e.n.evt && Z.prot) for (const q of Z.prot) { const d = Math.hypot(q.x - e.x, q.z - e.z); if (d < 45 && (!a || d * .7 < md)) { md = d; a = q } }
         let vx = 0, vz = 0; e.anda = 0
         if (b.chefe && a && !(e.exp > 0) && !(e.tipo === 'rei' && e.guarda)) { e.golpe -= dt * lento; if (e.golpe <= 0) this.golpeChefe(Z, e, a, md, vivos.filter(p => Math.hypot(p.x - e.x, p.z - e.z) < 24)) }
         if (a && e.canta > this.t) { if (!e.voo && !e.dash) { /* parado enquanto prepara o golpe */ } }
@@ -357,8 +362,9 @@ export class Sala {
     const jj = ps.map(p => [p.id, p.h, F(p.x), F(p.z), F(p.r), F(p.v), p.vida, p.max, p.zona, p.morto ? 1 : 0, p.fl | 0])
     for (const p of ps) {
       const Z = this.zona(p.zona)
-      p.enviar({ t: 's', zona: p.zona, j: jj, m: Z.mon.filter(e => MONSTROS[e.tipo].chefe || MONSTROS[e.tipo].obj || Math.hypot(e.x - p.x, e.z - p.z) < 30).map(e => [e.id, e.tipo, F(e.x), F(e.z), F(e.r), e.vida, e.max, e.anda, e.n.nivel, e.n.tita ? 2 : e.n.gig ? 3 : e.n.elite ? 1 : 0, (e.gelo > 0 ? 1 : 0) | (e.tonto > 0 ? 2 : 0) | (e.fogo > 0 ? 4 : 0) | (e.esc ? 8 : 0) | (e.exp > 0 ? 16 : 0) | (e.aceso > 0 ? 32 : 0) | (e.venen > 0 ? 64 : 0) | (e.volta ? 128 : 0) | (e.fraco > 0 ? 256 : 0) | (e.marca > 0 ? 512 : 0) | (e.lento > 0 ? 1024 : 0)]), a: (Z.ali || []).map(q => [q.id, q.t, F(q.x), F(q.z), F(q.r), F(Math.max(0, q.vida / q.max)), q.anda, q.dono === p.id ? 1 : 0, q.ate === Infinity ? 0 : Math.ceil(q.ate - this.t), q.hab, q.uivo > this.t ? 1 : 0]), l: Z.loot.map(l => ({ id: l.id, x: F(l.x), z: F(l.z), ouro: l.ouro, pocao: l.pocao, item: l.item, mat: l.mat, n: l.n, rec: l.rec })), b: Z.baus, e: Z.ev, pt: Z.porta, lp: Z.limpo, q: Z.m.torre ? Z.mon.filter(e => !e.n.temp).length : 0, dp: Math.round(this.dupla) })
+      p.enviar({ t: 's', zona: p.zona, j: jj, m: Z.mon.filter(e => MONSTROS[e.tipo].chefe || MONSTROS[e.tipo].obj || Math.hypot(e.x - p.x, e.z - p.z) < 30).map(e => [e.id, e.tipo, F(e.x), F(e.z), F(e.r), e.vida, e.max, e.anda, e.n.nivel, e.n.tita ? 2 : e.n.gig ? 3 : e.n.elite ? 1 : 0, (e.gelo > 0 ? 1 : 0) | (e.tonto > 0 ? 2 : 0) | (e.fogo > 0 ? 4 : 0) | (e.esc ? 8 : 0) | (e.exp > 0 ? 16 : 0) | (e.aceso > 0 ? 32 : 0) | (e.venen > 0 ? 64 : 0) | (e.volta ? 128 : 0) | (e.fraco > 0 ? 256 : 0) | (e.marca > 0 ? 512 : 0) | (e.lento > 0 ? 1024 : 0)]), a: (Z.ali || []).map(q => [q.id, q.t, F(q.x), F(q.z), F(q.r), F(Math.max(0, q.vida / q.max)), q.anda, q.dono === p.id ? 1 : 0, q.ate === Infinity ? 0 : Math.ceil(q.ate - this.t), q.hab, q.uivo > this.t ? 1 : 0]), l: Z.loot.map(l => ({ id: l.id, x: F(l.x), z: F(l.z), ouro: l.ouro, pocao: l.pocao, item: l.item, mat: l.mat, n: l.n, rec: l.rec })), b: Z.baus, e: Z.ev, pt: Z.porta, lp: Z.limpo, q: Z.m.torre ? Z.mon.filter(e => !e.n.temp).length : 0, dp: Math.round(this.dupla), ...(!p.zona && this.evt ? { ev: this.estadoEvento(), pr: (Z.prot || []).map(q => [q.id, q.t, F(q.x), F(q.z), F(q.r), F(Math.max(0, q.vida / q.max)), q.anda || 0]) } : {}), rl: Z.relogio != null ? Math.ceil(Z.relogio) : undefined, on: Z.m.desafio ? [Z.onda || 0, Z.m.ondas.length] : undefined })
     }
     for (const Z of this.zonas.values()) Z.ev = []
   }
 }
+Object.assign(Sala.prototype, Acontece)

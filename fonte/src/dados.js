@@ -83,7 +83,7 @@ export const ESPACOS = ['arma', 'elmo', 'armadura', 'luvas', 'botas', 'capa', 'a
 const DE_CLASSE = { arma: 1, elmo: 1, armadura: 1, luvas: 1, botas: 1 }
 // Linhas de equipamento: cada linha (visual/conjunto) tem UMA grade, sempre a mesma, e um sobrenome so. A raridade e que varia.
 export const LINHAS = { base: [0, 'da Vila'], gosma: [0, 'Gosmento'], bosque: [1, 'do Bosque'], magma: [1, 'de Magma'], espectro: [2, 'do Além'], fera: [2, 'da Fera'], corsario: [2, 'do Corsário'], solar: [3, 'do Sol'], geada: [3, 'da Geada'], abismo: [3, 'do Abismo'], engrenagem: [3, 'da Engrenagem'], dragao: [4, 'do Dragão'], trovao: [4, 'do Trovão'], sombra: [4, 'da Sombra'], xogum: [4, 'do Xogum'], farao: [4, 'do Faraó'], astral: [5, 'das Estrelas'], fenix: [5, 'da Fênix'], arcano: [5, 'Arcano'] }
-export const EST_ARMA = ['base', 'gosma', 'bosque', 'magma', 'espectro', 'solar', 'dragao', 'astral'] // linhas que tem modelo de arma
+export const EST_ARMA = ['base', 'gosma', 'bosque', 'magma', 'espectro', 'solar', 'dragao', 'astral', 'geada', 'trovao', 'abismo', 'sombra', 'fenix', 'engrenagem', 'fera', 'xogum', 'farao', 'corsario', 'arcano'] // linhas que tem modelo de arma
 export const BANDA = [[1, 5], [6, 10], [11, 13], [14, 20], [21, 28], [29, 99]], NIVEL_GRADE = [1, 10, 22, 35, 50, 65] // nivel das pecas de cada grade; nivel do heroi para forjar mitica
 export const gradeDoNivel = n => { const k = BANDA.findIndex(b => n <= b[1]); return k < 0 ? 5 : k }, gradeEst = est => LINHAS[est || 'base']?.[0] ?? 0
 export const sorteiaLinha = (g, tipo) => um(Object.keys(LINHAS).filter(e => LINHAS[e][0] === g && e !== 'base' && (tipo !== 'arma' || EST_ARMA.includes(e))))
@@ -266,6 +266,7 @@ export function missoesDoDia(h) {
     () => ({ t: 'chefe', a: '*', n: 1, nome: 'Cabeça de chefe', d: 'Derrote um chefe de dungeon, da torre ou da semana.', r: g(150, { estrela: 1, carga_b: 40 }) }),
     () => ({ t: 'torre', a: '*', n: 3, nome: 'Degraus', d: 'Limpe 3 andares da Torre sem Fim.', r: g(130, { e_arma: 1, carga: 60 }) }),
     () => ({ t: 'colhe', a: '*', n: 6, nome: 'Mãos na terra', d: 'Colha ou minere 6 vezes. A horta de casa conta.', r: g(80, { ouro_b: 2, carga: 40 }) }),
+    () => ({ t: 'evento', a: '*', n: 1, nome: 'Na hora certa', d: 'Vença um evento do mapa: invasão, caravana ou portal.', r: g(160, { estrela: 1, carga: 50 }) }),
     () => ({ t: 'carga', a: '*', n: 60, nome: 'Alma no golpe', d: 'Gaste 60 cargas de alma.', r: g(90, { carga: 100 }) }),
   ], m = []; while (m.length < 3) m.push({ ...L.splice(Math.floor(r() * L.length), 1)[0](), p: 0 })
   return h.dia = { d, m }
@@ -330,6 +331,17 @@ export const mestre = h => h.cls.every(c => [0, 1, 2].every(e => completa(h, c, 
 export function faltaRenascer(h) { const f = []; if (h.cls.length > MAX_SUB) return ['Você já domina três classes.']; if (h.nivel < NIVEL_MAX) f.push(`Chegar ao nível ${NIVEL_MAX} (está no ${h.nivel})`); for (const c of h.cls) for (const e of [0, 1, 2]) if (!completa(h, c, e)) f.push(`Aprender todas as habilidades de ${ESPEC[c][e].nome}`); return f }
 export function provaSub(h) { return h.prova = { sub: 1, nome: 'Prova do Renascimento', o: [{ t: 'mata', a: 'guardiao', n: 3, p: 0, d: 'Derrote 3 vezes o Guardião Solar (andar 15)' }, { t: 'elite', a: '*', n: 30, p: 0, d: 'Derrote 30 monstros de elite' }] } }
 export function renascer(h, c) { if (faltaRenascer(h).length || !h.subOk || h.cls.includes(c)) return false; delete h.subOk; h.cls.push(c); h.esp[c] = []; h.leg = (h.leg || 0) + 1; h.nivel = 1; h.xp = 0; return true }
+// conjunto em destaque no desafio da semana: da grade certa para o nivel do heroi
+export const nivelPeca = h => Math.max(1, Math.round((h.nivel + (h.leg || 0) * 100 - 2) / 2.9) + 1)
+export const setDaSemana = (h, n) => { const g = Math.min(5, gradeDoNivel(nivelPeca(h))), l = Object.keys(SETS).filter(k => gradeEst(k) === g); return l[n % l.length] }
+export const COMBOS = [
+  { nome: 'Estilhaço', a: 'Congelado', b: 'golpe de guerreiro ou de arqueiro', d: 'O gelo explode e fere todos em volta.', cor: '#9fe8ff', q: ['Criomante, Sombra', 'qualquer golpe físico'] },
+  { nome: 'Explosão tóxica', a: 'Envenenado', b: 'fogo', d: 'O veneno pega fogo numa explosão grande.', cor: '#b8ff5a', q: ['Guardião, Névoa pestilenta', 'Piromante, Berserker, arma de fogo'] },
+  { nome: 'Choque térmico', a: 'Queimando', b: 'gelo', d: 'O vapor fere em área e deixa fracos e lentos.', cor: '#ffc8a0', q: ['Piromante, Flecha explosiva', 'Criomante, Flecha de gelo, arma de gelo'] },
+  { nome: 'Condução', a: 'Molhado ou congelado', b: 'raio', d: 'O raio salta entre vários e atordoa.', cor: '#ffe54a', q: ['Onda gigante, arma de água, gelo', 'Arcanista, Mestre de Armas, arma de raio'] },
+  { nome: 'Golpe letal', a: 'Atordoado', b: 'flecha ou sombra', d: 'Muito mais dano num alvo só.', cor: '#ff6a8a', q: ['Marreta, Paladino, Correntes', 'Arqueiro, Sombra, Bruxo'] },
+  { nome: 'Purificação', a: 'Amaldiçoado', b: 'luz', d: 'A maldição vira cura para a dupla.', cor: '#ffe9a0', q: ['Bruxo, aves do Evocador', 'Paladino, Abençoador, arma de luz'] },
+]
 export const LEGADO = 30 // cada renascimento vale esses niveis de vida e dano
 export const rank = (h, i) => h.hab?.[i] || 0
 export const pontos = h => (h.pt ?? h.nivel) - gastos(h)

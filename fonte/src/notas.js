@@ -1,6 +1,12 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 43, data: '29/12/2026', titulo: 'Combos, eventos e desafio da semana', itens: [
+    'Combos entre as classes: um deixa o efeito no monstro e o outro completa com o golpe certo. São 6, como Estilhaço (congelado + golpe de guerreiro ou arqueiro) e Condução (molhado ou congelado + raio). Dá para fazer sozinho, mas em dupla é bem mais forte. A lista fica na janela de habilidades, botão Combos.',
+    'Eventos no mapa aberto: de tempos em tempos a vila é invadida, uma caravana pede escolta ou um portal das sombras se abre. O aviso aparece no topo da tela, com a direção e a distância, e o lugar fica marcado no mapa.',
+    'Desafio da semana, na Torre sem Fim: 5 ondas e um chefe com uma regra que muda toda semana. O prêmio é uma peça de um conjunto escolhido só para aquela semana.',
+    'Os 11 conjuntos que ainda usavam armas comuns agora têm armas próprias, do guerreiro, do arqueiro e do mago.',
+    'O mapa grande mostra os eventos, e as capas e o brilho no chão seguem a cor de cada conjunto.'] },
   { v: 42, data: '29/12/2026', titulo: 'Câmera mais limpa', itens: ['Saiu o efeito que abria um buraco nas casas e paredes na frente do herói. Se algo tapar a visão, é só girar a câmera.'] },
   { v: 41, data: '29/12/2026', titulo: 'Um espírito por vez', itens: [
     'O Evocador agora tem um espírito de cada vez, e ele fica com você até cair, ser trocado ou você mandar embora. Para dispensar, use a mesma habilidade de novo.',

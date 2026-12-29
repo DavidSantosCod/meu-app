@@ -43,6 +43,7 @@ export function minimapa(c, d) {
     d.m.baus.forEach((b, i) => { if (!d.baus[i] && Math.hypot(b.x - d.x, b.z - d.z) < 13) { const [u, v] = P(b.x, b.z); bau(q, u, v, 5 * t, b.bom ? '#ffcf3a' : '#c9853a') } })
     for (const s of d.m.segredos) if (s.id === 'viagem') { const [u, v] = P(s.x, s.z); if (dentro(u, v)) losango(q, u, v, 5 * t, d.h.via?.[s.reg] ? '#6fe0ff' : '#aeb4c4') } { const [u, v] = P(-17, -25); if (dentro(u, v)) porta(q, u, v, 6 * t, '#a35be8') } for (const e of d.ent) { const [u, v] = P(e.x, e.z); if (dentro(u, v)) porta(q, u, v, 5 * t, '#c06bff') }
   }
+  if (d.evt && !d.zona) { let [u, v] = P(d.evt[1], d.evt[2]); const D = Math.hypot(u - S / 2, v - S / 2), L = S / 2 - 9 * t; if (D > L) { u = S / 2 + (u - S / 2) / D * L; v = S / 2 + (v - S / 2) / D * L } const pu = 1 + Math.sin(performance.now() / 180) * .15; losango(q, u, v, 8 * t * pu, '#ff4ad0'); letra(q, '!', u, v + 3.6 * t, 10 * t, '#fff') }
   for (const n of d.gente) { const [u, v] = P(n.x, n.z); if (dentro(u, v)) disco(q, u, v, 3.6 * t, n.preso ? '#ff9a5a' : '#ffd84a') }
   for (const o of d.mon) { const b = MONSTROS[o.tipo]; if (b.obj) continue; const [u, v] = P(o.x, o.z); if (b.chefe || o.tam > 2.4) { if (dentro(u, v, 0)) caveira(q, u, v, 7 * t, '#ff5a4a') } else if (dentro(u, v, 3)) disco(q, u, v, (o.eli ? 3.7 : 2.6) * t, o.eli ? '#c06bff' : '#ef4a38') }
   for (const p of d.jog) { let [u, v] = P(p.x, p.z); const D = Math.hypot(u - S / 2, v - S / 2), L = S / 2 - 8 * dp; if (D > L) { u = S / 2 + (u - S / 2) / D * L; v = S / 2 + (v - S / 2) / D * L } seta(q, u, v, 5.4 * t, p.r || 0, '#4aa8ff', gir) }
@@ -66,6 +67,7 @@ export function mapaGrande(cv, d) { // d: { h, m, x, z, r, zona, npcs, jog, ent 
     { const [u, v] = P(-17, -24); porta(q, u, v, (longe ? 7 : 10) * t, '#a35be8'); if (!longe) letra(q, 'Dungeon', u, v - 16 * t, 14 * t, '#ecd8ff') } for (const e of d.ent) { const [u, v] = P(e.x, e.z); porta(q, u, v, 7 * t, '#c06bff'); if (!longe) letra(q, SECRETAS[e.id]?.nome || 'Trono sem Sol', u, v - 13 * t, 12 * t, '#ecd8ff') }
     if (!longe) for (const n of d.npcs) { const [u, v] = P(n.x, n.z); disco(q, u, v, 4.5 * t, '#ffd84a'); if (z / dp > 1.25) letra(q, n.texto, u, v - 9 * t, 12 * t, '#fff0b8') }
     for (const g in NOMES) { const ok = g === 'vila' || h.reg[g], [u, v] = P(...NOMES[g]); if (g === 'vila' && !longe) continue; letra(q, ok ? REGIOES[g].nome : '?', u, v, (ok ? longe ? 13 : 20 : 30) * t, ok ? '#fff6df' : '#fff0c8') }
+    if (d.evt) { const [u, v] = P(d.evt[1], d.evt[2]); losango(q, u, v, 11 * t, '#ff4ad0'); letra(q, '!', u, v + 5 * t, 14 * t, '#fff'); letra(q, { invasao: 'Invasão', caravana: 'Caravana', portal: 'Portal' }[d.evt[0]], u, v - 15 * t, 14 * t, '#ffd0f2') }
     for (const p of d.jog) { const [u, v] = P(p.x, p.z); seta(q, u, v, 9 * t, p.r || 0, '#4aa8ff'); letra(q, p.nome, u, v - 14 * t, 13 * t, '#cfe8ff') }
     if (!d.zona) { const [u, v] = P(d.x, d.z); q.fillStyle = '#ffe04a40'; q.beginPath(); q.arc(u, v, 19 * t, 0, 7); q.fill(); seta(q, u, v, 10 * t, d.r, '#ffe04a') }
   }, suja = () => { pede ||= requestAnimationFrame(pinta) }

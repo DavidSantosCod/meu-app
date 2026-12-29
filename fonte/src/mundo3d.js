@@ -1,5 +1,6 @@
 import { tabuleta, flamula, calcamento } from './tabuletas.js'
 import { escudoDe, TEM_ESCUDO } from './escudos.js'
+import { armaDe, EST_NOVAS, FORMAS_N } from './armas.js'
 import { chapeuDoSet, TEM_CHAPEU } from './chapeus.js'
 import { cartum } from './cartum.js'
 import { COREO, poses } from './coreo.js'
@@ -19,12 +20,12 @@ async function lerPacote(u) { let b = await (await fetch(u)).arrayBuffer(); cons
 const PIVO_TAMPA = [0, .5, -.5649]
 const geos = {}, mats = {}, feitos = {}
 // Pecas modeladas no Blender (blender/monstros.py)
-export function feito(nome, mt = mats.cor) { const f = feitos[nome], g = new T.Group(); if (!f) { console.warn('sem modelo', nome); return g } for (const [geo, m] of f.g) { const o = new T.Mesh(geo, m === 'brilho' ? mats.brilho : mt); o.castShadow = true; g.add(o) } g.position.copy(f.p); return g }
+export function feito(nome, mt = mats.cor) { const f = feitos[nome], g = new T.Group(); if (!f) { const [, a, e] = nome.match(/^arma\/([a-z]+)_([a-z]+)$/) || []; if (EST_NOVAS.includes(e) && FORMAS_N.includes(a)) return armaDe(a, e); console.warn('sem modelo', nome); return g } for (const [geo, m] of f.g) { const o = new T.Mesh(geo, m === 'brilho' ? mats.brilho : mt); o.castShadow = true; g.add(o) } g.position.copy(f.p); return g }
 const solto = g => { const n = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const a = g.attributes[k], s = a.itemSize, o = new Float32Array(a.count * s); for (let i = 0; i < a.count; i++) for (let j = 0; j < s; j++) o[i * s + j] = a.getComponent(i, j); n.setAttribute(k, new T.BufferAttribute(o, s)) } if (g.index) { n.setIndex(g.index.clone()); return n.toNonIndexed() } return n }
 export async function carregar(progresso) {
   const L = new GLTFLoader(), p = [0, 0, 0, 0], pesos = [1.56, .57, .52, .25]
   const um = (u, i) => L.loadAsync(u, e => { p[i] = e.total ? e.loaded / e.total : .5; progresso(p.reduce((s, v, k) => s + v * pesos[k], 0) / 2.9) })
-for (const [f, g] of [['itens', [9, 3]], ['itens2', [9, 3]], ['equip', [22, 8]], ['conj', [10, 9]], ['chap', [9, 2]], ['itens3', [4, 3]]]) { const t = await new T.TextureLoader().loadAsync('ui/' + f + '.webp').catch(() => null); if (t) { t.colorSpace = T.SRGBColorSpace; folhas[f] = { t, g } } }
+for (const [f, g] of [['itens', [9, 3]], ['itens2', [9, 3]], ['equip', [22, 8]], ['conj', [10, 9]], ['chap', [9, 2]], ['armas', [9, 11]], ['itens3', [4, 3]]]) { const t = await new T.TextureLoader().loadAsync('ui/' + f + '.webp').catch(() => null); if (t) { t.colorSpace = T.SRGBColorSpace; folhas[f] = { t, g } } }
   const [cen, h, m, mo] = await Promise.all([um('m/cenario.glb?v=' + VER, 0), um('m/homem.glb?v=' + VER, 1), um('m/mulher.glb?v=' + VER, 2), um('m/monstros.glb?v=' + VER, 3), lerPacote('m/v3.bin?v=' + VER)])
   mats.cor = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }); mats.brilho = new T.MeshBasicMaterial({ vertexColors: true }); mo.scene.updateMatrixWorld(true)
   mo.scene.traverse(o => { if (o.isMesh) { const no = o.parent.userData?.name?.includes('/') ? o.parent : o; (feitos[no.userData.name] ||= { p: no.position.clone(), g: [] }).g.push([o.geometry, o.material.name]) } })
@@ -210,7 +211,7 @@ POSES.espada.ergue = [[0, K_([-.36, 1.2, .2], [-.1, .9, .4], [0, 0, 1], ESC)], [
 POSES.arco.ergue = [[0, K_([-.3, 1.2, .2], [0, 1, 0], [0, 0, 1], { L: [.3, 1.2, .3] })], [.3, K_([-.26, 1.66, .1], [0, 1, 0], [0, 0, 1], { L: [.28, 1.7, .1], i: -.14 })], [.8, K_([-.26, 1.66, .1], [0, 1, 0], [0, 0, 1], { L: [.28, 1.7, .1], i: -.14 })]]; POSES.besta.ergue = [[0, K_([-.2, 1.2, .3], [0, 1, 0], [0, 0, 1], { L: [.1, 1.2, .4] })], [.3, K_([-.18, 1.62, .15], [0, .3, -.95], [0, .95, .3], { L: [.12, 1.66, .2], i: -.14 })], [.8, K_([-.18, 1.62, .15], [0, .3, -.95], [0, .95, .3], { L: [.12, 1.66, .2], i: -.14 })]]
 POSES.orbe.ergue = [[0, K_([-.3, 1.2, .2], [0, 1, 0], [0, 0, 1], { L: [.3, 1.2, .2] })], [.3, K_([-.26, 1.72, .1], [0, 1, 0], [0, 0, 1], { L: [.26, 1.72, .1], i: -.16 })], [.8, K_([-.26, 1.72, .1], [0, 1, 0], [0, 0, 1], { L: [.26, 1.72, .1], i: -.16 })]]
 const ESTILO = { espada: 'espada', machado: 'pesada', martelo: 'pesada', espadao: 'pesada', arco: 'arco', arcolongo: 'arco', besta: 'besta', cajado: 'cajado', varinha: 'cajado', orbe: 'orbe' }
-const TINTA = { gosma: '#7a3cc4', bosque: '#4a8c34', magma: '#7a2418', espectro: '#40288a', solar: '#e8d8b0' }
+const TINTA = { gosma: '#7a3cc4', bosque: '#4a8c34', magma: '#7a2418', espectro: '#40288a', solar: '#e8d8b0', dragao: '#7a1f1a', astral: '#4a2f8c', geada: '#4f86b8', trovao: '#26315e', abismo: '#17565c', sombra: '#2a2238', fenix: '#b8321a', engrenagem: '#5a3320', fera: '#6a4426', xogum: '#7a1c1c', farao: '#1f3f8a', corsario: '#1c2648', arcano: '#4a2488' }
 const suave = k => k * k * (3 - 2 * k)
 // Troca a cor da roupa sem mexer na textura: so onde o pano e verde ou azul.
 function tingir(m, cor) { const u = { value: new T.Color(cor) }; m.onBeforeCompile = s => { s.uniforms.tinta = u; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 tinta;').replace('#include <map_fragment>', '#include <map_fragment>\nfloat kt=smoothstep(.008,.03,max(diffuseColor.g,diffuseColor.b)-diffuseColor.r);float lt=dot(diffuseColor.rgb,vec3(.3,.55,.35));diffuseColor.rgb=mix(diffuseColor.rgb,tinta*clamp(lt*9.,.25,1.5),kt);') }; m.customProgramCacheKey = () => 'tinta'; m.needsUpdate = true }
@@ -380,7 +381,7 @@ export class Heroi {
     if (this.enc) { const e = this.enc; if (Math.random() < dt * (5 + e.f * 26)) { this.arma.getWorldQuaternion(tq); this.arma.getWorldPosition(tv); tv2.set((Math.random() - .5) * .12, e.pt[Math.floor(Math.random() * e.pt.length)] + Math.random() * .3 - .15, 0).applyQuaternion(tq); const c = e.cs[Math.floor(Math.random() * e.cs.length)], F = { fogo: { vy: 1.5, t: .45, s0: .32 }, gelo: { vy: -.4, t: .8, s0: .2, tp: 1 }, raio: { vy: 0, vx: Math.random() * 3 - 1.5, vz: Math.random() * 3 - 1.5, t: .16, s0: .4, tp: 1 }, agua: { vy: .5, g: 4, t: .5, s0: .22 }, luz: { vy: .7, t: .8, s0: .28, tp: 1 } }[e.el] || { vy: .5, t: .6, s0: .22, tp: 1 }; P.solta(tv.x + tv2.x, tv.y + tv2.y, tv.z + tv2.z, { cor: c, s1: 0, ...F }) } }
   }
 }
-const feitosCor = { gosma: '#59d4ff', bosque: '#c9ff5a', magma: '#ff8a1f', espectro: '#3fe6ff', solar: '#ffe28a', dragao: '#ff5a3a', astral: '#ff9ae8' }
+const feitosCor = { gosma: '#59d4ff', bosque: '#c9ff5a', magma: '#ff8a1f', espectro: '#3fe6ff', solar: '#ffe28a', dragao: '#ff5a3a', astral: '#ff9ae8', geada: '#8fe6ff', trovao: '#ffe04a', abismo: '#3fe0c8', sombra: '#b070ff', fenix: '#ffa028', engrenagem: '#58d8e8', fera: '#30e0d0', xogum: '#ff5a4a', farao: '#ffd24a', corsario: '#ffc860', arcano: '#6fd8ff' }
 const matEncanto = (cor, f) => new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { t: { value: 0 }, c: { value: new T.Color(cor).convertLinearToSRGB() }, f: { value: f } }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float t,f;uniform vec3 c;varying vec3 p;void main(){float n=sin(p.y*11.-t*5.)*.5+.5;n*=sin(p.x*17.+p.y*7.+t*3.)*.5+.5;float b=.35+.65*n+.25*sin(t*3.);float a=clamp(b*f*1.25,0.,.92);gl_FragColor=vec4(mix(c*1.08,vec3(1.),n*n*.55),a);}' })
 const matBolha = (cor = '#6b80ff') => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: { value: 0 }, c: { value: new T.Color(cor).convertLinearToSRGB() } }, vertexShader: 'varying vec3 n;varying vec3 p;void main(){n=normalize(normalMatrix*normal);p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float t;uniform vec3 c;varying vec3 n;varying vec3 p;void main(){float f=pow(1.-abs(n.z),2.2);float o=.5+.5*sin(p.y*7.-t*5.);gl_FragColor=vec4(c*(f*1.15+o*.09),1.);}' })
 
@@ -485,6 +486,7 @@ export function iconeItem(i) {
   const e = Math.max(0, EST_L.indexOf(i.est || 'base')), c = Math.max(0, i.classe), nv = ICO_SETS.indexOf(i.est)
   if (nv >= 0 && c === 2 && i.tipo === 'elmo') return ['chap', nv]
   if (nv >= 0 && i.tipo !== 'arma') { const k = ['elmo', 'armadura', 'luvas', 'botas', 'capa'].indexOf(i.tipo); if (k >= 0) return ['conj', nv * 5 + k] }
+  if (i.tipo === 'arma' && EST_NOVAS.includes(i.est)) return ['armas', EST_NOVAS.indexOf(i.est) * 9 + FORMAS_L.indexOf(modeloArma(formaDe(i)))]
   if (i.tipo === 'arma') return ['equip', e * 22 + FORMAS_L.indexOf(modeloArma(formaDe(i)))]; if (i.tipo === 'anel') return ['itens', 24]; if (i.tipo === 'amuleto') return ['itens', 25]; if (i.tipo === 'capa') return e ? ['equip', e * 22 + 21] : ['itens2', 23]
   if (e) return ['equip', e * 22 + { elmo: 9, armadura: 12, luvas: 15, botas: 18 }[i.tipo] + c]; return i.tipo === 'elmo' ? ['itens2', 18 + c] : i.tipo === 'armadura' ? ['itens', 21 + c] : i.tipo === 'luvas' ? ['itens2', c ? 22 : 21] : ['itens', 26]
 }

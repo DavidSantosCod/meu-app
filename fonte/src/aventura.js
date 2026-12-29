@@ -1,5 +1,5 @@
 // Historia, pets, zonas especiais, torre, missoes do dia e chefe da semana. So dados e contas: nada de tela aqui.
-export const CASA = 950, SEMANA = 951, FINAL = 952, TORRE = 1000
+export const CASA = 950, SEMANA = 951, FINAL = 952, DESAFIO = 953, TORRE = 1000
 export const eTorre = z => z > TORRE, eEspecial = z => z >= CASA, eSecreta = z => z >= 900 && z < CASA
 // ---------------- cargas de alma (o golpe carregado): gasta uma a cada ataque
 export const CARGAS = { 1: { mat: 'carga', mult: 1.5, cor: '#8fdcff' }, 2: { mat: 'carga_b', mult: 2, cor: '#ffe28a' } }
@@ -27,6 +27,17 @@ export const faltaSemana = (d = new Date()) => 7 - (d.getDay() + 6) % 7
 // ---------------- chefe da semana
 const AFIXOS = [{ nome: 'Enfurecido', d: 'Bate mais forte e descansa menos.', dano: 1.45, ritmo: .7 }, { nome: 'Gigante', d: 'Muito mais vida e golpes maiores.', vida: 1.7, tam: 1.3 }, { nome: 'com Escolta', d: 'Nunca luta sozinho.', escolta: 1 }, { nome: 'Veloz', d: 'Corre e golpeia sem parar.', vel: 1.6, ritmo: .6 }]
 export const chefeSemana = (s = semanaDe()) => { const n = Math.floor(Date.parse(s + 'T12:00:00Z') / 6048e5), t = ['rei', 'matriarca', 'colosso', 'ceifador', 'guardiao'][n % 5]; return { s, tipo: t, tema: n % 5, ...AFIXOS[n % 4], afixo: AFIXOS[n % 4].nome } }
+// ---------------- desafio da semana: 5 ondas e um chefe com uma regra que muda tudo
+export const REGRAS = [
+  { id: 'bomba', nome: 'Pavio curto', d: 'Todo monstro explode um segundo depois de cair. Bata e saia de perto.' },
+  { id: 'vidro', nome: 'Feitos de vidro', d: 'Vocês causam o dobro de dano, e recebem quase o dobro também.' },
+  { id: 'seca', nome: 'Sem poção', d: 'Poções e descanso não curam. Cada monstro derrotado devolve um pouco de vida.' },
+  { id: 'relogio', nome: 'Contra o relógio', d: 'Vocês têm 90 segundos. Cada monstro derrotado devolve 6, e os de elite, 12.' },
+  { id: 'gemeos', nome: 'Dois no lugar de um', d: 'Quem cai se parte em dois menores. Ataques em área valem ouro.' },
+  { id: 'gigantes', nome: 'Terra de gigantes', d: 'Poucos monstros, todos enormes, com muito mais vida e força.' },
+]
+const semN = s => Math.floor(Date.parse(s + 'T12:00:00Z') / 6048e5)
+export const desafioSemana = (s = semanaDe()) => { const n = semN(s); return { s, n, tema: (n * 2 + 1) % 5, ...REGRAS[n % REGRAS.length] } }
 // ---------------- torre: nivel dos monstros por andar, sem teto
 export const nivelTorre = n => Math.round(3 + n * 1.35 + Math.max(0, n - 20) * .5)
 export const premioTorre = n => ({ ouro: 40 + n * 14, xp: Math.round(60 + n * 38 + n * n * 1.4), mat: { carga: 10 + Math.min(60, n * 2), ...(n % 5 ? {} : { cristal: 2, estrela: 1, carga_b: 25 }), ...(n % 10 ? {} : { d_arma: 1, d_armadura: 1 }) } })

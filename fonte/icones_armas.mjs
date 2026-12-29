@@ -1,0 +1,5 @@
+// folha das armas novas. node icones_armas.mjs [saida.png lado fundo set,set] ; sem nada: gera site/ui/armas.webp (9 x 11 de 96, com contorno)
+import { chromium } from 'playwright'; import { execSync } from 'child_process'; import fs from 'fs'; import exe from './chrome.mjs'
+execSync('npx esbuild src/closes8.js --bundle --format=iife --alias:three/addons=three/examples/jsm --outfile=/tmp/c8.js --log-level=error', { stdio: 'inherit' }); const [, , sai, lado, fundo, sets] = process.argv
+const b = await chromium.launch({ executablePath: exe, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage(); p.on('pageerror', e => console.log('ERRO', e.message)); await p.setContent('<body></body>'); await p.addScriptTag({ content: fs.readFileSync('/tmp/c8.js', 'utf8') }); await p.waitForFunction(() => window.pronto)
+const u = await p.evaluate(([l, f, s]) => window.folha(l, f, s ? s.split(',') : undefined), [+lado || 192, fundo || null, sets]); console.log('triangulos (media, maior)', await p.evaluate(() => info)); fs.writeFileSync(sai || '/tmp/armas.png', Buffer.from(u.split(',')[1], 'base64')); await b.close()
