@@ -4,7 +4,7 @@
   var $ = function (id) { return document.getElementById(id); }, esc = DS.esc;
   var S = null, db = null, host = { pin: '', displays: [], addresses: [], port: 0, update: { build: 0, ready: 0 } }, local = false, audioKey = '';
   var tab = 'songs', sel = null, mark = -1, query = { songs: '', hymns: '', bible: '' }, bibleBook = -1, bibleNav = '', alertTpl = '', alertVals = {}, hits = null, dlg = null, dragId = null;
-  var liveStage = Stage($('pvlive'), { still: false, thumb: true }), nextStage = Stage($('pvnext'), { still: true, thumb: true });
+  var liveStage = Stage($('pvlive'), { still: false, onTube: function (x) { tubeNote(x); } }), nextStage = Stage($('pvnext'), { still: true, thumb: true });
   var TABS = [['songs', 'Músicas'], ['hymns', 'Harpa'], ['bible', 'Bíblia'], ['media', 'Mídia'], ['ppt', 'PowerPoint'], ['raffle', 'Sorteio'], ['notes', 'Avisos']];
   var ICON = { song: '♪', hymn: 'H', bible: '✝', media: '▣', ppt: 'P', text: 'T' };
 
@@ -134,15 +134,38 @@
       (live ? '<button data-a="video" data-do="' + (v.playing ? 'pause' : 'play') + '">' + (v.playing ? '⏸ Pausar' : '▶ Tocar') + '</button><button data-a="video" data-do="restart">⟲ Reiniciar</button><button data-a="video" data-do="stop">⏹ Parar</button>' : '<span class="mu">Volume e loop já ficam valendo quando você projetar.</span>') + '</div>' : '') +
       (m.kind === 'image' || m.kind === 'video' ? '<div class="mctl"><span class="mu">Na tela:</span>' + fitButtons(m.id, m.fit) + '</div>' : '');
   }
+  var YT_ERR = { 2: 'O link está incompleto ou errado.', 5: 'O player do YouTube falhou neste computador.', 100: 'O vídeo não existe mais ou é privado.', 101: 'O dono deste vídeo não permite que ele toque fora do site do YouTube.', 150: 'O dono deste vídeo não permite que ele toque fora do site do YouTube.', 153: 'O YouTube recusou o player (erro 153).' };
+  function ytPreview(m) {
+    var yt = m.yt || {};
+    if (!yt.v && !yt.list) return '<h5>Prévia</h5><p class="mu" id="ytmsg">Conferindo se o canal está ao vivo…</p><button data-a="yt-check" data-id="' + esc(m.id) + '">⟳ Conferir de novo</button>';
+    return '<h5>Prévia <span class="mu">— toca só aqui e sem som, não vai para a projeção.</span></h5><iframe id="ytprev" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" src="https://www.youtube.com/embed/' + esc(yt.v || '') + '?autoplay=1&mute=1&rel=0&playsinline=1&enablejsapi=1' + (yt.list ? '&listType=playlist&list=' + encodeURIComponent(yt.list) : '') + '&origin=' + encodeURIComponent(location.origin) + '"></iframe><p class="mu" id="ytmsg"></p>' + (yt.channel ? '<button data-a="yt-check" data-id="' + esc(m.id) + '">⟳ Conferir a transmissão do canal</button>' : '');
+  }
+  /** Escuta a prévia para dizer, em palavras, se está ao vivo ou por que não tocou. */
+  var ytTimer = null;
+  function ytWatch(m, onAir) {
+    clearInterval(ytTimer); if (onAir) return;
+    if (m.yt.channel) DS.cmd('youtube.check', { id: m.id }).then(function (r) { var note = $('ytmsg'); if (!r.live && note && !$('ytprev')) note.textContent = 'Este canal não está ao vivo agora.'; else if (r.live) loadDb().then(function () { var now = db.media.filter(function (x) { return x.id === m.id; })[0]; if (now && now.yt.v !== m.yt.v && sel && sel.spec.id === m.id) select(sel.spec, mark); }); });
+    var n = 0; ytTimer = setInterval(function () { var f = $('ytprev'); if (!f || n++ > 25 || f.dataset.heard) { clearInterval(ytTimer); return; } ['{"event":"listening","id":2,"channel":"widget"}', '{"event":"command","func":"addEventListener","args":["onError"]}'].forEach(function (x) { try { f.contentWindow.postMessage(x, 'https://www.youtube.com'); } catch (e) { /* ainda carregando */ } }); if (n === 25 && $('ytmsg')) $('ytmsg').textContent = 'O YouTube não respondeu. Confira a internet deste computador.'; }, 400);
+  }
+  window.addEventListener('message', function (e) {
+    var f = $('ytprev'), d; if (!f || e.source !== f.contentWindow) return; f.dataset.heard = '1';
+    try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (err) { return; }
+    var note = $('ytmsg'); if (!d || !note) return;
+    if (d.event === 'onError') { note.innerHTML = '<b style="color:#ff8080">Não tocou:</b> ' + esc(YT_ERR[d.info] || 'erro ' + d.info + ' do YouTube.'); return; }
+    var i = d.info && typeof d.info === 'object' ? d.info : {}; if (i.videoData && typeof i.videoData.isLive === 'boolean') note.innerHTML = i.videoData.isLive ? '<b style="color:#ff5252">● AO VIVO agora</b>' : '';
+  });
+  function tubeNote(x) { if (x.error) toast('YouTube no ar: ' + (YT_ERR[x.error] || 'erro ' + x.error), true); }
   var previewKey = '';
   function mediaPreview() {
-    var m = sel && sel.type === 'media' && sel.slides[0] && sel.slides[0].media, key = m && (m.kind === 'video' || m.kind === 'audio' || m.kind === 'image') ? m.kind + m.id : '';
+    var m = sel && sel.type === 'media' && sel.slides[0] && sel.slides[0].media, key = m && (m.kind === 'video' || m.kind === 'audio' || m.kind === 'image') ? m.kind + m.id : '', onAir = !!(m && S && S.deck && S.deck.id === sel.id && S.index >= 0);
+    if (m && m.kind === 'youtube') key = onAir ? 'yt-noar' : 'yt' + m.id + (m.yt.v || '');
     var box = $('mediaprev');
     if (!box) { box = document.createElement('div'); box.id = 'mediaprev'; $('grid').parentNode.insertBefore(box, $('grid').nextSibling); }
     if (!$('mediactl')) { var ctl = document.createElement('div'); ctl.id = 'mediactl'; box.parentNode.insertBefore(ctl, box); }
     $('grid').style.flex = m ? 'none' : ''; box.style.display = m ? 'block' : 'none';
     mediaControls();
     if (key === previewKey) return; previewKey = key;
+    if (m && m.kind === 'youtube') { box.innerHTML = onAir ? '<p class="mu">Está no ar: acompanhe no quadro <b>NO AR</b>, à direita.</p>' : ytPreview(m); ytWatch(m, onAir); return; }
     box.innerHTML = !key ? '' : m.kind === 'image' ? '<h5>Prévia</h5><img src="/media/' + esc(m.id) + '">' : '<h5>Prévia <span class="mu">— toca só aqui, não vai para a projeção. Começa sem som; use o alto-falante do player se quiser ouvir.</span></h5><' + m.kind + ' controls muted preload="metadata" src="/media/' + esc(m.id) + '"></' + m.kind + '>';
   }
   var CHAPTERS = [50, 40, 27, 36, 34, 24, 21, 4, 31, 24, 22, 25, 29, 36, 10, 13, 10, 42, 150, 31, 12, 8, 66, 52, 5, 48, 12, 14, 3, 9, 1, 4, 7, 3, 3, 3, 2, 14, 4, 28, 16, 24, 21, 28, 16, 16, 13, 6, 6, 4, 4, 5, 3, 6, 4, 3, 1, 13, 5, 5, 3, 5, 1, 1, 1, 22];
@@ -296,7 +319,7 @@
     if (key === audioKey) return;
     audioKey = key;
     if (!key) { box.innerHTML = ''; return; }
-    box.innerHTML = '<h4>SOM · ' + esc(a.name) + ' <button class="g" data-a="cmd" data-c="audio.stop">parar</button></h4><iframe allow="autoplay; encrypted-media" src="https://www.youtube.com/embed/' + esc(a.yt.v || '') + '?autoplay=1&rel=0' + (a.yt.list ? '&listType=playlist&list=' + encodeURIComponent(a.yt.list) : '') + '&origin=' + encodeURIComponent(location.origin) + '"></iframe>';
+    box.innerHTML = '<h4>SOM · ' + esc(a.name) + ' <button class="g" data-a="cmd" data-c="audio.stop">parar</button></h4><iframe referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media" src="https://www.youtube.com/embed/' + esc(a.yt.v || '') + '?autoplay=1&rel=0' + (a.yt.list ? '&listType=playlist&list=' + encodeURIComponent(a.yt.list) : '') + '&origin=' + encodeURIComponent(location.origin) + '"></iframe>';
   }
   var VOICES = [['Todos', '#2e7d4f'], ['Homens', '#2f6fb5'], ['Mulheres', '#b5457f'], ['Crianças', '#c98a1e'], ['Adolescentes', '#7a55b8'], ['Jovens', '#c2552d'], ['Solo', '#b3261e']];
   /** Palco: quem canta agora (aparece em destaque na tela de retorno) e liga/desliga da prévia da próxima letra. */
@@ -618,7 +641,8 @@
     'qt': function () { qtToggle(); },
     'web-import': function () { DS.cmd('lyrics.import'); },
     'web-go': function (el) { var q = $('webq').value.trim(); if (q) DS.cmd('lyrics.search', { q: q, site: el.dataset.s }); },
-    'yt-add': function () { var url = $('yturl').value.trim(); if (url) DS.cmd('youtube.add', { url: url }).then(function (r) { if (r.ok) { $('yturl').value = ''; toast('Link adicionado'); loadDb().then(function () { renderList(); select({ type: 'media', id: r.id }); }); } }); },
+    'yt-check': function (el) { DS.cmd('youtube.check', { id: el.dataset.id }).then(function (r) { toast(r.live ? 'O canal está ao vivo' : 'O canal não está ao vivo agora', !r.live); previewKey = ''; loadDb().then(function () { if (sel) select(sel.spec, mark); }); }); },
+    'yt-add': function () { var url = $('yturl').value.trim(); if (url) DS.cmd('youtube.add', { url: url }).then(function (r) { if (r.ok) { $('yturl').value = ''; toast(r.warn || 'Link adicionado', !!r.warn); loadDb().then(function () { renderList(); select({ type: 'media', id: r.id }); }); } }); },
     'yt-audio': function (el) { DS.cmd('audio.play', { id: el.dataset.id }); },
     'slide-theme': function (el) {
       var i = +el.dataset.i, cur = sel.style.slides[i] || '', voice = (sel.style.voices || {})[i] || '';

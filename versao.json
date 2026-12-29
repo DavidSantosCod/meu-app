@@ -1,7 +1,7 @@
 {
- "build": 20,
+ "build": 21,
  "file": "app.zip",
- "sha256": "41fa8b05b00ba212a46a03616cd05bc0d716d75ba0142adb7feb5a981119ec27",
+ "sha256": "9792e2f866af94c81015b34d736ee74dbc8f04f097c78b6ac90512ce231bc476",
  "date": "2026-12-29",
- "notes": "Culto escolhido no centro da tela, com a lista grande do que vai ser projetado. Buscar letra e salvar com um clique, sem abrir site. Ajuste ao vivo do tema (tecla V). Aviso aparece sempre, até com a projeção escondida."
+ "notes": "YouTube ao vivo: prévia com o vídeo tocando, aviso de AO VIVO, link do canal, sem pular o tempo da transmissão, e o motivo quando o vídeo não toca."
 }

@@ -141,10 +141,11 @@
           var yt = media.yt || {};
           if (opts.thumb) { layer.style.background = yt.v ? '#000 url(https://i.ytimg.com/vi/' + yt.v + '/hqdefault.jpg) center/contain no-repeat' : '#000'; var tag = el('div', 'st-audio', layer); tag.style.cssText = 'background:rgba(0,0,0,.6);padding:20px 40px;border-radius:20px;font-size:54px'; tag.textContent = '▶ YouTube · ' + (media.name || ''); return; }
           var v = view.video || {}, startAt = v.playing ? Math.max(0, Math.floor((window.DS ? DS.now() : Date.now()) / 1000 - v.t0 / 1000)) : Math.floor(v.pos || 0);
-          var frame = el('iframe', '', layer); frame.allow = 'autoplay; encrypted-media; fullscreen'; frame.style.cssText = 'width:100%;height:100%;border:0';
-          frame.src = 'https://www.youtube.com/embed/' + (yt.v || '') + '?autoplay=1&controls=0&rel=0&playsinline=1&enablejsapi=1&iv_load_policy=3&mute=' + (opts.audio ? 0 : 1) + (startAt > 1 && !yt.list ? '&start=' + startAt : '') + (yt.list ? '&listType=playlist&list=' + encodeURIComponent(yt.list) : '') + (v.loop && yt.v && !yt.list ? '&loop=1&playlist=' + yt.v : '') + '&origin=' + encodeURIComponent(location.origin);
-          tube = { frame: frame, playing: true, t0: v.t0, volume: -1, ready: false };
-          frame.addEventListener('load', function () { if (tube && tube.frame === frame) { tube.ready = true; tube.playing = null; } });
+          var frame = el('iframe', '', layer); frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; frame.referrerPolicy = 'strict-origin-when-cross-origin'; // sem o Referer o YouTube recusa (erro 153)
+          frame.style.cssText = 'width:100%;height:100%;border:0';
+          frame.src = 'https://www.youtube.com/embed/' + (yt.v || '') + '?autoplay=1&controls=0&rel=0&playsinline=1&enablejsapi=1&iv_load_policy=3&mute=' + (opts.audio ? 0 : 1) + (startAt > 1 && !yt.list && !yt.live ? '&start=' + startAt : '') + (yt.list ? '&listType=playlist&list=' + encodeURIComponent(yt.list) : '') + (v.loop && yt.v && !yt.list && !yt.live ? '&loop=1&playlist=' + yt.v : '') + '&origin=' + encodeURIComponent(location.origin);
+          tube = { frame: frame, playing: true, t0: v.t0, volume: -1, ready: false, live: !!yt.live, hint: !!yt.live, startAt: startAt };
+          frame.addEventListener('load', function () { if (tube && tube.frame === frame) { tube.ready = true; tube.playing = null; listen(tube); } });
         }
         else if (media.kind === 'image') el('img', '', layer).src = '/media/' + media.id;
         else if (media.kind === 'video' || media.kind === 'audio') {
@@ -155,10 +156,30 @@
       syncVideo();
     }
     function tubeSend(func, args) { try { tube.frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), 'https://www.youtube.com'); } catch (e) { /* ainda carregando */ } }
+    /** Pede ao player que conte o que está acontecendo: se é ao vivo, se tocou e se deu erro. */
+    function listen(t) {
+      var n = 0, ask = setInterval(function () { if (tube !== t || t.heard || n++ > 20) { clearInterval(ask); return; } try { t.frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), 'https://www.youtube.com'); } catch (e) { /* ainda carregando */ } tubeSend('addEventListener', ['onError']); tubeSend('addEventListener', ['onStateChange']); }, 400);
+    }
+    function tubeNews(e) {
+      if (!tube || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin) || e.source !== tube.frame.contentWindow) return;
+      var d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (err) { return; }
+      if (!d) return; tube.heard = true;
+      if (d.event === 'onError') { tube.error = Number(d.info) || 1; if (opts.onTube) opts.onTube({ error: tube.error }); return; }
+      var info = d.info && typeof d.info === 'object' ? d.info : null; if (!info) return;
+      if (info.videoData && typeof info.videoData.isLive === 'boolean') {
+        var was = tube.live; tube.live = info.videoData.isLive;
+        // Link de transmissão que já terminou é um vídeo comum: entra no ponto certo.
+        if (was && !tube.live && tube.hint && tube.startAt > 3) tubeSend('seekTo', [tube.startAt, true]);
+        if (!was && tube.live && tube.startAt > 1) tubeSend('seekTo', [1e9, true]);
+        tube.hint = false; tube.startAt = 0;
+      }
+      if (info.playerState !== undefined && info.playerState !== tube.state) { tube.state = info.playerState; if (info.playerState === 1) tube.error = 0; if (opts.onTube) opts.onTube({ state: tube.state, live: tube.live }); }
+    }
+    window.addEventListener('message', tubeNews);
     function syncTube() {
       var v = view.video || {}, playing = !!v.playing && view.mode !== 'black' && view.mode !== 'hide';
       if (!tube.ready) return;
-      if (tube.t0 !== v.t0 && v.playing) { tube.t0 = v.t0; tubeSend('seekTo', [Math.max(0, (window.DS ? DS.now() : Date.now()) / 1000 - v.t0 / 1000), true]); }
+      if (tube.t0 !== v.t0 && v.playing) { tube.t0 = v.t0; tubeSend('seekTo', [tube.live ? 1e9 : Math.max(0, (window.DS ? DS.now() : Date.now()) / 1000 - v.t0 / 1000), true]); }
       if (tube.playing !== playing) { tube.playing = playing; tubeSend(playing ? 'playVideo' : 'pauseVideo'); }
       var volume = Math.round((v.volume == null ? 1 : v.volume) * 100);
       if (opts.audio && tube.volume !== volume) { tube.volume = volume; tubeSend('setVolume', [volume]); }
@@ -309,7 +330,7 @@
     function refit() { if (view && keys.text) { var still = opts.still; refitting = !still; opts.still = true; keys.text = null; update(view); opts.still = still; refitting = false; } }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
     if (document.fonts && document.fonts.addEventListener) { var refitTimer = null; document.fonts.addEventListener('loadingdone', function () { clearTimeout(refitTimer); refitTimer = setTimeout(refit, 150); }); }
-    return { update: update, resize: resize, destroy: function () { clearInterval(timer); host.innerHTML = ''; } };
+    return { update: update, resize: resize, destroy: function () { window.removeEventListener('message', tubeNews); clearInterval(timer); host.innerHTML = ''; } };
   }
   /** O que mostrar a partir do estado ao vivo; `which` = 0 para o slide atual, 1 para o próximo. */
   Stage.view = function (state, which) {

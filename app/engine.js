@@ -55,10 +55,22 @@ function parseYoutube(text) {
   const host = url.hostname.replace(/^(www|m|music)\./, '');
   let v = '';
   const list = (url.searchParams.get('list') || '').replace(/[^\w-]/g, '');
+  // Link do canal: aponta sempre para a transmissão que estiver no ar na hora de projetar.
+  const canal = host === 'youtube.com' && /^\/(@[^/?#]+|(?:channel|c|user)\/[^/?#]+)(?:\/(?:live|streams|featured|videos))?\/?$/.exec(url.pathname);
+  if (canal) return { v: '', list: '', live: true, channel: 'https://www.youtube.com/' + canal[1] + '/live' };
+  const studio = host === 'studio.youtube.com' && /^\/video\/([\w-]{6,20})/.exec(url.pathname);
+  if (studio) return { v: studio[1], list: '', live: true };
   if (host === 'youtu.be') v = url.pathname.slice(1);
   else if (host === 'youtube.com' || host === 'youtube-nocookie.com') { const m = /^\/(?:shorts|embed|live|v)\/([\w-]{6,})/.exec(url.pathname); v = m ? m[1] : url.searchParams.get('v') || ''; } else return null;
   v = /^[\w-]{6,20}$/.test(v) ? v : '';
-  return v || list ? { v, list } : null;
+  return v || list ? { v, list, ...(/^\/live\//.test(url.pathname) ? { live: true } : {}) } : null;
+}
+/** Qual vídeo está ao vivo agora no canal ('' se nenhum). */
+async function liveOf(channel) {
+  const res = await fetch(channel, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36', 'Accept-Language': 'pt-BR,pt;q=0.9' }, signal: AbortSignal.timeout(9000) });
+  if (!res.ok) throw new Error('resposta ' + res.status);
+  const html = await res.text(), m = /<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{6,20})"/.exec(html);
+  return { v: m ? m[1] : '', title: ((/<meta name="title" content="([^"]{1,200})"/.exec(html) || [])[1] || '').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&') };
 }
 
 /**
@@ -415,7 +427,7 @@ class Engine extends EventEmitter {
     if (spec.type === 'media') {
       const media = this.mediaById(spec.id);
       if (!media) return null;
-      if (media.kind === 'youtube') return { id: 'media:' + media.id, type: 'media', spec: { type: 'media', id: media.id }, title: media.name, subtitle: media.yt.list && !media.yt.v ? 'Playlist do YouTube' : 'YouTube', theme: themes.text, slides: [{ text: '', label: 'YouTube', media: { id: media.id, kind: 'youtube', name: media.name, yt: media.yt } }] };
+      if (media.kind === 'youtube') return { id: 'media:' + media.id, type: 'media', spec: { type: 'media', id: media.id }, title: media.name, subtitle: media.yt.live ? 'YouTube ao vivo' : media.yt.list && !media.yt.v ? 'Playlist do YouTube' : 'YouTube', theme: themes.text, slides: [{ text: '', label: 'YouTube', media: { id: media.id, kind: 'youtube', name: media.name, yt: media.yt } }] };
       return { id: 'media:' + media.id, type: 'media', spec: { type: 'media', id: media.id }, title: media.name, subtitle: media.kind === 'video' ? 'Vídeo' : media.kind === 'audio' ? 'Áudio' : 'Imagem', theme: themes.text, slides: [{ text: '', label: media.kind === 'video' ? 'Vídeo' : media.kind === 'audio' ? 'Áudio' : 'Imagem', media: { id: media.id, kind: media.kind, name: media.name, fit: (this.db.fits && this.db.fits[media.id]) || 'contain' } }] };
     }
     if (spec.type === 'text') {
@@ -526,7 +538,14 @@ class Engine extends EventEmitter {
   async command(name, a = {}) {
     const live = this.live, db = this.db;
     switch (name) {
+      case 'youtube.check': {
+        // Canal: descobre a transmissão que está no ar agora.
+        const media = db.media.find((m) => m.id === a.id && m.kind === 'youtube');
+        if (!media || !media.yt.channel) return { ok: true, live: true };
+        try { const now = await liveOf(media.yt.channel); if (now.v !== media.yt.v) { media.yt.v = now.v; this.save('media'); this.refreshDeck(); this.changed(); } return { ok: true, live: !!now.v }; } catch { return { ok: true, live: !!media.yt.v, offline: true }; }
+      }
       case 'deck.open': {
+        if (a.spec && a.spec.type === 'media') { const m = db.media.find((x) => x.id === a.spec.id && x.kind === 'youtube' && x.yt.channel); if (m) { await this.command('youtube.check', { id: m.id }); if (!m.yt.v) return { error: 'Esse canal não está ao vivo agora.' }; } }
         const deck = this.buildDeck(a.spec);
         if (!deck) return { error: 'Item não encontrado.' };
         this.setDeck(deck, Number.isInteger(a.index) ? a.index : 0); this.changed();
@@ -662,7 +681,14 @@ class Engine extends EventEmitter {
       case 'youtube.add': {
         const yt = parseYoutube(str(a.url, 500));
         if (!yt) return { error: 'Não reconheci esse link do YouTube.' };
-        let media = db.media.find((m) => m.kind === 'youtube' && m.yt.v === yt.v && m.yt.list === yt.list);
+        let media = db.media.find((m) => m.kind === 'youtube' && (yt.channel ? m.yt.channel === yt.channel : !m.yt.channel && m.yt.v === yt.v && m.yt.list === yt.list));
+        if (media && yt.live && !media.yt.live) { media.yt.live = true; this.save('media'); }
+        if (!media && yt.channel) {
+          let now = { v: '' }; try { now = await liveOf(yt.channel); } catch { /* sem internet: confere de novo ao projetar */ }
+          media = { id: newId(), name: 'Ao vivo · ' + decodeURIComponent(yt.channel.split('/').slice(-2)[0]).slice(0, 80), path: '', kind: 'youtube', yt: { ...yt, v: now.v } };
+          db.media.push(media); this.save('media');
+          return { ok: true, id: media.id, warn: now.v ? '' : 'Link do canal guardado. Ele não está ao vivo agora (ou não consegui conferir); o programa confere de novo na hora de projetar.' };
+        }
         if (!media) {
           let name = str(a.name, 200).trim();
           if (!name) { try { const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(yt.v ? 'https://www.youtube.com/watch?v=' + yt.v : 'https://www.youtube.com/playlist?list=' + yt.list), { signal: AbortSignal.timeout(6000) }); if (r.ok) name = str((await r.json()).title, 200); } catch { /* sem internet: fica o link */ } }
