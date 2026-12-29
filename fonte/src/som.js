@@ -68,10 +68,10 @@ const EF = {
 }
 // pancada em cada monstro: as do mesmo golpe saem em sequencia bem rapida (uns 40 ms), cada uma com altura propria. carga = estouro de alma junto
 const PASSO = .042, lote = { t: -1, n: 0 }
-export function pancada({ carga = 0, crit = 0, dele = 0 } = {}) { // devolve o atraso, para o clarao sair junto
+export function pancada({ carga = 0, crit = 0, dele = 0, so = 0 } = {}) { // devolve o atraso, para o clarao sair junto
   if (!C || C.state !== 'running' || !(cfg.som ?? 80)) return 0; const t = C.currentTime; if (t - lote.t > .14 || t < lote.t) { lote.t = t; lote.n = 0 } const k = lote.n++, at = Math.max(0, lote.t + k * PASSO - t); if (k > 9) return at
-  const q = .9 ** k * (dele ? .5 : 1), alt = 1 + [0, .1, -.08, .16, -.12, .05][k % 6]; try {
-    am('impacto_marreta', { vol: (crit ? .27 : .18) * q, taxa: alt * (crit ? .86 : 1), t: at }); if (crit) am('metalClick', { vol: .3 * q, taxa: 1.2, t: at })
+  const q = .9 ** k * (dele ? .5 : 1) * (so ? .5 : 1), alt = 1 + [0, .1, -.08, .16, -.12, .05][k % 6]; try {
+    if (!so) am('impacto_marreta', { vol: (crit ? .27 : .18) * q, taxa: alt * (crit ? .86 : 1), t: at }); if (crit) am('metalClick', { vol: .3 * q, taxa: 1.2, t: at })
     if (carga) am(meu || 'impacto_raio', { vol: (meu ? .5 : .2) * q * (carga > 1 ? 1.2 : 1), taxa: alt * (carga > 1 ? .88 : 1.06), t: at, ini: meu ? 0 : .13, dur: .4 })
   } catch {} return at
 }

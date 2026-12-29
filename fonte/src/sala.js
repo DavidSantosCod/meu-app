@@ -214,15 +214,15 @@ export class Sala {
     if (o.alv && !b.obj && !o.mudo) { let k = 0; for (const [a, t] of o.alv) { if (a === e) break; if (a.vida > 0 || this.t - t < .5) k++ } o.alv.set(e, this.t); if (k >= 3) d *= .45 }
     const crit = !o.mudo && Math.random() < (o.crit ?? .08), tm = Z.m.tema; let fr = 0
     if (tm && !b.obj && (o.el === tm.fraco || o.arma?.t === tm.fraco)) { d *= 1.35; fr = 1 } if (e.exp > 0) d *= 1.5; if (e.gelo > 0) d *= 1.12; if (e.marca > 0) d *= 1 + e.marcaV
-    let ex = 0; if (o.arma) { ex = d * .07 * o.arma.n * (1 + o.arma.b); if (Math.random() < .12 + o.arma.n * .04) { const q = o.arma; if (q.t === 'fogo') o = { ...o, fogo: Math.max(o.fogo || 0, 2 + q.n) }; if (q.t === 'gelo') o = { ...o, gelo: .8 + q.n * .2 }; if (q.t === 'agua') { o = { ...o, emp: (o.emp || 1) * 1.8 }; e.fraco = 4 } if (q.t === 'luz') Z.ev.push(['efeito', o.dono, 'curaz', .02 + q.n * .006, 'luz']); if (q.t === 'raio') { const v = Z.mon.find(a => a !== e && !MONSTROS[a.tipo].obj && Math.hypot(a.x - e.x, a.z - e.z) < 5.5); if (v) { Z.ev.push(['arco', +e.x.toFixed(1), +e.z.toFixed(1), +v.x.toFixed(1), +v.z.toFixed(1)]); this.depois(Z, .06, () => this.ferir(Z, v, d * (.3 + q.n * .08), { dono: o.dono, mudo: 1, x: e.x, z: e.z })) } } } }
+    let ex = 0; if (o.arma) { ex = d * .07 * o.arma.n * (1 + o.arma.b); if (Math.random() < .12 + o.arma.n * .04) { const q = o.arma; if (q.t === 'fogo') o = { ...o, fogo: Math.max(o.fogo || 0, 2 + q.n) }; if (q.t === 'gelo') o = { ...o, gelo: .8 + q.n * .2 }; if (q.t === 'agua') { o = { ...o, emp: (o.emp || 1) * 1.8 }; e.fraco = 4 } if (q.t === 'luz') Z.ev.push(['efeito', o.dono, 'curaz', .02 + q.n * .006, 'luz']); if (q.t === 'raio') { const v = Z.mon.find(a => a !== e && !MONSTROS[a.tipo].obj && Math.hypot(a.x - e.x, a.z - e.z) < 5.5); if (v) { Z.ev.push(['arco', +e.x.toFixed(1), +e.z.toFixed(1), +v.x.toFixed(1), +v.z.toFixed(1)]); this.depois(Z, .06, () => this.ferir(Z, v, d * (.3 + q.n * .08), { dono: o.dono, mudo: 1, x: e.x, z: e.z, ss: o.ss })) } } } }
     d = Math.max(1, Math.round((d + ex) * (.9 + Math.random() * .2) * (crit ? o.cd || 1.8 : 1)))
     e.vida -= d; e.bravo = Math.max(e.bravo || 0, 8); if (!o.mudo && !o.dupla && !o.inv && this.jog.size > 1 && this.dupla < 100) { const p = this.jog.get(o.dono); if (p && this.par(p)) this.dupla = Math.min(100, this.dupla + (b.chefe ? 1.5 : e.n.elite ? 1.6 : 1.2)) }
     if (!o.mudo) this.marcaDono(e, o)
     if (!o.mudo) { const L = Math.hypot(e.x - o.x, e.z - o.z) || 1, f = b.fixo ? 0 : (o.emp ?? 1) * 7 / b.tam / b.tam; if (f > .01) { e.kx = (e.x - o.x) / L * f; e.kz = (e.z - o.z) / L * f } const q = b.chefe || e.n.tita ? .3 : e.n.elite ? .6 : 1
       if (o.fraco) e.fraco = Math.max(e.fraco || 0, o.fraco); if (o.lento) e.lento = Math.max(e.lento || 0, o.lento * q); if (o.marca) { e.marca = Math.max(e.marca || 0, o.marca); e.marcaV = Math.max(e.marcaV || 0, o.marcaV) }
-      if (o.gelo) e.gelo = Math.max(e.gelo, o.gelo * q); if (o.tonto) e.tonto = Math.max(e.tonto, o.tonto * q); if (o.fogo) { e.fogo = 3; e.fogoD = Math.max(1, d * o.fogo * .035); e.fogoT = .5; e.fogoO = o.dono } if (o.veneno) { e.venen = 5; e.venenD = Math.max(1, d * .09); e.venenT = .6; e.fogoO = o.dono } }
-    let alma = 0; if (o.ss && !o.mudo && !o.sv.has(e.id)) { o.sv.add(e.id); alma = o.ss } // a carga estoura uma vez em cada monstro atingido
-    Z.ev.push(alma ? ['dano', e.id, d, crit ? 1 : 0, o.dono, 0, fr, alma] : ['dano', e.id, d, crit ? 1 : 0, o.dono, o.inv ? 2 : o.mudo ? 1 : 0, fr])
+      if (o.gelo) e.gelo = Math.max(e.gelo, o.gelo * q); if (o.tonto) e.tonto = Math.max(e.tonto, o.tonto * q); if (o.fogo) { e.fogo = 3; e.fogoD = Math.max(1, d * o.fogo * .035); e.fogoT = .5; e.fogoO = o.dono; e.fogoS = o.ss || 0 } if (o.veneno) { e.venen = 5; e.venenD = Math.max(1, d * .09); e.venenT = .6; e.fogoO = o.dono; e.venenS = o.ss || 0 } }
+    const alma = o.ss || 0, rep = alma && (o.mudo || o.sv?.has(e.id)) ? 1 : 0; if (alma) o.sv?.add(e.id) // a carga estoura em todo dano; depois do primeiro no mesmo monstro, o estouro e mais leve
+    Z.ev.push(alma ? ['dano', e.id, d, crit ? 1 : 0, o.dono, o.mudo ? 1 : 0, fr, alma, rep] : ['dano', e.id, d, crit ? 1 : 0, o.dono, o.inv ? 2 : o.mudo ? 1 : 0, fr])
     if (b.chefe && e.vida > 0) this.fase(Z, e)
     if (e.vida > 0) return
     Z.mon.splice(Z.mon.indexOf(e), 1); Z.ev.push(['morreu', e.id, e.n.temp ? Math.round(e.xp / 3) : e.xp, e.tipo, e.n.tita ? 2 : e.n.elite ? 1 : 0, o.dono, e.n.nivel])
@@ -318,9 +318,9 @@ export class Sala {
         if (!zn && !aqui.some(p => Math.hypot(p.x - e.x, p.z - e.z) < 34)) continue
         if (e.vida <= 0) continue
         if (e.tipo === 'orbe') { this.orbe(Z, e, dt, vivos); continue }
-        if (e.venen > 0) { e.venen -= dt; if ((e.venenT -= dt) <= 0) { e.venenT = .6; this.ferir(Z, e, e.venenD, { mudo: 1, dono: e.fogoO }); if (e.vida <= 0) continue } }
+        if (e.venen > 0) { e.venen -= dt; if ((e.venenT -= dt) <= 0) { e.venenT = .6; this.ferir(Z, e, e.venenD, { mudo: 1, dono: e.fogoO, ss: e.venenS }); if (e.vida <= 0) continue } }
         if (e.fraco > 0) e.fraco -= dt; if (e.lento > 0) e.lento -= dt; if (e.molh > 0) e.molh -= dt; if (e.marca > 0 && (e.marca -= dt) <= 0) e.marcaV = 0
-        if (e.fogo > 0) { e.fogo -= dt; if ((e.fogoT -= dt) <= 0) { e.fogoT = .5; this.ferir(Z, e, e.fogoD, { mudo: 1, dono: e.fogoO }); if (e.vida <= 0) continue } }
+        if (e.fogo > 0) { e.fogo -= dt; if ((e.fogoT -= dt) <= 0) { e.fogoT = .5; this.ferir(Z, e, e.fogoD, { mudo: 1, dono: e.fogoO, ss: e.fogoS }); if (e.vida <= 0) continue } }
         e.gelo = Math.max(0, e.gelo - dt); e.tonto = Math.max(0, e.tonto - dt)
         const b = MONSTROS[e.tipo]; if (b.obj) { e.anda = 0; continue }
         if (b.chefe) this.mecanica(Z, e, dt, vivos.some(p => Math.hypot(p.x - e.x, p.z - e.z) < 13))

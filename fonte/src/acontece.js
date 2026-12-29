@@ -13,7 +13,7 @@ export const Acontece = {
     if (e.gelo > 0 && fis && !ja(0)) { k = 0; q = por.gelo } else if (e.venen > 0 && el === 'fogo' && !ja(1)) { k = 1; q = por.venen } else if (e.fogo > 0 && el === 'gelo' && !ja(2)) { k = 2; q = por.fogo }
     else if ((e.molh > 0 || e.gelo > 0) && el === 'raio' && !ja(3)) { k = 3; q = e.molh > 0 ? por.molh : por.gelo } else if (e.tonto > 0 && (o.bas === 1 || el === 'sombra') && !ja(4)) { k = 4; q = por.tonto } else if ((e.marca > 0 || e.fraco > 0) && el === 'luz' && !ja(5)) { k = 5; q = por.mald }
     if (k < 0) return d; const rec = L.filter(t => this.t - t < .6); if (rec.length >= 3) return d; rec.push(this.t); this.cbs.set(o.dono, rec); (e.cbT ||= {})[k] = this.t + (k === 5 ? 5 : 2.6)
-    const duo = q && q !== o.dono ? 1 : 0, m = (k === 4 ? duo ? 1.4 : .5 : duo ? .5 : .17) * (MONSTROS[e.tipo].chefe ? .7 : 1), x = e.x, z = e.z, O = (el, x2 = {}) => ({ x, z, dono: o.dono, cb: 1, crit: o.crit, cd: o.cd, emp: .7, el, ...x2 }), dep = (t, f) => this.depois(Z, t, f)
+    const duo = q && q !== o.dono ? 1 : 0, m = (k === 4 ? duo ? 1.4 : .5 : duo ? .5 : .17) * (MONSTROS[e.tipo].chefe ? .7 : 1), x = e.x, z = e.z, O = (el, x2 = {}) => ({ x, z, dono: o.dono, cb: 1, ss: o.ss, sv: o.sv, crit: o.crit, cd: o.cd, emp: .7, el, ...x2 }), dep = (t, f) => this.depois(Z, t, f)
     if (k === 0) { if (!MONSTROS[e.tipo].chefe) e.gelo = 0; dep(.03, () => this.area(Z, x, z, 3, d * m, O('gelo'))) }
     else if (k === 1) { e.venen = 0; dep(.05, () => this.area(Z, x, z, 3.4, d * m * 1.15, O('fogo', { fogo: 2 }))) }
     else if (k === 2) { e.fogo = 0; dep(.03, () => this.area(Z, x, z, 2.8, d * m * .9, O('gelo', { emp: .3, fraco: duo ? 6 : 3, lento: 3 }))) }

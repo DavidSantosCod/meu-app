@@ -175,7 +175,7 @@ function evento(ev) {
   { const s = t === 'morreu' ? (MONSTROS[c]?.chefe ? 'chefe' : 'morreu') : t === 'atq' ? (a === j.id ? null : 'golpe') : t === 'hab' ? (a === j.id ? null : 'hab') : t === 'bau' ? 'bau' : t === 'exposto' || t === 'surge' ? 'portal' : t === 'cuspe' ? 'flecha' : null; if (s) tocar(s) }
   if (V.evento(ev) || EV.evento(ev)) return
   if (t === 'dano' && o) {
-    if (!e) { const at = pancada({ carga: g, crit: c, dele: d !== j.id }); if (g) { const x = o.x, z = o.z, y = o.alt * .55, tm = o.tam || 1; fx.espera(at, () => J === j && fx.alma(x, y, z, tm, g)) } }
+    if (!e) { const at = pancada({ carga: g, crit: c, dele: d !== j.id }); if (g) { const x = o.x, z = o.z, y = o.alt * .55, tm = o.tam || 1; fx.espera(at, () => J === j && fx.alma(x, y, z, tm, g, i8)) } } else if (e === 1 && g) { pancada({ carga: g, dele: d !== j.id, so: 1 }); fx.alma(o.x, o.alt * .55, o.z, o.tam || 1, g, 1) }
     if (!e) o.ferir(); if (e === 2) o.ferir(); numero(o.x, o.alt + .2, o.z, b, e === 2 ? 'ali' : e ? 'q' : c ? 'c' : f ? 'w' : 'd'); if (!e) { P.jorro(o.x, o.alt * .55, o.z, c ? 12 : 6, c ? 7 : 4.5, { cor: c ? ['#ffe15a', '#ffffff'] : ['#fff4cf', '#ffd08a'], t: .3, s0: c ? .55 : .36, tp: 1, fr: 3 }); if (c && d === j.id) fx.treme = Math.max(fx.treme, .2) }
     if (e !== 2 && d === j.id && !j.morto && j.at?.roubo) { const mx = j.at.vida * .06; j.rbT ??= j.t; j.rb = Math.min(mx, (j.rb ?? mx) + (j.t - j.rbT) * mx); j.rbT = j.t; const q = Math.min(j.rb, b * j.at.roubo / 100); if (q > 0) { j.rb -= q; curar(q, true) } } // roubo de vida: no maximo 6% da vida por segundo
   } else if (t === 'morreu') {

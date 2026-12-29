@@ -154,3 +154,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **v47**: brilho celestial do +16 ao +20 (`celestial.js`), Encanto celestial (`e_ceu`, `encantar(h, i, 3)`, ícone por `skin/pergaminho_ceu.py`) e volumes de 1 em 1.
 - **v48**: visual do conjunto vale para qualquer raridade (`linhaInteira`); bônus seguem em `i.set`.
 - **v49**: celestial na cor do elemento (`paleta`) e campo em volta com as 5 roupas +16 (`setCeu`, `campoCeu`).
+- **v50**: soulshot estoura em todo dano (`dano[8]` = repetido, estouro leve).

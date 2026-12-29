@@ -1,6 +1,7 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 50, data: '29/12/2026', titulo: 'Soulshot em todo dano', itens: ['O soulshot agora estoura toda vez que o seu golpe causa dano. Nas magias que acertam várias vezes, como pilar de fogo, tempestades e chuva de flechas, ele estoura em cada acerto, e também na queimadura e no veneno que elas deixam.', 'O gasto não mudou: uma carga por golpe ou magia usada.', 'Na tela de encantar, fundir pergaminhos virou dois botões pequenos no topo.'] },
   { v: 49, data: '29/12/2026', titulo: 'Celestial na cor do elemento', itens: ['O brilho celestial da arma agora segue a cor do elemento dela: auréola, lâmina, estrelas, círculo e asas. Sem elemento, continua dourado.', 'Com elmo, peito, luvas, botas e capa em +16 ou mais, uma área de luz cerca o herói, também na cor do elemento.'] },
   { v: 48, data: '29/12/2026', titulo: 'Visual do conjunto em qualquer raridade', itens: ['Vestir as 5 peças da mesma linha (elmo, peito, luvas, botas e capa) agora muda o visual do herói, sejam elas raras, épicas ou lendárias. Antes só valia para as peças "De conjunto".', 'Os bônus do conjunto continuam sendo das peças "De conjunto" e Míticas. O inventário mostra quantas peças faltam.'] },
   { v: 47, data: '29/12/2026', titulo: 'Brilho celestial e o caminho até +20', itens: [
