@@ -1,0 +1,7 @@
+import { b, novo } from './base.mjs'; const ok = (n, v, x = '') => console.log(v ? 'ok   ' : 'FALHA', n, x)
+for (const [n, o] of [['pc', { viewport: { width: 1200, height: 680 } }], ['cel', { viewport: { width: 851, height: 393 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }]]) { const p = await novo('p', o, ''), W = ms => p.waitForTimeout(ms), ev = (f, a) => p.evaluate(f, a); p.on('pageerror', e => console.log('ERRO', e.message))
+  await p.fill('.pm input', 'Nara'); await p.locator('.classes button').nth(3).click(); await p.click('.pm .ok'); await p.click('.pm .j'); await p.waitForFunction(() => __jogo.J?.hv); await W(1000)
+  await ev(() => { const J = __jogo.J, h = J.h; h.nivel = 40; h.esp = { 3: [0] }; for (let i = 81; i < 90; i++) h.hab[i] = 3; h.atalhos = [81, 84, 87, 89]; J.x = 23; J.z = 8; J.chao = [23, 8]; J.protegido = 1e9; J.sala.zona(0).mon.length = 0; __jogo.vestir() })
+  const usa = async k => { await ev(k => { __jogo.J.esp = 0; __jogo.J.trava = 0; __jogo.usar(k) }, k); await W(2200); return ev(() => [...__jogo.J.ali.values()].map(a => a.tipo).join()) }
+  ok(n + ' lobo', await usa(0) === 'lobo'); ok(n + ' troca golem', await usa(1) === 'golem'); await p.screenshot({ path: `/tmp/v41_${n}.png` }); ok(n + ' dispensa', await usa(1) === ''); ok(n + ' aves', await usa(2) === 'ave,ave,ave'); ok(n + ' dragao', await usa(3) === 'dragao'); ok(n + ' tira o dragao, voltam as aves', await usa(3) === 'ave,ave,ave'); await p.context().close() }
+await b.close(); process.exit()

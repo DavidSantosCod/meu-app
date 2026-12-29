@@ -273,3 +273,5 @@ a.bt{display:grid;place-items:center;text-decoration:none}
 /* interacao sem moldura: a tecla e o texto, legiveis sobre qualquer chao */
 .pc #b-acao{background:none;padding:0;font-size:1.2rem;text-shadow:0 .1rem 0 #2a170b,0 0 .25rem #2a170b,0 0 .5rem #2a170bcc}.pc #b-acao::before{left:0;right:0;bottom:-.2rem}
 #b-cam{width:2.5rem;height:2.5rem;border-radius:50%;background:#2a170bd0!important;border:.14rem solid var(--ouro);padding:0!important;margin:.1rem .3rem 0 0;display:grid;place-items:center}#b-cam[hidden]{display:none}#b-cam svg{width:1.8rem;height:1.8rem}
+/* espirito em campo: o botao acende; tocar de novo manda embora */
+.a-h.fora::after{content:'';position:absolute;inset:-.12em;border-radius:.8em;border:.16em solid #7dffb8;box-shadow:0 0 .6em #7dffb8,inset 0 0 .5em #7dffb880;pointer-events:none}.a-h.fora .cd,.a-h.fora u{opacity:0}

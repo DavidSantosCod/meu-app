@@ -1,6 +1,11 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 41, data: '29/12/2026', titulo: 'Um espírito por vez', itens: [
+    'O Evocador agora tem um espírito de cada vez, e ele fica com você até cair, ser trocado ou você mandar embora. Para dispensar, use a mesma habilidade de novo.',
+    'Cada um ficou bem mais forte e com um papel: lobo para um alvo forte, fogo-fátuo para lutar de longe, golem para apanhar no seu lugar, aves para grupos e chefes.',
+    'O dragão toma o lugar do espírito por 25 segundos. Depois o espírito volta.',
+    'Longe da luta o espírito recupera a vida sozinho, e a força dele acompanha a sua.'] },
   { v: 40, data: '29/12/2026', titulo: 'Evocador, a nova classe, e câmera livre', itens: [
     'Nova classe: Evocador, o mago de apoio. São 27 habilidades em três árvores: Invocação (lobo, fogo-fátuo, golem, aves e dragão que lutam por você), Bênçãos (força, velocidade, proteção e cura para a dupla) e Maldições (deixa os monstros fracos, lentos, presos e marcados).',
     'O Evocador usa os cajados, as peças e os conjuntos do mago. Os espíritos entram com você na dungeon e o golem apanha no seu lugar.',
