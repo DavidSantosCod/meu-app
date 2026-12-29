@@ -1,0 +1,4 @@
+// gera site/ui/chap.webp: icones dos chapeus de mago (9 x 2)
+import { chromium } from 'playwright'; import { execSync } from 'child_process'; import fs from 'fs'
+execSync('npx esbuild src/closes7.js --bundle --format=iife --alias:three/addons=three/examples/jsm --outfile=/tmp/c7.js --log-level=error', { stdio: 'inherit' }); const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage(); await p.setContent('<body></body>'); await p.addScriptTag({ content: fs.readFileSync('/tmp/c7.js', 'utf8') }); await p.waitForFunction(() => window.pronto)
+fs.writeFileSync('/tmp/chap.png', Buffer.from((await p.evaluate(o => window.folha(o), 'gosma bosque magma espectro solar dragao astral geada trovao abismo sombra fenix engrenagem fera xogum farao corsario arcano'.split(' '))).split(',')[1], 'base64')); await b.close()

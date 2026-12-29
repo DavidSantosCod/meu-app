@@ -1,6 +1,10 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 38, data: '28/12/2026', titulo: 'Mago de chapéu e onde achar materiais', itens: [
+    'Mago com conjunto completo agora mostra o rosto e usa um chapéu de mago com o tema do conjunto: 18 chapéus novos, no jogo e na ilustração do inventário.',
+    'Na ferraria e nas outras lojas, toque em qualquer material para ver onde conseguir: monstros, chefes, andares, colheita e quem vende.',
+    'As receitas míticas que você ainda não achou já mostram o que vão precisar.'] },
   { v: 37, data: '28/12/2026', titulo: 'Vila mais medieval', itens: [
     'Saíram os letreiros grandes e o piso colorido da praça. No lugar, tabuletas de guilda entalhadas em madeira, penduradas por correntes, que balançam com o vento.',
     'Cada setor tem o seu símbolo: bigorna, frasco, livro e pergaminho. Flâmulas de pano marcam os cantos, e o chão virou calçamento de pedra gasto.'] },

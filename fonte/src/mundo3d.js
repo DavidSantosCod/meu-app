@@ -1,5 +1,6 @@
 import { tabuleta, flamula, calcamento } from './tabuletas.js'
 import { escudoDe, TEM_ESCUDO } from './escudos.js'
+import { chapeuDoSet, TEM_CHAPEU } from './chapeus.js'
 import { cartum } from './cartum.js'
 import { COREO, poses } from './coreo.js'
 import * as T from 'three'
@@ -23,7 +24,7 @@ const solto = g => { const n = new T.BufferGeometry(); for (const k of ['positio
 export async function carregar(progresso) {
   const L = new GLTFLoader(), p = [0, 0, 0, 0], pesos = [1.56, .57, .52, .25]
   const um = (u, i) => L.loadAsync(u, e => { p[i] = e.total ? e.loaded / e.total : .5; progresso(p.reduce((s, v, k) => s + v * pesos[k], 0) / 2.9) })
-for (const [f, g] of [['itens', [9, 3]], ['itens2', [9, 3]], ['equip', [22, 8]], ['conj', [10, 9]], ['itens3', [4, 3]]]) { const t = await new T.TextureLoader().loadAsync('ui/' + f + '.webp').catch(() => null); if (t) { t.colorSpace = T.SRGBColorSpace; folhas[f] = { t, g } } }
+for (const [f, g] of [['itens', [9, 3]], ['itens2', [9, 3]], ['equip', [22, 8]], ['conj', [10, 9]], ['chap', [9, 2]], ['itens3', [4, 3]]]) { const t = await new T.TextureLoader().loadAsync('ui/' + f + '.webp').catch(() => null); if (t) { t.colorSpace = T.SRGBColorSpace; folhas[f] = { t, g } } }
   const [cen, h, m, mo] = await Promise.all([um('m/cenario.glb?v=' + VER, 0), um('m/homem.glb?v=' + VER, 1), um('m/mulher.glb?v=' + VER, 2), um('m/monstros.glb?v=' + VER, 3), lerPacote('m/v3.bin?v=' + VER)])
   mats.cor = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }); mats.brilho = new T.MeshBasicMaterial({ vertexColors: true }); mo.scene.updateMatrixWorld(true)
   mo.scene.traverse(o => { if (o.isMesh) { const no = o.parent.userData?.name?.includes('/') ? o.parent : o; (feitos[no.userData.name] ||= { p: no.position.clone(), g: [] }).g.push([o.geometry, o.material.name]) } })
@@ -56,6 +57,17 @@ const chaveSkin = (s, c, g) => `${s}_${g}`
 export function skinDe(s, c, g) { // devolve o corpo se ja carregou; senao comeca a carregar e avisa quando chegar
   const k = chaveSkin(s, c, g); if (!SKINS[k]) return null; if (skins[k]) return skins[k].cena ? skins[k] : null; const b = M.herois[g]; skins[k] = {}
   new GLTFLoader().loadAsync(`m/skin_${k}.glb?v=${VER}`).then(m => { m.scene.traverse(o => { if (o.isMesh) { const mt = o.material, r = mt.roughnessMap; o.material = r ? new T.MeshStandardMaterial({ map: mt.map, roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 1 }) : new T.MeshLambertMaterial({ map: mt.map }) } }); skins[k] = { cena: m.scene, clipes: b.clipes, esc: b.esc, y: b.y }; aoSkin(k) }).catch(() => { delete skins[k] }); return null
+}
+// Mago com conjunto completo: corpo do conjunto, mas com o rosto e o cabelo do heroi e o chapeu de mago do conjunto.
+const pesoCabeca = (m, re) => { const g = m.geometry, J = g.attributes.skinIndex, W = g.attributes.skinWeight, ok = m.skeleton.bones.map(b => re.test(b.name)); return i => { let s = 0, t = 0; for (let k = 0; k < 4; k++) { const w = W.getComponent(i, k); t += w; if (ok[J.getComponent(i, k)]) s += w } return s / (t || 1) } }
+const malhaDe = c => { let m; c.traverse(o => { if (o.isSkinnedMesh) m ||= o }); return m }
+function recorta(m, re, dentro) { const g = m.geometry, p = pesoCabeca(m, re), ix = g.index.array, o = []; for (let i = 0; i < ix.length; i += 3) if ((p(ix[i]) + p(ix[i + 1]) + p(ix[i + 2]) > 1.5) === dentro) o.push(ix[i], ix[i + 1], ix[i + 2]); return o }
+const rostos = []
+function rostoDe(g) { // a cabeca do heroi vira uma peca solta, nas medidas do jogo, para prender no osso
+  if (rostos[g]) return rostos[g]; const H = M.herois[g], c = clone(H.cena), m = malhaDe(c), r = new T.Group(); c.scale.multiplyScalar(H.esc); c.position.y = -H.y * H.esc; r.add(c); r.updateMatrixWorld(true); m.skeleton.update(); const ix = recorta(m, /(Head|Neck)/, true), mapa = new Map(), pos = [], uv = [], nx = [], v = new T.Vector3(), U = m.geometry.attributes.uv
+  for (const i of ix) { let k = mapa.get(i); if (k == null) { k = mapa.size; mapa.set(i, k); m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); pos.push(v.x, v.y, v.z); uv.push(U.getX(i), U.getY(i)) } nx.push(k) }
+  const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); q.setIndex(nx); q.computeVertexNormals(); q.computeBoundingBox(); const topo = q.boundingBox.max.y; let sx = 0, sz = 0, n = 0, l0 = 9, l1 = -9; for (let i = 0; i < pos.length; i += 3) if (pos[i + 1] > topo - .32) { sx += pos[i]; sz += pos[i + 2]; n++; l0 = Math.min(l0, pos[i]); l1 = Math.max(l1, pos[i]) }
+  return rostos[g] = { q, mat: m.material, topo, x: sx / n, z: sz / n, larg: l1 - l0 }
 }
 const nomeReal = o => (o.userData?.name || o.name).replace(/^(vila|dungeon|armas)_?\/?/, '$1/')
 function prepararClipes(g) { // mantem o corpo no lugar: quem anda e o jogo
@@ -204,7 +216,7 @@ const suave = k => k * k * (3 - 2 * k)
 function tingir(m, cor) { const u = { value: new T.Color(cor) }; m.onBeforeCompile = s => { s.uniforms.tinta = u; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 tinta;').replace('#include <map_fragment>', '#include <map_fragment>\nfloat kt=smoothstep(.008,.03,max(diffuseColor.g,diffuseColor.b)-diffuseColor.r);float lt=dot(diffuseColor.rgb,vec3(.3,.55,.35));diffuseColor.rgb=mix(diffuseColor.rgb,tinta*clamp(lt*9.,.25,1.5),kt);') }; m.customProgramCacheKey = () => 'tinta'; m.needsUpdate = true }
 export const modeloArma = f => f === 'espadao' ? 'espada' : f
 // chapeu do mago na cor da roupa: troca so o pano azul, guardando claro e escuro
-const chapeus = {}
+const chapeus = {}, semElmo = {}
 function chapeuDe(cor) { const ch = feito('item/chapeu'); if (!cor) return ch; ch.children.forEach((o, k) => { const ck = cor + k; if (!chapeus[ck]) { const g = o.geometry.clone(), c = g.attributes.color.clone(), t = new T.Color(cor); for (let i = 0; i < c.count; i++) { const r = c.getX(i), gg = c.getY(i), b = c.getZ(i); if (b > r * 1.04 && b > gg * .8) { const l = Math.max(.6, Math.min(1.7, (r * .3 + gg * .4 + b * .3) / .17)); c.setXYZ(i, t.r * l, t.g * l, t.b * l) } } g.setAttribute('color', c); chapeus[ck] = g } o.geometry = chapeus[ck] }); return ch }
 export class Heroi {
   constructor(genero, classe, vis = {}, npc) {
@@ -229,7 +241,10 @@ export class Heroi {
     this.vis = vis; const f = vis.f || ['espada', 'arco', 'cajado'][classe], e = vis.e || 'base'; this.forma = f; this.pose = POSES[ESTILO[f]]; const w = this.arma = new T.Group(); w.add(feito(`arma/${modeloArma(f)}_${e}`)); w.scale.setScalar({ espadao: 1.42, varinha: .85, orbe: 1, besta: .82, cajado: .84, arcolongo: .95 }[f] || .9); this.raiz.add(w)
     if (f === 'espada') { const q = TEM_ESCUDO.includes(vis.s) ? vis.s : e; this.escudo = TEM_ESCUDO.includes(q) ? escudoDe(q) : feito('arma/escudo_' + e); if (TEM_ESCUDO.includes(q)) this.escudo.scale.setScalar(1.08); this.raiz.add(this.escudo) } // conjunto completo: escudo do conjunto; senao, combina com a espada
     if (/^arco/.test(f)) { this.flecha = flechaMesh(); this.flecha.visible = false; this.raiz.add(this.flecha) }
-    this.pele = !!pele; if (pele) {} else if (vis.s) for (const [p, b] of [['elmo', 'Head'], ['ombro_e', 'LeftArm'], ['ombro_d', 'RightArm'], ['peito', 'Spine2'], ['saia', 'Hips'], ['luva_e', 'LeftForeArm'], ['luva_d', 'RightForeArm'], ['bota_e', 'LeftLeg'], ['bota_d', 'RightLeg']]) prender(feito(`set/${p}_${vis.s}_${classe}`), O[b] || O.Spine1)
+    this.pele = !!pele; if (pele && classe === 2 && TEM_CHAPEU.includes(vis.s)) {
+      const m = malhaDe(g), k = vis.s + '_' + genero; if (!semElmo[k]) { const q = m.geometry.clone(); q.setIndex(recorta(m, /Head/, false)); semElmo[k] = q } m.geometry = semElmo[k]
+      const r = rostoDe(genero), c = new T.Mesh(r.q, r.mat); c.castShadow = true; prender(c, O.Head); const ch = chapeuDoSet(vis.s); ch.scale.setScalar(r.larg / .63 * .97); ch.position.set(r.x, r.topo - .125, r.z - .035); ch.rotation.x = -.36; prender(ch, O.Head)
+    } else if (pele) {} else if (vis.s) for (const [p, b] of [['elmo', 'Head'], ['ombro_e', 'LeftArm'], ['ombro_d', 'RightArm'], ['peito', 'Spine2'], ['saia', 'Hips'], ['luva_e', 'LeftForeArm'], ['luva_d', 'RightForeArm'], ['bota_e', 'LeftLeg'], ['bota_d', 'RightLeg']]) prender(feito(`set/${p}_${vis.s}_${classe}`), O[b] || O.Spine1)
     else { if (classe === 2) { const ch = chapeuDe(genero ? null : '#4f8a34'); ch.scale.setScalar(.98); ch.position.set(pos(O.Head).x, 1.79, pos(O.Head).z - .02); ch.rotation.x = -.3; prender(ch, O.Head) } if (classe === 1 && !vis.c) { const q = peca('armas/quiver'), b = O.Spine2 || O.Spine1; q.scale.setScalar(.95); q.position.copy(pos(b)).add(V3(-.05, .08, -.3)); q.rotation.set(.1, 0, .5); prender(q, b) } }
     if (vis.c) { const c = this.capa = new T.Group(), m = feito('set/capa_' + vis.c); c.position.copy(m.position); m.position.set(0, 0, 0); c.add(m); prender(c, O.Spine2 || O.Spine1); this.capaQ = c.quaternion.clone() }
     if (globalThis.__cartum) cartum(this.raiz)
@@ -466,6 +481,7 @@ export const FORMAS_L = ['espada', 'machado', 'martelo', 'arco', 'arcolongo', 'b
 const ICO_SETS = 'gosma bosque magma espectro solar dragao astral geada trovao abismo sombra fenix engrenagem fera xogum farao corsario arcano'.split(' ')
 export function iconeItem(i) {
   const e = Math.max(0, EST_L.indexOf(i.est || 'base')), c = Math.max(0, i.classe), nv = ICO_SETS.indexOf(i.est)
+  if (nv >= 0 && c === 2 && i.tipo === 'elmo') return ['chap', nv]
   if (nv >= 0 && i.tipo !== 'arma') { const k = ['elmo', 'armadura', 'luvas', 'botas', 'capa'].indexOf(i.tipo); if (k >= 0) return ['conj', nv * 5 + k] }
   if (i.tipo === 'arma') return ['equip', e * 22 + FORMAS_L.indexOf(modeloArma(formaDe(i)))]; if (i.tipo === 'anel') return ['itens', 24]; if (i.tipo === 'amuleto') return ['itens', 25]; if (i.tipo === 'capa') return e ? ['equip', e * 22 + 21] : ['itens2', 23]
   if (e) return ['equip', e * 22 + { elmo: 9, armadura: 12, luvas: 15, botas: 18 }[i.tipo] + c]; return i.tipo === 'elmo' ? ['itens2', 18 + c] : i.tipo === 'armadura' ? ['itens', 21 + c] : i.tipo === 'luvas' ? ['itens2', c ? 22 : 21] : ['itens', 26]

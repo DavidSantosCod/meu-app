@@ -143,3 +143,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **v35**: `src/escudos.js` (18 escudos por código, um por conjunto; `escudoDe(set)`). Folha: `node closes5.mjs saida.png [angulo]`; no herói: `t77.mjs`.
 - **v36**: apagar herói: `save.apagar()` e `apagar()` em `src/ui.js`; `apagados` no save e marca `{ id, apagado, mod }` na nuvem (`fundir()` em `src/conta.js`). Teste: `t79.mjs`.
 - **v37**: `src/tabuletas.js` (tabuleta, flâmula, calçamento) usado por `setores()` em `src/mundo3d.js`; letra `site/ui/medieval.woff2` (MedievalSharp, licença OFL). Prints: `t80.mjs`.
+- **v38**: `src/chapeus.js` (18 chapéus), `rostoDe()`/`recorta()` em `src/mundo3d.js` (cabeça do herói no corpo do conjunto), pinturas `mago_<set>_<g>.webp` por `skin/pinta_mago.py`; `ondeMat()` em `src/ui.js`. Testes: `t81.mjs`, `t82.mjs`.

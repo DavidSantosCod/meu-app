@@ -1,0 +1,8 @@
+import { b, novo } from './base.mjs'; import * as D from './src/dados.js'
+for (const [n, o] of [['pc', { viewport: { width: 1366, height: 768 } }], ['cel', { viewport: { width: 851, height: 393 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }]]) {
+  const p = await novo('p', o, ''), W = ms => p.waitForTimeout(ms), ev = (f, a) => p.evaluate(f, a), foto = k => p.screenshot({ path: `/tmp/v38_${n}_${k}.jpg`, type: 'jpeg', quality: 88 }); p.on('pageerror', e => console.log('ERRO', e.message))
+  await p.fill('.pm input', 'Nara'); await p.locator('.classes button').nth(2).click(); await p.click('.pm .ok'); await p.click('.pm .j'); await p.waitForFunction(() => __jogo.J?.hv); await W(1200); const eq = Object.fromEntries(D.PECAS_SET.map(t => [t, { ...D.fazerItem(t, 2, 4, 20, { est: 'astral', set: 1 }) }])); eq.arma = D.fazerItem('arma', 2, 3, 30, { est: 'astral', forma: 'cajado' })
+  await ev(eq => { const h = __jogo.J.h; h.equip = eq; h.nivel = 60; h.andar = 14; h.mat.ferro = 9; h.rec.dragao_elmo = 1; __jogo.vestir(); __jogo.abrirMochila() }, eq); await W(1800); await foto('mochila'); await p.click('.fechar'); await W(300); await ev(() => __jogo.conversar('ferreiro')); await W(600)
+  const c = p.locator('.custo [data-m]'); console.log(n, 'materiais', await c.count()); await c.first().click(); await W(500); await foto('onde1'); await p.locator('.abas button', { hasText: 'Míticas' }).click(); await W(400); await p.locator('.custo [data-m]').nth(1).click(); await W(600); await foto('onde2'); await p.context().close()
+}
+const { build } = await import('esbuild'); await b.close(); process.exit()
