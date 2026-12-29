@@ -197,8 +197,7 @@ export const custoElem = i => { const n = i.el?.n || 0; return { pedras: [2, 4, 
 export function porElem(h, i, t) { const novo = i.el?.t !== t, c = custoElem(novo ? {} : i); if (!novo && i.el.n >= 5 || (h.mat['p_' + t] || 0) < c.pedras || h.ouro < c.ouro) return null; h.mat['p_' + t] -= c.pedras; h.ouro -= c.ouro; if (Math.random() * 100 >= c.chance) return 'falha'; i.el = { t, n: novo ? 1 : i.el.n + 1 }; return 'ok' }
 // ---------------- ferraria
 const CUSTO_TIPO = { arma: ['ferro', 'madeira'], elmo: ['ferro', 'couro'], armadura: ['couro', 'ferro'], luvas: ['couro', 'essencia'], botas: ['couro', 'gosma'], capa: ['couro', 'esporo'], anel: ['ferro', 'essencia'], amuleto: ['couro', 'runa'] }
-export function receita(tipo, q, nivel) { if (q === 5) return { mat: { ouro_b: 16, cristal: 20, estrela: 8, trofeu: 3, runa: 12 }, ouro: Math.round(2600 * (1 + nivel * .1) / 10) * 10 } // mitica sem pergaminho: linha sorteada e mais cara
-  const [a, b] = CUSTO_TIPO[tipo], c = { [a]: 3 + q * 2, [b]: 2 + q * 2 }; if (q >= 2) { c.cristal = q === 2 ? 2 : 4; c.ouro_b = q === 2 ? 2 : 5 } if (q === 3) { c.estrela = 2; c.trofeu = 1 } return { mat: c, ouro: Math.round([0, 60, 180, 500][q] * (1 + nivel * .12)) } }
+export function receita(tipo, q, nivel) { const [a, b] = CUSTO_TIPO[tipo], c = { [a]: 3 + q * 2, [b]: 2 + q * 2 }; if (q >= 2) { c.cristal = q === 2 ? 2 : 4; c.ouro_b = q === 2 ? 2 : 5 } if (q === 3) { c.estrela = 2; c.trofeu = 1 } return { mat: c, ouro: Math.round([0, 60, 180, 500][q] * (1 + nivel * .12)) } }
 export const qtdTrofeu = h => TROFEUS.reduce((s, t) => s + (h.mat?.[t] || 0), 0)
 export const temMat = (h, c) => h.ouro >= c.ouro && Object.entries(c.mat).every(([k, n]) => (k === 'trofeu' ? qtdTrofeu(h) : h.mat?.[k] || 0) >= n)
 export function gastar(h, c) { h.ouro -= c.ouro; for (let [k, n] of Object.entries(c.mat)) { if (k === 'trofeu') k = TROFEUS.reduce((a, b) => (h.mat[b] || 0) > (h.mat[a] || 0) ? b : a); h.mat[k] -= n } }

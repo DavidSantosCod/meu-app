@@ -9,8 +9,7 @@ export const NOTAS = [
     'Arraste habilidades e itens (armas, poção, cargas, mapa) para a barra. No PC são 8 espaços, nas teclas 1 a 8; no celular são 6, e basta segurar o ícone e arrastar. Para tirar, arraste para fora.',
     'Duas armas na barra: um toque troca de uma para a outra no meio da luta.',
     'Pergaminhos de encantar também se fundem: 3 comuns viram 1 bênção, e 3 bênçãos viram 1 divino. Fica na ferraria, em Fundir 3 em 1, e na tela de encantar.',
-    'O jogo pausa ao abrir um menu quando você joga sozinho. Dá para desligar em Ajustes.',
-    'Na ferraria, a aba Criar agora também faz peças Míticas, acima das Lendárias.'] },
+    'O jogo pausa ao abrir um menu quando você joga sozinho. Dá para desligar em Ajustes.'] },
   { v: 43, data: '29/12/2026', titulo: 'Combos, eventos e desafio da semana', itens: [
     'Combos entre as classes: um deixa o efeito no monstro e o outro completa com o golpe certo. São 6, como Estilhaço (congelado + golpe de guerreiro ou arqueiro) e Condução (molhado ou congelado + raio). Dá para fazer sozinho, mas em dupla é bem mais forte. A lista fica na janela de habilidades, botão Combos.',
     'Eventos no mapa aberto: de tempos em tempos a vila é invadida, uma caravana pede escolta ou um portal das sombras se abre. O aviso aparece no topo da tela, com a direção e a distância, e o lugar fica marcado no mapa.',
