@@ -1,7 +1,7 @@
 {
- "build": 21,
+ "build": 22,
  "file": "app.zip",
- "sha256": "9792e2f866af94c81015b34d736ee74dbc8f04f097c78b6ac90512ce231bc476",
+ "sha256": "5f30e6a0c155155c1f3f4e3a4b3939e2e7f0de01378cdbaf3865ceb26fad2b8f",
  "date": "2026-12-29",
- "notes": "YouTube ao vivo: prévia com o vídeo tocando, aviso de AO VIVO, link do canal, sem pular o tempo da transmissão, e o motivo quando o vídeo não toca."
+ "notes": "Celular e telas: botão de copiar o endereço do controle em outro computador, do celular, da projeção e do palco."
 }

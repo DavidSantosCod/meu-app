@@ -412,15 +412,17 @@
   }
   function qrDraw(canvas, text) { var q = qrcode(0, 'M'); q.addData(text); q.make(); var n = q.getModuleCount(), k = 6, m = 3; canvas.width = canvas.height = (n + m * 2) * k; var x = canvas.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, canvas.width, canvas.width); x.fillStyle = '#000'; for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) if (q.isDark(i, j)) x.fillRect((j + m) * k, (i + m) * k, k, k); }
   function phoneDlg() {
+    // Linha de endereço com botões de copiar; o link com a senha já abre direto, sem perguntar.
+    var link = function (url, key) { return '<p class="u ulink"><span>' + esc(url) + '</span><button data-a="copy" data-c="' + esc(url) + '">📋 Copiar</button>' + (key ? '<button class="p" data-a="copy" data-c="' + esc(url + '?k=' + key) + '" title="Quem abrir este link entra direto. Mande só para quem vai controlar.">📋 Copiar já com a senha</button>' : '') + '</p>'; };
     loadHost().then(function () {
       var a = host.addresses[0], h = '<h3><span>Celular e telas pela rede local</span><button class="g" data-a="close">✕</button></h3><div class="body">';
       if (!a) h += '<p class="err">Este computador não está ligado a nenhuma rede. Conecte no Wi-Fi ou no cabo e abra esta janela de novo.</p>';
       else {
         h += '<p class="mu">O celular ou a TV precisa estar na <b>mesma rede</b> deste computador. Na primeira vez o Windows pergunta se o programa pode usar a rede: escolha <b>Permitir</b> em redes privadas.</p>';
-        h += '<h5>Controle remoto no celular</h5><div class="qr"><canvas data-qr="' + esc(a + '/controle?k=' + host.pin) + '"></canvas><div><p class="mu">Aponte a câmera, ou digite no navegador:</p><p class="u">' + esc(a + '/controle') + '</p><p class="mu" style="margin-top:8px">Senha do controle: <b class="u">' + esc(host.pin) + '</b></p></div></div>';
-        h += '<h5>Projeção em outra tela (TV, notebook, tablet)</h5><div class="qr"><canvas data-qr="' + esc(a + '/tela') + '"></canvas><div><p class="mu">Mostra a mesma projeção, com letras, imagens e vídeos. O som sai só neste computador.</p><p class="u">' + esc(a + '/tela') + '</p></div></div>';
-        h += '<h5>Tela de palco (retorno)</h5><div class="qr"><canvas data-qr="' + esc(a + '/palco') + '"></canvas><div><p class="mu">Letra atual, a próxima e o relógio.</p><p class="u">' + esc(a + '/palco') + '</p></div></div>';
-        h += '<h5>Controle completo em outro computador</h5><p class="mu">Abra no navegador do outro PC, na mesma rede. Ele vê os slides, o roteiro e as prévias, e passa a projeção de lá. Pede a senha do controle.</p><p class="u">' + esc(a + '/operador') + '</p>';
+        h += '<h5>Controle completo em outro computador</h5><p class="mu">Abra no navegador do outro PC. Ele vê os slides, o culto e as prévias, e passa a projeção de lá. Senha do controle: <b class="u">' + esc(host.pin) + '</b></p>' + link(a + '/operador', host.pin);
+        h += '<h5>Controle remoto no celular</h5><div class="qr"><canvas data-qr="' + esc(a + '/controle?k=' + host.pin) + '"></canvas><div><p class="mu">Aponte a câmera, ou digite no navegador:</p>' + link(a + '/controle', host.pin) + '<p class="mu" style="margin-top:8px">Senha do controle: <b class="u">' + esc(host.pin) + '</b></p></div></div>';
+        h += '<h5>Projeção em outra tela (TV, notebook, tablet)</h5><div class="qr"><canvas data-qr="' + esc(a + '/tela') + '"></canvas><div><p class="mu">Mostra a mesma projeção, com letras, imagens e vídeos. O som sai só neste computador.</p>' + link(a + '/tela') + '</div></div>';
+        h += '<h5>Tela de palco (retorno)</h5><div class="qr"><canvas data-qr="' + esc(a + '/palco') + '"></canvas><div><p class="mu">Letra atual, a próxima e o relógio.</p>' + link(a + '/palco') + '</div></div>';
         if (host.addresses.length > 1) h += '<p class="mu">Este PC tem mais de uma rede. Se não abrir, tente: ' + host.addresses.slice(1).map(esc).join(' · ') + '</p>';
       }
       openDlg(h + '</div>');
@@ -585,6 +587,11 @@
     'update-restart': function () { if (confirm('Reiniciar o programa agora para usar a versão nova? A projeção fecha por alguns segundos.')) DS.cmd('update.restart'); },
     'quick-media': function (el) { DS.cmd('media.pick', { kind: el.dataset.k, culto: $('qculto').checked }).then(function (r) { if (r.ok && r.ids && r.ids.length) quickAdded(r.ids); else if (r.ok && !local) toast('Escolher arquivos só funciona no computador da projeção.', true); }); },
     voice: function (el) { DS.cmd('voice', { v: el.dataset.v }); },
+    copy: function (el) {
+      var text = el.dataset.c, done = function () { var old = el.dataset.label || el.textContent; el.dataset.label = old; el.textContent = '✔ Copiado'; setTimeout(function () { el.textContent = old; }, 1800); };
+      var plain = function () { var box = document.createElement('textarea'); box.value = text; el.parentNode.appendChild(box); box.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } box.remove(); if (ok) done(); else toast('Não consegui copiar. Selecione o endereço e use Ctrl+C.', true); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, plain); else plain();
+    },
     screens: function () { loadHost().then(screensDlg); },
     'media-fit': function (el) { DS.cmd('media.fit', { id: el.dataset.id, fit: el.dataset.f }).then(function () { if (sel && sel.type === 'media') select(sel.spec, mark); }); },
     'media-rename': function (el) {
