@@ -131,7 +131,7 @@
         else if (bg.type === 'image' && bg.media) { layer.style.background = '#000'; var img = el('img', '', el('div', 'st-bgfill', layer)); img.src = '/media/' + bg.media; }
         else if (bg.type === 'video' && bg.media) { layer.style.background = '#000'; var v = el('video', '', el('div', 'st-bgfill', layer)); v.muted = true; v.loop = bg.loop !== false; v.autoplay = true; v.playsInline = true; v.src = '/media/' + bg.media; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
         else animated(layer, bg.id);
-        if (bg.dim > 0) el('div', 'st-dim', layer).style.opacity = Math.min(0.9, bg.dim);
+        el('div', 'st-dim', layer).style.opacity = Math.min(0.9, bg.dim || 0);
       });
     }
     function setMedia(media) {
@@ -270,8 +270,10 @@
       var mode = view.mode || 'show', slide = view.slide, theme = view.theme, hidden = mode === 'hide', media = !hidden && slide && slide.media ? slide.media : null;
       var bg = hidden || !slide || media ? null : theme && theme.bg;
       if (bg && theme.layout === 'lower' && opts.clear && bg.type !== 'none' && view.overPpt) bg = null;
-      var bgKey = JSON.stringify(bg || 0), mediaKey = media ? media.kind + media.id + (media.kind === 'youtube' && view.video && view.video.loop ? 'L' : '') : '';
+      // Escurecer e cor de fundo mudam no lugar, sem trocar a tela inteira (dá para arrastar o controle com a letra no ar).
+      var bgKey = JSON.stringify(bg ? Object.assign({}, bg, { dim: 0, color: bg.type === 'color' ? 0 : bg.color }) : 0), mediaKey = media ? media.kind + media.id + (media.kind === 'youtube' && view.video && view.video.loop ? 'L' : '') : '';
       if (bgKey !== keys.bg) { keys.bg = bgKey; setBackground(bg); }
+      else if (bg) { var now = bgs.querySelector(':scope > div:not([data-gone])'); if (now) { if (bg.type === 'color') now.style.background = bg.color || '#000'; var dimEl = now.querySelector('.st-dim'); if (dimEl) dimEl.style.opacity = Math.min(0.9, bg.dim || 0); } }
       if (mediaKey !== keys.media) { keys.media = mediaKey; setMedia(media); }
       // Caber, preencher ou esticar: muda na hora, sem recomeçar o vídeo.
       if (media && media.kind !== 'youtube') Array.prototype.forEach.call(medias.querySelectorAll(':scope > div:not([data-gone]) > img, :scope > div:not([data-gone]) > video'), function (node) { node.style.objectFit = media.fit || 'contain'; });
@@ -279,11 +281,19 @@
       // Tirar e voltar a letra é um fade suave, sem refazer a animação de entrada.
       texts.style.transition = 'opacity ' + (view.fade == null ? 0.6 : view.fade) + 's ease'; texts.style.opacity = mode === 'clear' || view.countdown ? '0' : '1';
       var textKey = showText ? JSON.stringify([view.key, slide.text, slide.text2, slide.footer, slide.chorus, slide.hl, theme && [slide.hl && theme.hlStyle, slide.hl && theme.hlColor, slide.hl && theme.hlSize, slide.hl && theme.hlFont, theme.font, theme.bold, theme.size, theme.color, theme.chorusColor, theme.chorusOn, theme.refPos, theme.refSize, theme.align, theme.valign, theme.upper, theme.shadow, theme.outline, theme.outlineColor, theme.anim, theme.lineHeight, theme.margin, theme.footer, theme.layout, theme.posX, theme.posY]]) : '';
-      if (textKey !== keys.text) { keys.text = textKey; setText(showText ? slide : null, theme); }
+      if (textKey !== keys.text) {
+        // Mesma letra, só o visual mudou (ajuste ao vivo): troca no lugar, sem repetir a animação de entrada.
+        var sameText = showText ? JSON.stringify([view.key, slide.text, slide.text2]) : '', adjust = sameText && sameText === keys.same && !opts.still && theme && theme.anim === keys.anim;
+        keys.text = textKey; keys.same = sameText; keys.anim = theme && theme.anim;
+        if (adjust) { refitting = true; opts.still = true; }
+        setText(showText ? slide : null, theme);
+        if (adjust) { refitting = false; opts.still = false; }
+      }
       black.classList.toggle('on', mode === 'black');
-      var alert = hidden ? '' : view.alert || '';
+      // O aviso aparece sempre: na tela do culto, com a projeção escondida (só a barra, por cima do que estiver atrás) e na tela preta.
+      var alert = view.alert || '';
       if (alertSpan.textContent !== alert) { alertSpan.textContent = alert; alertEl.classList.toggle('short', alert.length < 60); }
-      alertEl.classList.toggle('on', !!alert && mode !== 'black'); alertEl.classList.toggle('bottom', view.alertPos !== 'top'); st.classList.toggle('alb', !!alert && mode !== 'black' && view.alertPos !== 'top');
+      alertEl.classList.toggle('on', !!alert); alertEl.classList.toggle('bottom', view.alertPos !== 'top'); st.classList.toggle('alb', !!alert && mode !== 'black' && view.alertPos !== 'top');
       var cdOn = !!view.countdown && !hidden && mode !== 'black';
       countEl.classList.toggle('on', cdOn); if (cdOn && countText.textContent !== view.countdown.text) countText.textContent = view.countdown.text;
       var raffle = view.raffle, raffleKey = raffle ? raffle.id : '';

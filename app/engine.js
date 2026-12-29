@@ -691,6 +691,25 @@ class Engine extends EventEmitter {
       }
       case 'fonts.remove': if (this.fonts.remove(str(a.family, 60))) { this.emit('db', 'fonts'); this.changed(); } return { ok: true };
       case 'sites.open': return this.host.site ? (this.host.site(str(a.site, 20), str(a.q, 80)), { ok: true }) : { error: 'Abrir os sites só funciona no aplicativo do Windows.' };
+      case 'lyrics.find': {
+        // Busca direta na LRCLIB (base aberta de letras, sem cadastro): a letra vem pronta, sem abrir site.
+        const q = str(a.q, 200).trim(); if (q.length < 2) return { error: 'Escreva o nome da música.' };
+        const base = process.env.DS_TESTE_LETRAS || 'https://lrclib.net', agent = 'DS-Projetor (https://github.com/DavidSantosCod/meu-app)';
+        let rows;
+        try {
+          const res = await fetch(base + '/api/search?q=' + encodeURIComponent(q), { headers: { 'User-Agent': agent, 'Lrclib-Client': agent }, signal: AbortSignal.timeout(20000) });
+          if (!res.ok) throw new Error('resposta ' + res.status);
+          rows = await res.json();
+        } catch { return { error: 'Não consegui buscar agora. Confira a internet ou use os sites abaixo.' }; }
+        const seen = new Set(), list = [];
+        for (const row of Array.isArray(rows) ? rows : []) {
+          const text = str(row && row.plainLyrics, 20000).replace(/\r/g, '').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim(), title = str(row && (row.trackName || row.name), 200).trim();
+          if (!text || !title) continue;
+          const key = wordsOf(title + ' ' + row.artistName).join(' ') + '|' + wordsOf(text).slice(0, 12).join(' '); if (seen.has(key)) continue; seen.add(key);
+          list.push({ title, artist: str(row.artistName, 200).trim(), text });
+        }
+        return { ok: true, list };
+      }
       case 'lyrics.search': return this.host.lyrics ? (this.host.lyrics(str(a.q, 200), str(a.site, 20)), { ok: true }) : { error: 'A busca na internet só funciona no aplicativo do Windows.' };
       case 'preset.save': {
         const name = str(a.name, 60).trim() || 'Tema sem nome';

@@ -1,7 +1,7 @@
 {
- "build": 19,
+ "build": 20,
  "file": "app.zip",
- "sha256": "0140328d5ca800e5a71246cf774385233de8bcd9cec1b9d10ac7ff1737d58b2f",
+ "sha256": "41fa8b05b00ba212a46a03616cd05bc0d716d75ba0142adb7feb5a981119ec27",
  "date": "2026-12-29",
- "notes": "Palavra em destaque maior que as outras e com fonte diferente: tamanho e fonte da palavra ajustáveis no tema."
+ "notes": "Culto escolhido no centro da tela, com a lista grande do que vai ser projetado. Buscar letra e salvar com um clique, sem abrir site. Ajuste ao vivo do tema (tecla V). Aviso aparece sempre, até com a projeção escondida."
 }
