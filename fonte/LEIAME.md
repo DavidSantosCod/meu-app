@@ -147,3 +147,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **v39**: `Z.campos` em `src/sala.js` (`vento` puxa, `barra` segura, `murado` corta golpe). Teste: `t83.mjs`.
 - **v40**: classe 3, Evocador (`HAB[3]`, `veste()` faz ela usar peças do mago, `invocar`/`aliados` em `src/sala.js`, `src/aliados.js` desenha os espíritos). Ícones: `raw/arte/evocador_hab.png` + `skin/hab3.py`, pintura `skin/pinta_evo.py`. Câmera livre em `src/camera.js`. Fusão por conjunto em `gruposFusao`. Testes: `t84` a `t87`.
 - **v41**: um espírito por vez (`invocar`, `dispensar`, `devolver` em `src/sala.js`).
+- **v42**: removido o furo nas paredes (`furo`/`furar`) da câmera livre, a pedido.

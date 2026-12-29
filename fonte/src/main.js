@@ -18,7 +18,7 @@ import { editar, editando } from './editor.js'
 import { cfg, mudar, quandoCfg, aplicar } from './cfg.js'
 import { criarVida, nomeZona } from './vida.js'
 import { Aliado, golpeAliado } from './aliados.js'
-import { giro, iniciarCamera, furo, furar } from './camera.js'
+import { giro, iniciarCamera } from './camera.js'
 
 document.body.classList.add(toque ? 'toque' : 'pc')
 const ativos = j => Object.values(j.b).filter(b => b.ate > j.t).map(b => b.s), atributos = (h, j = J) => calc(h, j && h === j.h ? ativos(j) : [])
@@ -39,7 +39,7 @@ let J = null, zona3d, mapaAtual, previa, mapaDe = cacheMapas()
 const V = criarVida({ get J() { return J }, get mapa() { return mapaAtual }, get zona3d() { return zona3d }, fx, cena, calc: h => atributos(h), hud: () => hud(), sujou: () => sujou(), premiar: r => premiar(r), darMat: (k, n) => darMat(k, n), ganharXp: v => ganharXp(v), progresso: (t, a, n) => progresso(t, a, n), segredo: (i, r) => segredo(i, r), falar: (n, t, b) => falar(n, t, b), numero: (...a) => numero(...a), lugar: id => lugar(id), mudarZona: z => mudarZona(z), porEntrada: (z, f) => porEntrada(z, f), morrerDeVez: () => morrerDeVez() })
 
 function irZona(z, sem) {
-  if (zona3d) { cena.remove(zona3d.raiz); zona3d.limpar() } fx.limpar(); mapaAtual = mapaDe(sem, z); zona3d = montarZona(mapaAtual); furar(zona3d.raiz); cena.add(zona3d.raiz)
+  if (zona3d) { cena.remove(zona3d.raiz); zona3d.limpar() } fx.limpar(); mapaAtual = mapaDe(sem, z); zona3d = montarZona(mapaAtual); cena.add(zona3d.raiz)
   const v = !z, m = mapaAtual.tema; Luz.dia = v ? .28 : 1; cena.background = new T.Color(v ? '#5aa8d8' : m.ceu); hemi.color.set(v ? '#fff8e6' : m.hemi[0]); hemi.groundColor.set(v ? '#7fae6a' : m.hemi[1]); hemi.intensity = v ? 1.55 * LUZ : m.hemi[2]; sol.intensity = v ? 2.3 * LUZ : m.sol[1]; sol.color.set(v ? '#fff0cf' : m.sol[0]); { const cl = !v && /gelo|templo/.test(m.id); lamp.intensity = v ? 0 : cl ? 5 : 15; Luz.fator = cl ? 13 : 30; if (cl) { hemi.intensity *= .85; sol.intensity *= .85 } } povoar()
 }
 // ------------------------------------------------ moradores, coletas e segredos desenhados neste aparelho
@@ -488,7 +488,7 @@ function laco(a) {
   zona3d?.vivos.forEach(f => f(t, dt)); fx.passo(dt); ambiente(dt); clima(dt); P.passo(dt, innerHeight * pr / (2 * alt)); Luz.passo(dt, t, J?.zona ? mapaAtual.luzes : null, foco.x, foco.z)
   const as = innerWidth / innerHeight, alvo = J ? Math.max(7.2, 6.4 / as) * (J.luta ? 1.28 : 1) * cfg.zoom / 100 : as < 1 ? 3.6 : 2.7, k = 1 - Math.exp(-7 * dt); alt += (alvo - alt) * k
   if (J?.hv) { foco.x += (J.x - foco.x) * k; foco.z += (J.z - foco.z) * k; foco.y = .8 } else if (as >= 1) { const d = -alt * as * .36; foco.set(SOLO[0] + d * Math.SQRT1_2, 1.41, SOLO[2] - d * Math.SQRT1_2) } else foco.set(SOLO[0], -.7, SOLO[2]); if (!J) cobreFundo(as)
-  cam.left = -alt * as; cam.right = alt * as; cam.top = alt; cam.bottom = -alt; cam.position.copy(foco).addScaledVector(J ? giro.dir(DIR, dt) : DIRM, J ? 90 : 13); cam.lookAt(foco); if (J) furo(J.x, J.z, DIR); const tr = Math.min(1.2, fx.treme) * cfg.tremor / 100; if (tr > 0) { const q = tr * tr * .3; cam.position.x += (Math.random() - .5) * q; cam.position.y += (Math.random() - .5) * q; cam.position.z -= (Math.random() - .5) * q } cam.updateProjectionMatrix(); cam.updateMatrixWorld()
+  cam.left = -alt * as; cam.right = alt * as; cam.top = alt; cam.bottom = -alt; cam.position.copy(foco).addScaledVector(J ? giro.dir(DIR, dt) : DIRM, J ? 90 : 13); cam.lookAt(foco); const tr = Math.min(1.2, fx.treme) * cfg.tremor / 100; if (tr > 0) { const q = tr * tr * .3; cam.position.x += (Math.random() - .5) * q; cam.position.y += (Math.random() - .5) * q; cam.position.z -= (Math.random() - .5) * q } cam.updateProjectionMatrix(); cam.updateMatrixWorld()
   sol.target.position.set(Math.round(foco.x), 0, Math.round(foco.z)); sol.position.copy(sol.target.position).add(v3.set(20, 38, -6)); if (J) lamp.position.set(J.x + 1, 4, J.z + 1)
   // ajusta a qualidade antes de desenhar: mudar o tamanho apaga a tela
   if (bruto < 200) { media += (bruto - media) * .03; if ((tq += bruto) > 4000) { tq = 0; if (media > 26 && pr > .8) { pr = Math.max(.8, pr * .82); tam() } else if (media > 30 && sol.castShadow) sol.castShadow = false } }

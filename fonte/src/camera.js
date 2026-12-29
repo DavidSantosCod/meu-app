@@ -18,13 +18,3 @@ export function iniciarCamera(botao) {
 }
 export const pedeCamera = v => mudar('livre', v)
 
-// Com a camera virada, o que fica entre ela e o heroi abre um buraco pontilhado em volta dele
-const U = { heroi: { value: [0, 0, 0] }, liga: { value: 0 }, vista: { value: [0, 0, 1] } }
-export function furo(x, z, d) { U.liga.value = giro.torta ? 1 : 0; U.heroi.value = [x, 1, z]; U.vista.value = [d.x, d.y, d.z] }
-export function furar(raiz) {
-  const ja = new Set(); raiz.traverse(o => { for (const m of [].concat(o.isMesh && o.material || [])) { if (ja.has(m) || m.userData.furo || !m.isMeshLambertMaterial && !m.isMeshStandardMaterial) continue; ja.add(m); m.userData.furo = 1; const a = m.onBeforeCompile, k = m.customProgramCacheKey?.bind(m)
-    m.onBeforeCompile = (s, r) => { a?.call(m, s, r); s.uniforms.fHeroi = U.heroi; s.uniforms.fLiga = U.liga; s.uniforms.fVista = U.vista
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFuro;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 fw=vec4(transformed,1.);\n#ifdef USE_BATCHING\nfw=batchingMatrix*fw;\n#endif\n#ifdef USE_INSTANCING\nfw=instanceMatrix*fw;\n#endif\nvFuro=(modelMatrix*fw).xyz;')
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFuro;uniform vec3 fHeroi;uniform vec3 fVista;uniform float fLiga;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(fLiga>.5&&vFuro.y>.45){vec3 q=vFuro-fHeroi;float f=dot(q,fVista);if(f>.9){float r=length(q-fVista*f);if(r<2.1){float g=mod(gl_FragCoord.x+gl_FragCoord.y*2.,4.)/4.;if(g+.12>smoothstep(1.3,2.1,r))discard;}}}') }
-    m.customProgramCacheKey = () => (k ? k() : '') + 'furo'; m.needsUpdate = true } })
-}
