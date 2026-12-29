@@ -16,7 +16,7 @@ const BIBLES = [
 ];
 const baseTheme = {
   bg: { type: 'anim', id: 'aurora', color: '#101116', media: '', dim: 0, loop: true },
-  font: 'Montserrat', bold: true, size: 100, color: '#ffffff', chorusColor: '#ffe9a8', chorusOn: false, refPos: 'bottom', refSize: 100, refBook: 'full', refVersion: true, transStyle: '', transTime: 0.6, transText: '', transTextTime: 0.3, align: 'center', valign: 'center',
+  font: 'Montserrat', bold: true, size: 100, color: '#ffffff', chorusColor: '#ffe9a8', chorusOn: false, refPos: 'bottom', refSize: 100, refBook: 'full', refVersion: true, transStyle: '', transTime: 0.6, transText: '', transTextTime: 0.3, hlAuto: false, hlStyle: 'pop', hlColor: '#ffd24a', align: 'center', valign: 'center',
   upper: false, shadow: true, outline: 0, outlineColor: '#000000', anim: 'rise', lineHeight: 1.22, margin: 7,
   maxLines: 0, footer: true, layout: 'full', posX: 0, posY: 0,
 };
@@ -37,6 +37,15 @@ const DEFAULT_ALERTS = [
   { id: 'celular', name: 'Celulares', text: 'Por favor, deixe o celular no silencioso.' },
 ];
 const IMG = /\.(png|apng|jpe?g|jfif|gif|webp|bmp|avif|svg|ico)$/i, VID = /\.(mp4|webm|mkv|mov|m4v|avi|ogv)$/i, AUD = /\.(mp3|wav|ogg|m4a|flac|aac)$/i;
+const DEFAULT_HL = 'Jesus, Cristo, Deus, Senhor, Espírito Santo, Santo, Glória, Aleluia, Cruz, Graça, Amor, Salvação';
+const HL_STYLES = ['color', 'pop', 'glow', 'float', 'shine', 'under', 'marker', 'shake'];
+/** Palavra sem acento, maiúscula nem pontuação: é assim que as palavras são comparadas. */
+const bare = (word) => Core.plain(word).replace(/[^a-z0-9]+/g, '');
+const wordsOf = (text) => String(text || '').split(/\s+/).map(bare).filter(Boolean);
+/** "mar" vale também para "mares" (plural), mas não o contrário. */
+const sameWord = (key, word) => key === word || (key.length > 2 && (word === key + 's' || word === key + 'es'));
+/** Posição em que a palavra (ou sequência de palavras) aparece no texto; -1 se não aparece. */
+const findWords = (keys, words) => { for (let i = 0; i + keys.length <= words.length; i++) if (keys.every((k, n) => sameWord(k, words[i + n]))) return i; return -1; };
 const newId = () => crypto.randomBytes(6).toString('hex');
 const str = (v, max = 200000) => String(v == null ? '' : v).slice(0, max);
 
@@ -81,7 +90,7 @@ class Engine extends EventEmitter {
     super();
     this.dataDir = dataDir; this.appDir = appDir;
     fs.mkdirSync(dataDir, { recursive: true });
-    this.db = { settings: { port: 8090, pin: String(crypto.randomInt(1000, 10000)), bible: 'blivre', hymnChorus: true, church: '', sim: false, folder: '', uiTheme: 'dark', autoStart: true, autoUpdate: true, fade: 0.6, pptTheme: '', alertPos: 'bottom', bible2: '', trans: { style: 'cross', time: 0.6, text: 'cross', textTime: 0.3 }, output: { on: false, display: null }, stage: { on: false, display: null }, stageNext: true, stageNextLines: 1, screens: {}, ...this.read('settings', {}) } };
+    this.db = { settings: { port: 8090, pin: String(crypto.randomInt(1000, 10000)), bible: 'blivre', hymnChorus: true, church: '', sim: false, folder: '', uiTheme: 'dark', autoStart: true, autoUpdate: true, fade: 0.6, pptTheme: '', alertPos: 'bottom', bible2: '', trans: { style: 'cross', time: 0.6, text: 'cross', textTime: 0.3 }, output: { on: false, display: null }, stage: { on: false, display: null }, stageNext: true, stageNextLines: 1, screens: {}, wordBg: { on: false, hold: false, bible: false }, hlWords: DEFAULT_HL, ...this.read('settings', {}) } };
     this.scanned = []; this.saveTimers = {};
     this.db.settings.trans = { style: 'cross', time: 0.6, text: 'cross', textTime: 0.3, ...(this.db.settings.trans && typeof this.db.settings.trans === 'object' ? this.db.settings.trans : {}) };
     this.libDir = this.libraryDir(this.db.settings.folder);
@@ -173,7 +182,7 @@ class Engine extends EventEmitter {
     try {
       this.watcher = fs.watch(root, { recursive: true }, (_event, name) => {
         if (name && String(name).split(/[\\/]/)[0] === DATA_FOLDER) return;
-        clearTimeout(this.scanTimer); this.scanTimer = setTimeout(() => { if (this.scanFolder()) this.emit('db', 'media'); }, 1500);
+        clearTimeout(this.scanTimer); this.scanTimer = setTimeout(() => { if (this.scanFolder()) { this.emit('db', 'media'); this.mediaChanged(); } }, 1500);
       });
       this.watcher.on('error', () => {});
     } catch { /* sem vigia: o botão Atualizar resolve */ }
@@ -221,6 +230,7 @@ class Engine extends EventEmitter {
     if (!['top', 'bottom'].includes(out.refPos)) out.refPos = 'bottom'; if (!['full', 'abbr'].includes(out.refBook)) out.refBook = 'full'; out.refSize = Math.min(250, Math.max(40, out.refSize));
     if (!['', 'cut', 'cross', 'fade', 'slide', 'zoom'].includes(out.transStyle)) out.transStyle = ''; if (!['', 'cut', 'cross', 'fade'].includes(out.transText)) out.transText = '';
     out.transTime = Math.min(5, Math.max(0, out.transTime)); out.transTextTime = Math.min(5, Math.max(0, out.transTextTime));
+    if (!HL_STYLES.includes(out.hlStyle)) out.hlStyle = 'pop'; if (!/^#[0-9a-f]{6}$/i.test(out.hlColor)) out.hlColor = '#ffd24a';
     out.size = Math.min(260, Math.max(30, out.size)); out.margin = Math.min(25, Math.max(0, out.margin));
     return out;
   }
@@ -293,6 +303,58 @@ class Engine extends EventEmitter {
   }
   /** Monta os slides de um item sem colocá-lo ao vivo, já com os temas escolhidos para o item e para cada slide. */
   buildDeck(spec) {
+    const deck = this.styledDeck(spec);
+    if (deck && deck.type !== 'media') { this.applyHighlights(deck); this.applyWordBg(deck); }
+    return deck;
+  }
+  /** Palavras em destaque de cada slide: as marcadas à mão e, se o tema pedir, as da lista automática. */
+  applyHighlights(deck) {
+    const manual = (this.db.styles[deck.id] || {}).hl || {}, list = String(this.db.settings.hlWords || '').split(/[,;\n]/).map(wordsOf).filter((k) => k.length);
+    for (const slide of deck.slides) {
+      const theme = slide.theme || deck.theme || {}, words = wordsOf(slide.text + ' ' + (slide.text2 || '')), hand = manual[this.textKey(slide.text)] || [], found = new Set(hand.filter((w) => words.includes(w)));
+      if (theme.hlAuto) for (const keys of list) for (let i = 0; i + keys.length <= words.length; i++) if (keys.every((k, n) => sameWord(k, words[i + n]))) for (let n = 0; n < keys.length; n++) found.add(words[i + n]);
+      if (found.size) slide.hl = [...found];
+      if (hand.length) slide.hlHand = hand;
+    }
+  }
+  textKey(text) { return crypto.createHash('md5').update(wordsOf(text).join(' ')).digest('hex').slice(0, 12); }
+  /** Nomes que cada imagem ou vídeo atende: "mar.mp4" → mar; "mar, oceano, águas" → qualquer um dos três; números no nome são ignorados. */
+  wordMedia() {
+    const out = [];
+    for (const m of this.mediaList()) {
+      if (m.kind !== 'image' && m.kind !== 'video') continue;
+      for (const part of String(m.name).replace(IMG, '').replace(VID, '').split(/[,;]/)) {
+        const keys = wordsOf(part.replace(/[_()[\].-]+/g, ' ')).filter((w) => !/^\d+$/.test(w));
+        if (keys.length && keys.join('').length > 1) out.push({ keys, m });
+      }
+    }
+    return out.sort((a, b) => b.keys.length - a.keys.length || b.keys.join('').length - a.keys.join('').length);
+  }
+  /** Fundo por palavra: o slide que tem uma palavra com o nome de um vídeo ou imagem da Mídia ganha esse fundo. */
+  applyWordBg(deck) {
+    const o = this.db.settings.wordBg || {};
+    if (!o.on || (deck.type === 'bible' && !o.bible)) return;
+    const media = this.wordMedia(); if (!media.length) return;
+    let held = null;
+    for (const slide of deck.slides) {
+      // Slide com tema próprio foi escolha do usuário: fica como está.
+      if (slide.theme) { held = null; continue; }
+      const words = wordsOf(slide.text), hits = media.filter((x) => findWords(x.keys, words) >= 0 && fs.existsSync(x.m.path));
+      let hit = null;
+      if (hits.length) {
+        // Ganha o nome mais específico; empate, a palavra que aparece antes. Vários arquivos da mesma palavra se revezam entre as letras.
+        const first = hits.filter((x) => x.keys.length === hits[0].keys.length).sort((a, b) => findWords(a.keys, words) - findWords(b.keys, words))[0], word = first.keys.join(' '), same = hits.filter((x) => x.keys.join(' ') === word);
+        hit = { word, m: same[parseInt(this.textKey(slide.text).slice(0, 6), 16) % same.length].m };
+      }
+      if (hit) held = hit; else if (o.hold) hit = held;
+      if (!hit) continue;
+      const base = deck.theme || {};
+      slide.theme = { ...base, bg: { ...(base.bg || {}), type: hit.m.kind, media: hit.m.id, loop: true, dim: Math.max(0.25, Number(base.bg && base.bg.dim) || 0) } };
+      slide.wordBg = { word: hit.word, name: hit.m.name };
+    }
+  }
+  mediaChanged() { if ((this.db.settings.wordBg || {}).on) this.refreshDeck(); }
+  styledDeck(spec) {
     const deck = this.rawDeck(spec);
     if (!deck || deck.type === 'media') return deck;
     const style = this.db.styles[deck.id], preset = (id) => { const p = this.db.presets.find((x) => x.id === id); return p ? p.theme : null; };
@@ -375,7 +437,7 @@ class Engine extends EventEmitter {
       cultos: { active: this.db.cultos.active, list: this.db.cultos.list.map((c) => ({ id: c.id, name: c.name, count: c.items.length, days: c.days || [], weeks: c.weeks || [], icon: c.icon || '', color: c.color || '', time: c.time || '', wall: c.wall || null })) }, presets: this.db.presets, styles: this.db.styles, alerts: this.db.alerts,
       fonts: this.fonts.families(),
       themes: this.db.themes, roteiro: this.db.roteiro, raffle: this.db.raffle, versions: this.versions(), books: Core.BK,
-      settings: { bible: s.bible, hymnChorus: s.hymnChorus, church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port, screens: s.screens || {} },
+      settings: { bible: s.bible, hymnChorus: s.hymnChorus, church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port, screens: s.screens || {}, wordBg: s.wordBg, hlWords: s.hlWords },
     };
   }
   /** Só para o operador (no próprio PC): senha do controle, telas e endereços. */
@@ -594,7 +656,7 @@ class Engine extends EventEmitter {
           const media = { id: newId(), name: path.basename(file), path: file, kind };
           db.media.push(media); ids.push(media.id); added++;
         }
-        if (added) this.save('media');
+        if (added) { this.save('media'); this.mediaChanged(); }
         return { ok: true, added, ids };
       }
       case 'youtube.add': {
@@ -643,9 +705,10 @@ class Engine extends EventEmitter {
         if (!/^(song|hymn|text):/.test(key)) return { error: 'Este item usa o tema padrão.' };
         const style = db.styles[key] || (db.styles[key] = { all: '', slides: {} }), id = db.presets.some((p) => p.id === a.preset) ? a.preset : '';
         if (!style.voices) style.voices = {};
-        if (a.voice !== undefined) { if (Number.isInteger(a.index)) { if (VOICES.includes(a.voice)) style.voices[a.index] = a.voice; else delete style.voices[a.index]; } }
+        if (Array.isArray(a.hl)) { style.hl = style.hl || {}; const words = [...new Set(a.hl.map(bare).filter(Boolean))].slice(0, 60), k = this.textKey(str(a.text, 5000)); if (words.length) style.hl[k] = words; else delete style.hl[k]; }
+        else if (a.voice !== undefined) { if (Number.isInteger(a.index)) { if (VOICES.includes(a.voice)) style.voices[a.index] = a.voice; else delete style.voices[a.index]; } }
         else if (Number.isInteger(a.index)) { if (id) style.slides[a.index] = id; else delete style.slides[a.index]; } else { style.all = id; if (a.clear) style.slides = {}; }
-        if (!style.all && !Object.keys(style.slides).length && !Object.keys(style.voices).length) delete db.styles[key];
+        if (!style.all && !Object.keys(style.slides).length && !Object.keys(style.voices).length && !Object.keys(style.hl || {}).length) delete db.styles[key];
         this.save('styles'); this.refreshDeck(); return { ok: true };
       }
       case 'media.scan': { const changed = this.scanFolder(); if (changed) this.emit('db', 'media'); return { ok: true, total: this.scanned.length }; }
@@ -745,6 +808,8 @@ class Engine extends EventEmitter {
           const time = (x, fallback) => Number.isFinite(Number(x)) ? Math.min(5, Math.max(0, Number(x))) : fallback;
           s.trans = { style: ['cut', 'cross', 'fade', 'slide', 'zoom'].includes(v.trans.style) ? v.trans.style : s.trans.style, time: time(v.trans.time, s.trans.time), text: ['cut', 'cross', 'fade'].includes(v.trans.text) ? v.trans.text : s.trans.text, textTime: time(v.trans.textTime, s.trans.textTime) };
         }
+        if (v.wordBg && typeof v.wordBg === 'object') s.wordBg = { ...s.wordBg, ...Object.fromEntries(['on', 'hold', 'bible'].filter((k) => typeof v.wordBg[k] === 'boolean').map((k) => [k, v.wordBg[k]])) };
+        if (typeof v.hlWords === 'string') s.hlWords = v.hlWords.slice(0, 5000);
         if (typeof v.pptTheme === 'string') s.pptTheme = this.db.presets.some((p) => p.id === v.pptTheme) ? v.pptTheme : '';
         if (v.uiTheme === 'dark' || v.uiTheme === 'light') s.uiTheme = v.uiTheme;
         if (typeof v.stageNext === 'boolean') s.stageNext = v.stageNext;
@@ -812,7 +877,7 @@ class Engine extends EventEmitter {
         if (Array.isArray(data.presets)) { const ids = new Set(db.presets.map((p) => p.id)); data.presets.forEach((p) => { if (p && p.id && !ids.has(p.id)) db.presets.push({ id: str(p.id, 20), name: str(p.name, 60), theme: this.fixTheme(p.theme, 'song') }); }); this.save('presets'); }
         if (data.styles && typeof data.styles === 'object') { for (const [key, value] of Object.entries(data.styles)) if (!db.styles[key] && value && typeof value === 'object') db.styles[key] = value; this.save('styles'); }
         if (Array.isArray(data.alerts) && data.alerts.length) { const ids = new Set(db.alerts.map((x) => x.id)); data.alerts.forEach((x) => { if (x && x.text && !ids.has(x.id)) db.alerts.push({ id: str(x.id, 20) || newId(), name: str(x.name, 60), text: str(x.text, 400) }); }); this.save('alerts'); }
-        if (data.cultos && Array.isArray(data.cultos.list)) { const ids = new Set(db.cultos.list.map((c) => c.id)); data.cultos.list.forEach((c) => { if (c && c.id && !ids.has(c.id) && Array.isArray(c.items)) db.cultos.list.push({ id: str(c.id, 20), name: str(c.name, 80), items: c.items, days: Array.isArray(c.days) ? c.days : [], time: str(c.time, 5), wall: c.wall ? this.fixWall(c.wall) : null }); }); this.save('cultos'); this.emit('db', 'roteiro'); }
+        if (data.cultos && Array.isArray(data.cultos.list)) { const ids = new Set(db.cultos.list.map((c) => c.id)); data.cultos.list.forEach((c) => { if (c && c.id && !ids.has(c.id) && Array.isArray(c.items)) db.cultos.list.push({ id: str(c.id, 20), name: str(c.name, 80), items: c.items, days: Array.isArray(c.days) ? c.days : [], weeks: Array.isArray(c.weeks) ? c.weeks : [], icon: str(c.icon, 8), color: str(c.color, 7), time: str(c.time, 5), wall: c.wall ? this.fixWall(c.wall) : null }); }); this.save('cultos'); this.emit('db', 'roteiro'); }
         this.refreshDeck();
         return { ok: true };
       }

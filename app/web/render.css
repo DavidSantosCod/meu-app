@@ -71,3 +71,23 @@
 .st-count.on{display:flex}
 .st-count .ct{font-size:84px;font-weight:600;letter-spacing:.02em;opacity:.95;padding:0 120px}
 .st-count .cn{font-size:330px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+
+/* Palavras em destaque */
+.st-hl{display:inline-block;position:relative;color:var(--hc);transition:none}
+.st-hl-color{animation:st-hl-c .6s ease var(--hd) both}
+.st-hl-pop{animation:st-hl-c .5s ease var(--hd) both,st-hl-pop .8s cubic-bezier(.2,1.6,.4,1) var(--hd) both}
+.st-hl-glow{animation:st-hl-c .6s ease var(--hd) both,st-hl-glow 2.2s ease-in-out var(--hd) infinite}
+.st-hl-float{animation:st-hl-c .6s ease var(--hd) both,st-hl-float 2.6s ease-in-out var(--hd) infinite}
+.st-hl-shake{animation:st-hl-c .4s ease var(--hd) both,st-hl-shake .7s ease var(--hd) both}
+.st-hl-shine{color:transparent;-webkit-text-stroke-width:0!important;text-shadow:none;background:linear-gradient(105deg,var(--hc) 42%,#fff 50%,var(--hc) 58%) 130% 0/300% 100%;-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 3px 8px rgba(0,0,0,.55));animation:st-hl-shine 3s ease-in-out var(--hd) infinite}
+.st-hl-under:after{content:"";position:absolute;left:0;right:0;bottom:.02em;height:.07em;border-radius:1em;background:var(--hc);transform-origin:0 50%;animation:st-hl-draw .7s cubic-bezier(.3,.8,.3,1) var(--hd) both}.st-hl-under{animation:st-hl-c .6s ease var(--hd) both}
+.st-hl-marker{color:#16130a;text-shadow:none;-webkit-text-stroke-width:0!important;isolation:isolate;animation:st-hl-c .3s ease var(--hd) both}
+.st-hl-marker:before{content:"";position:absolute;inset:.1em -.1em .06em;border-radius:.12em;background:var(--hc);z-index:-1;transform-origin:0 50%;animation:st-hl-draw .55s cubic-bezier(.3,.8,.3,1) var(--hd) both}
+.st-hl.still,.st-hl.still:before,.st-hl.still:after{animation:none!important}
+@keyframes st-hl-c{from{color:inherit}}
+@keyframes st-hl-pop{0%{transform:scale(1)}40%{transform:scale(1.16)}100%{transform:scale(1.04)}}
+@keyframes st-hl-glow{50%{text-shadow:0 0 .12em var(--hc),0 0 .4em var(--hc),0 0 .75em var(--hc)}}
+@keyframes st-hl-float{50%{transform:translateY(-.09em)}}
+@keyframes st-hl-shake{0%,100%{transform:none}15%{transform:translateX(-.05em) rotate(-2deg)}30%{transform:translateX(.05em) rotate(2deg)}45%{transform:translateX(-.04em) rotate(-1.5deg)}60%{transform:translateX(.04em) rotate(1.5deg)}80%{transform:translateX(-.02em)}}
+@keyframes st-hl-shine{0%{background-position:130% 0}60%,100%{background-position:-30% 0}}
+@keyframes st-hl-draw{from{transform:scaleX(0)}}

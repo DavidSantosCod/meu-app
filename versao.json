@@ -1,7 +1,7 @@
 {
- "build": 17,
+ "build": 18,
  "file": "app.zip",
- "sha256": "39df3d58d082c9c674720cd1f68d359843a333994abb6a6ce17cc763f7bbd790",
- "date": "2026-12-27",
- "notes": "Bíblia: referência no topo ou no rodapé, livro inteiro ou abreviado, com ou sem a sigla da versão, e tamanho ajustável (no tema da Bíblia)."
+ "sha256": "391f89a6efaa2ad84443a0bf23e87c5282b2d4440c738824e64d11f9338c44c5",
+ "date": "2026-12-29",
+ "notes": "Palavras em destaque com efeito e cor (no tema, automáticas ou escolhidas no slide). Fundo por palavra: a letra que tem 'mar' usa o vídeo ou imagem chamado mar, com botão para ligar e desligar."
 }

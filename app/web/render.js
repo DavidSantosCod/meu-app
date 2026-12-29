@@ -19,6 +19,8 @@
   };
   var BACKGROUNDS = [['midnight', 'Noite'], ['aurora', 'Aurora'], ['ocean', 'Oceano'], ['ember', 'Brasa'], ['starlight', 'Estrelas'], ['lavender', 'Lavanda'], ['sunrise', 'Amanhecer'], ['prism', 'Prisma'], ['forest', 'Floresta'], ['gold', 'Dourado'], ['nebula', 'Nebulosa'], ['rain', 'Chuva de luz']];
   var ANIMS = [['none', 'Sem animação'], ['fade', 'Suave'], ['rise', 'Sobe por linha'], ['words', 'Palavra por palavra'], ['letters', 'Letras que caem'], ['blur', 'Entra em foco'], ['zoom', 'Aproxima'], ['mask', 'Revela por linha']];
+  var HLS = [['color', 'Só a cor'], ['pop', 'Salta'], ['glow', 'Brilho pulsando'], ['float', 'Flutua'], ['shine', 'Reflexo passando'], ['under', 'Sublinhado que se desenha'], ['marker', 'Marca-texto'], ['shake', 'Treme']];
+  function bare(w) { return String(w).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
   var FONTS = ['Montserrat', 'Poppins', 'Inter', 'DM Sans', 'Nunito Sans', 'Raleway', 'Oswald', 'Bebas Neue', 'Barlow Condensed', 'Archivo Black', 'Lora', 'Playfair Display', 'Merriweather', 'Roboto Slab', 'Cinzel', 'Dancing Script'];
 
   function el(tag, cls, parent) { var e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
@@ -174,7 +176,28 @@
     }
 
     function units(parent, text, cls) { var u = el('span', 'st-u' + (cls ? ' ' + cls : ''), parent); u.textContent = text; return u; }
+    var refitting = false;
+    /** Escreve o texto separando as palavras em destaque, cada uma com o efeito e a cor do tema. */
+    function fill(parent, text, slide, theme, delay) {
+      if (!slide.hl || !slide.hl.length) { parent.textContent = text; return; }
+      text.split(/(\s+)/).forEach(function (part) {
+        if (!part || /^\s+$/.test(part) || slide.hl.indexOf(bare(part)) < 0) { parent.appendChild(document.createTextNode(part)); return; }
+        var m = /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u.exec(part);
+        // A pontuação fica colada na palavra, sem poder cair sozinha na linha de baixo.
+        var whole = el('span', '', parent); whole.style.whiteSpace = 'nowrap';
+        if (m[1]) whole.appendChild(document.createTextNode(m[1]));
+        mark(el('span', '', whole), theme, delay).textContent = m[2];
+        if (m[3]) whole.appendChild(document.createTextNode(m[3]));
+      });
+    }
+    function mark(node, theme, delay) {
+      node.className += ' st-hl st-hl-' + (theme.hlStyle || 'pop') + (opts.still && !refitting ? ' still' : '');
+      node.style.setProperty('--hc', theme.hlColor || '#ffd24a'); node.style.setProperty('--hd', (refitting ? 0 : delay + hlCount++ * 180) + 'ms');
+      return node;
+    }
+    var hlCount = 0;
     function setText(slide, theme) {
+      hlCount = 0;
       var tr = transOf(), tStyle = opts.still ? 'cut' : tr.text || 'cross', tTime = tStyle === 'cut' ? 0 : tr.textTime == null ? 0.3 : Number(tr.textTime), outTime = tStyle === 'fade' ? tTime / 2 : tTime, wait = tStyle === 'fade' ? tTime / 2 : 0;
       Array.prototype.forEach.call(texts.children, function (old) { old.style.transition = 'opacity ' + outTime + 's ease'; old.classList.add('out'); setTimeout(function () { if (old.parentNode) old.remove(); }, outTime * 1000 + 60); });
       if (!slide || !slide.text || !theme) return;
@@ -194,19 +217,20 @@
       }
       css(txt, { fontFamily: '"' + theme.font + '",system-ui,sans-serif', fontWeight: theme.bold ? '700' : '500', color: color, textAlign: lower ? 'left' : theme.align, lineHeight: String(theme.lineHeight), textTransform: theme.upper ? 'uppercase' : 'none', textShadow: theme.shadow ? '0 4px 18px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.65)' : 'none' });
       if (theme.outline > 0) { txt.style.webkitTextStroke = theme.outline + 'px ' + theme.outlineColor; txt.style.paintOrder = 'stroke fill'; }
+      var hlDelay = wait * 1000 + (anim === 'none' ? 150 : 650);
       slide.text.split('\n').forEach(function (line) {
         var row = el('div', 'st-line' + (anim === 'mask' ? ' mask' : ''), txt);
         if (anim === 'words' || anim === 'blur' || anim === 'letters') {
           line.split(/(\s+)/).forEach(function (part) {
             if (!part) return;
             if (/^\s+$/.test(part)) { row.appendChild(document.createTextNode(' ')); return; }
-            if (anim === 'letters') { var word = el('span', 'st-u', row); Array.from(part).forEach(function (ch) { items.push(units(word, ch)); }); } else items.push(units(row, part));
+            if (anim === 'letters') { var word = el('span', 'st-u', row); if (slide.hl && slide.hl.indexOf(bare(part)) >= 0) mark(word, theme, hlDelay); Array.from(part).forEach(function (ch) { items.push(units(word, ch)); }); } else { var unit = el('span', 'st-u', row); fill(unit, part, slide, theme, hlDelay); items.push(unit); }
           });
-        } else if (anim === 'rise' || anim === 'mask') { var inner = el('span', '', row); inner.style.display = 'block'; inner.textContent = line || ' '; items.push(inner); } else row.textContent = line || ' ';
+        } else if (anim === 'rise' || anim === 'mask') { var inner = el('span', '', row); inner.style.display = 'block'; fill(inner, line || ' ', slide, theme, hlDelay); items.push(inner); } else fill(row, line || ' ', slide, theme, hlDelay);
       });
       if (txt2) {
         // Segunda versão: mesmo estilo, na coluna da direita, com o mesmo tamanho de letra das duas.
-        txt2.style.cssText = txt.style.cssText; txt2.textContent = slide.text2; txt2.style.borderLeft = '3px solid ' + theme.chorusColor; txt2.style.paddingLeft = '50px'; txt.style.boxSizing = txt2.style.boxSizing = 'border-box'; txt.style.textAlign = txt2.style.textAlign = 'left';
+        txt2.style.cssText = txt.style.cssText; fill(txt2, slide.text2, slide, theme, hlDelay); txt2.style.borderLeft = '3px solid ' + theme.chorusColor; txt2.style.paddingLeft = '50px'; txt.style.boxSizing = txt2.style.boxSizing = 'border-box'; txt.style.textAlign = txt2.style.textAlign = 'left';
         var size = Math.min(fit(txt, boxW, boxH, max, 22), fit(txt2, boxW, boxH, max, 22)); txt.style.fontSize = txt2.style.fontSize = size + 'px'; items = [txt, txt2];
       } else
       fit(txt, boxW, boxH, max, 22);
@@ -250,7 +274,7 @@
       var showText = !hidden && slide && !media;
       // Tirar e voltar a letra é um fade suave, sem refazer a animação de entrada.
       texts.style.transition = 'opacity ' + (view.fade == null ? 0.6 : view.fade) + 's ease'; texts.style.opacity = mode === 'clear' || view.countdown ? '0' : '1';
-      var textKey = showText ? JSON.stringify([view.key, slide.text, slide.text2, slide.footer, slide.chorus, theme && [theme.font, theme.bold, theme.size, theme.color, theme.chorusColor, theme.chorusOn, theme.refPos, theme.refSize, theme.align, theme.valign, theme.upper, theme.shadow, theme.outline, theme.outlineColor, theme.anim, theme.lineHeight, theme.margin, theme.footer, theme.layout, theme.posX, theme.posY]]) : '';
+      var textKey = showText ? JSON.stringify([view.key, slide.text, slide.text2, slide.footer, slide.chorus, slide.hl, theme && [slide.hl && theme.hlStyle, slide.hl && theme.hlColor, theme.font, theme.bold, theme.size, theme.color, theme.chorusColor, theme.chorusOn, theme.refPos, theme.refSize, theme.align, theme.valign, theme.upper, theme.shadow, theme.outline, theme.outlineColor, theme.anim, theme.lineHeight, theme.margin, theme.footer, theme.layout, theme.posX, theme.posY]]) : '';
       if (textKey !== keys.text) { keys.text = textKey; setText(showText ? slide : null, theme); }
       black.classList.toggle('on', mode === 'black');
       var alert = hidden ? '' : view.alert || '';
@@ -268,7 +292,7 @@
       tick();
     }
     // Quando uma fonte termina de carregar (inclusive as baixadas depois), o texto é medido de novo.
-    function refit() { if (view && keys.text) { var still = opts.still; opts.still = true; keys.text = null; update(view); opts.still = still; } }
+    function refit() { if (view && keys.text) { var still = opts.still; refitting = !still; opts.still = true; keys.text = null; update(view); opts.still = still; refitting = false; } }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
     if (document.fonts && document.fonts.addEventListener) { var refitTimer = null; document.fonts.addEventListener('loadingdone', function () { clearTimeout(refitTimer); refitTimer = setTimeout(refit, 150); }); }
     return { update: update, resize: resize, destroy: function () { clearInterval(timer); host.innerHTML = ''; } };
@@ -279,6 +303,6 @@
     if (wall) { slide = { text: wall.text || ' ', label: '' }; theme = wall.theme; }
     return { mode: which ? 'show' : state.mode, slide: slide, theme: theme, key: wall ? 'tela-do-culto' : deck ? deck.id + '#' + index : '', fade: state.fade, trans: state.trans, countdown: which ? null : state.countdown, alertPos: state.alertPos, alert: which ? '' : state.alert, raffle: which ? null : state.raffle, video: state.video, overPpt: state.ppt && state.ppt.active };
   };
-  Stage.fit = fit; Stage.swatch = swatch; Stage.BACKGROUNDS = BACKGROUNDS; Stage.ANIMS = ANIMS; Stage.FONTS = FONTS;
+  Stage.fit = fit; Stage.swatch = swatch; Stage.BACKGROUNDS = BACKGROUNDS; Stage.ANIMS = ANIMS; Stage.HLS = HLS; Stage.bare = bare; Stage.FONTS = FONTS;
   window.Stage = Stage;
 })();

@@ -40,6 +40,7 @@
       '<button data-a="toggle" data-k="output" class="' + (s.output.on ? 'live' : '') + '"><span class="dot"></span>Projeção ' + (s.output.on ? 'ligada' : 'desligada') + '</button>' +
       '<button data-a="toggle" data-k="stage" class="' + (s.stage.on ? 'live' : '') + '"><span class="dot"></span>Palco ' + (s.stage.on ? 'ligado' : 'desligado') + '</button>' +
       '<button data-a="sim" class="' + (s.sim ? 'on' : '') + '" title="Abre a projeção e o palco em janelas, para testar sem um segundo monitor">🖥 Simulação</button>' +
+      '<button data-a="wordbg" class="' + (s.wordBg && s.wordBg.on ? 'live' : '') + '" title="Troca o fundo sozinho quando a letra tem uma palavra com o nome de um vídeo ou imagem da Mídia"><span class="dot"></span>Fundo por palavra</button><button class="g" data-a="wordbg-dlg" title="Opções do fundo por palavra">⚙</button>' +
       (host.update && host.update.ready > host.update.build ? '<button class="p" data-a="update-restart" title="A versão nova já foi baixada">⬇ Atualização pronta · reiniciar</button>' : '') + '<div class="sp"></div><button data-a="ui-theme" title="Trocar entre tema escuro e claro">' + (s.uiTheme === 'light' ? '🌙 Escuro' : '☀ Claro') + '</button><button data-a="dlg" data-d="phone">📱 Celular e telas</button><button data-a="dlg" data-d="theme">🎨 Temas</button><button data-a="dlg" data-d="config">⚙ Configurações</button>';
   }
 
@@ -192,6 +193,8 @@
     });
     grid.className = 'bks'; grid.innerHTML = h;
   }
+  /** Letra do quadro com as palavras em destaque sublinhadas. */
+  function hlText(s) { return !s.hl || !s.hl.length ? esc(s.text) : '<span>' + s.text.split(/(\s+)/).map(function (w) { return s.hl.indexOf(Stage.bare(w)) >= 0 && w.trim() ? '<u class="hlw">' + esc(w) + '</u>' : esc(w); }).join('') + '</span>'; }
   function renderMid() {
     if (!S) return;
     mediaPreview();
@@ -207,9 +210,9 @@
     var styled = sel.style && !bible;
     head.innerHTML = '<h2>' + esc(sel.title) + '<small>' + esc(sel.subtitle) + '</small></h2>' + (bible ? '<button data-a="bible-books">📖 Livros</button><button data-a="chap-step" data-d="-1">◀ Cap.</button><button data-a="chap-step" data-d="1">Cap. ▶</button>' : '') + (sel.type === 'song' ? '<button data-a="song-edit" data-id="' + esc(sel.spec.id) + '">✎ Editar</button>' : sel.type === 'hymn' ? '<button data-a="hymn-edit" data-id="' + sel.spec.id + '">✎ Editar</button>' : '') + (styled ? '<select id="itemtheme" title="Tema usado em todos os slides deste item">' + opt('', 'Tema: padrão', sel.style.all) + db.presets.map(function (p) { return opt(p.id, 'Tema: ' + p.name, sel.style.all); }).join('') + '</select>' : '') + '<button data-a="add-sel">+ Culto</button>';
     h = sel.slides.map(function (s, i) {
-      var body = s.media ? (s.media.kind === 'image' ? '<img src="/media/' + s.media.id + '">' : s.media.kind === 'youtube' && s.media.yt.v ? '<img src="https://i.ytimg.com/vi/' + esc(s.media.yt.v) + '/mqdefault.jpg">' : (s.media.kind === 'video' ? '🎬 ' : s.media.kind === 'youtube' ? '▶ ' : '♪ ') + esc(s.media.name)) : esc(s.text);
+      var body = s.media ? (s.media.kind === 'image' ? '<img src="/media/' + s.media.id + '">' : s.media.kind === 'youtube' && s.media.yt.v ? '<img src="https://i.ytimg.com/vi/' + esc(s.media.yt.v) + '/mqdefault.jpg">' : (s.media.kind === 'video' ? '🎬 ' : s.media.kind === 'youtube' ? '▶ ' : '♪ ') + esc(s.media.name)) : hlText(s);
       if (styled) body += ((sel.style.voices || {})[i] ? '<span class="vtag" style="background:' + (VOICES.filter(function (v) { return v[0] === sel.style.voices[i]; })[0] || ['', '#555'])[1] + '">' + esc(sel.style.voices[i]) + '</span>' : '') + '<button class="g stb' + (sel.style.slides[i] ? ' has' : '') + '" data-a="slide-theme" data-i="' + i + '" title="Quem canta e tema deste slide">🎨</button>';
-      return '<div class="cell' + (s.chorus ? ' ch' : '') + (live && i === S.index ? ' live' : '') + (i === mark ? ' mark' : '') + '" data-a="slide" data-i="' + i + '"><span class="n">' + esc(s.label) + '</span>' + body + '</div>';
+      return '<div class="cell' + (s.chorus ? ' ch' : '') + (live && i === S.index ? ' live' : '') + (i === mark ? ' mark' : '') + '" data-a="slide" data-i="' + i + '"><span class="n">' + esc(s.label) + (s.wordBg ? ' <em class="wtag" title="Fundo por palavra: ' + esc(s.wordBg.name) + '">🎞 ' + esc(s.wordBg.word) + '</em>' : '') + '</span>' + body + '</div>';
     }).join('');
     grid.className = bible ? 'verses' : ''; grid.innerHTML = h || '<div class="empty">Este item está sem letra.</div>';
     mediaPreview();
@@ -375,6 +378,7 @@
         '<h5>Letra</h5><label class="f"><span>Fonte</span><select data-t="font">' + Stage.FONTS.map(function (f) { return opt(f, f, t.font); }).join('') + (db.fonts || []).map(function (f) { return opt(f.family, f.family + (f.source === 'google' ? ' · Google' : ' · importada'), t.font); }).join('') + '</select><button data-a="fonts" title="Baixar do Google Fonts ou importar um arquivo de fonte">＋ Fontes</button></label>' + num('Tamanho máximo', 'size', 30, 260) + '<label class="f"><span>Cores</span><input type="color" data-t="color" value="' + esc(t.color) + '" title="Letra"><input type="color" data-t="chorusColor" value="' + esc(t.chorusColor) + '" title="Destaque: referência, rodapé e, se marcado abaixo, o coro"><span class="mu" style="flex:1">letra · destaque (referência)</span></label>' +
         '<label class="f"><input type="checkbox" data-t="chorusOn"' + (t.chorusOn ? ' checked' : '') + '> Projetar o coro na cor de destaque (desmarcado: o coro sai na mesma cor da letra)</label>' +
         '<label class="f"><span>Animação</span><select data-t="anim">' + Stage.ANIMS.map(function (a) { return opt(a[0], a[1], t.anim); }).join('') + '</select></label>' +
+        '<h5>Palavras em destaque</h5><label class="f"><span>Efeito</span><select data-t="hlStyle">' + Stage.HLS.map(function (x) { return opt(x[0], x[1], t.hlStyle || 'pop'); }).join('') + '</select><input type="color" data-t="hlColor" value="' + esc(t.hlColor || '#ffd24a') + '" title="Cor do destaque"></label>' + chk('Destacar sozinho as palavras da lista', 'hlAuto') + '<textarea id="hl-words" rows="3" style="width:100%" title="Separe por vírgula. A lista é a mesma para todos os temas.">' + esc(db.settings.hlWords || '') + '</textarea><p class="mu">Para escolher palavra por palavra, use o 🎨 no quadro do slide.</p>' +
         '<h5>Transições deste tema</h5><label class="f"><span>Troca de tela</span><select data-t="transStyle">' + [['', 'Igual à configuração geral'], ['cut', 'Corte seco'], ['cross', 'Cross fade (uma dissolve na outra)'], ['fade', 'Fade (apaga e depois acende)'], ['slide', 'Deslizar'], ['zoom', 'Zoom']].map(function (x) { return opt(x[0], x[1], t.transStyle || ''); }).join('') + '</select><input type="number" data-t="transTime" min="0" max="5" step="0.1" value="' + (t.transTime == null ? 0.6 : t.transTime) + '" style="flex:0 0 70px" title="Tempo em segundos"><span class="mu">s</span></label>' +
         '<label class="f"><span>Troca de letra</span><select data-t="transText">' + [['', 'Igual à configuração geral'], ['cut', 'Corte seco'], ['cross', 'Cross fade'], ['fade', 'Fade (sai e depois entra)']].map(function (x) { return opt(x[0], x[1], t.transText || ''); }).join('') + '</select><input type="number" data-t="transTextTime" min="0" max="5" step="0.1" value="' + (t.transTextTime == null ? 0.3 : t.transTextTime) + '" style="flex:0 0 70px" title="Tempo em segundos"><span class="mu">s</span></label><p class="mu">Vale quando este tema está no ar. Em “Igual à configuração geral” usa o que está em Configurações → Transições (o tempo ao lado só conta quando você escolhe um estilo aqui).</p>' +
         '<h5>Posição da letra</h5><label class="f"><span>Alinhamento</span><select data-t="align">' + opt('left', 'Esquerda', t.align) + opt('center', 'Centro', t.align) + opt('right', 'Direita', t.align) + '</select><select data-t="valign">' + opt('top', 'Em cima', t.valign) + opt('center', 'No meio', t.valign) + opt('bottom', 'Embaixo', t.valign) + '</select></label>' + rng('Mover ← →', 'posX', -40, 40) + rng('Mover ↑ ↓', 'posY', -40, 40) +
@@ -385,7 +389,7 @@
         '<h5>Guardar este visual</h5><label class="f"><input id="t-new" placeholder="Nome do tema novo" style="flex:1"><button data-a="theme-new">Salvar como tema novo</button></label></div></div>';
     }
     function draw() { $('t-body').innerHTML = body(); if (d.stage) d.stage.destroy(); d.stage = Stage($('t-prev'), {}); preview(); }
-    function preview() { samples.bible.footer = (t.refBook === 'abbr' ? 'Jo' : 'João') + ' 3:16' + (t.refVersion === false ? '' : '  ·  ' + ((db.versions.filter(function (v) { return v.k === db.settings.bible; })[0] || {}).a || 'ARC')); d.stage.update({ mode: 'show', slide: samples[target.kind || 'song'], theme: t, key: 'amostra' + Date.now() }); }
+    function preview() { samples.bible.footer = (t.refBook === 'abbr' ? 'Jo' : 'João') + ' 3:16' + (t.refVersion === false ? '' : '  ·  ' + ((db.versions.filter(function (v) { return v.k === db.settings.bible; })[0] || {}).a || 'ARC')); var smp = samples[target.kind || 'song'], auto = ($('hl-words') ? $('hl-words').value : db.settings.hlWords || '').split(/[\s,;]+/).map(Stage.bare); smp.hl = t.hlAuto ? smp.text.split(/\s+/).map(Stage.bare).filter(function (w) { return w && auto.indexOf(w) >= 0; }) : []; d.stage.update({ mode: 'show', slide: smp, theme: t, key: 'amostra' + Date.now() }); }
     function refresh() { return loadDb().then(function () { if (sel) select(sel.spec, mark); }); }
     load();
     d = openDlg('<h3><span>Temas da projeção</span><button class="g" data-a="close">✕</button></h3><div class="body" id="t-body"></div><div class="foot"><span class="mu" style="margin-right:auto">Para usar um tema salvo: abra a música e escolha em “Tema”, ou clique no 🎨 de um slide.</span><button data-a="close">Fechar</button><button class="p" data-a="theme-save">Salvar</button></div>');
@@ -496,8 +500,18 @@
     'yt-audio': function (el) { DS.cmd('audio.play', { id: el.dataset.id }); },
     'slide-theme': function (el) {
       var i = +el.dataset.i, cur = sel.style.slides[i] || '', voice = (sel.style.voices || {})[i] || '';
-      openDlg('<h3><span>Slide ' + esc(sel.slides[i].label) + '</span><button class="g" data-a="close">✕</button></h3><div class="body"><h5 style="margin-top:0">Quem canta este slide (aparece no palco sozinho)</h5><div class="voices"><button data-a="slide-voice-set" data-i="' + i + '" data-v="" class="' + (voice ? '' : 'on') + '">Não marcar</button>' + VOICES.map(function (v) { return '<button data-a="slide-voice-set" data-i="' + i + '" data-v="' + v[0] + '" class="' + (voice === v[0] ? 'on' : '') + '" style="' + (voice === v[0] ? 'background:' + v[1] : '') + '">' + v[0] + '</button>'; }).join('') + '</div><h5>Tema só deste slide</h5>' + (db.presets.length ? '' : '<p class="mu">Você ainda não criou temas. Abra <b>Temas</b>, monte um visual e use “Salvar como tema novo”.</p>') + '<div style="display:flex;flex-direction:column;gap:6px"><button data-a="slide-theme-set" data-i="' + i + '" data-p="" class="' + (cur ? '' : 'on') + '">O mesmo do item</button>' + db.presets.map(function (p) { return '<button data-a="slide-theme-set" data-i="' + i + '" data-p="' + p.id + '" class="' + (cur === p.id ? 'on' : '') + '" style="text-align:left;background:' + Stage.swatch(p.theme.bg) + ';text-shadow:0 1px 4px #000">' + esc(p.name) + '</button>'; }).join('') + '</div></div>', true);
+      openDlg('<h3><span>Slide ' + esc(sel.slides[i].label) + '</span><button class="g" data-a="close">✕</button></h3><div class="body"><h5 style="margin-top:0">Quem canta este slide (aparece no palco sozinho)</h5><div class="voices"><button data-a="slide-voice-set" data-i="' + i + '" data-v="" class="' + (voice ? '' : 'on') + '">Não marcar</button>' + VOICES.map(function (v) { return '<button data-a="slide-voice-set" data-i="' + i + '" data-v="' + v[0] + '" class="' + (voice === v[0] ? 'on' : '') + '" style="' + (voice === v[0] ? 'background:' + v[1] : '') + '">' + v[0] + '</button>'; }).join('') + '</div><h5>Palavras em destaque</h5><p class="mu">Clique nas palavras que devem se destacar. O efeito e a cor ficam no tema. Vale para todos os slides com esta mesma letra (o coro repetido, por exemplo).</p><div class="hlpick">' + wordPick(i) + '</div><h5>Tema só deste slide</h5>' + (db.presets.length ? '' : '<p class="mu">Você ainda não criou temas. Abra <b>Temas</b>, monte um visual e use “Salvar como tema novo”.</p>') + '<div style="display:flex;flex-direction:column;gap:6px"><button data-a="slide-theme-set" data-i="' + i + '" data-p="" class="' + (cur ? '' : 'on') + '">O mesmo do item</button>' + db.presets.map(function (p) { return '<button data-a="slide-theme-set" data-i="' + i + '" data-p="' + p.id + '" class="' + (cur === p.id ? 'on' : '') + '" style="text-align:left;background:' + Stage.swatch(p.theme.bg) + ';text-shadow:0 1px 4px #000">' + esc(p.name) + '</button>'; }).join('') + '</div></div>', true);
     },
+    'hl-word': function (el) {
+      var i = +el.dataset.i, s = sel.slides[i], hand = (s.hlHand || []).slice(), k = hand.indexOf(el.dataset.w);
+      if (k >= 0) hand.splice(k, 1); else hand.push(el.dataset.w);
+      s.hlHand = hand; DS.cmd('style.set', { deck: sel.id, text: s.text, hl: hand }).then(function () { return select(sel.spec, mark); }).then(function () { var box = document.querySelector('.hlpick'); if (box && sel) box.innerHTML = wordPick(i); });
+    },
+    wordbg: function () {
+      var on = !(db.settings.wordBg || {}).on;
+      DS.cmd('settings.set', { wordBg: { on: on } }).then(function (r) { if (r.ok) loadDb().then(function () { renderHead(); if (sel) select(sel.spec, mark); toast(on ? 'Fundo por palavra ligado' : 'Fundo por palavra desligado'); }); });
+    },
+    'wordbg-dlg': function () { wordBgDlg(); },
     'slide-voice-set': function (el) { DS.cmd('style.set', { deck: sel.id, index: +el.dataset.i, voice: el.dataset.v }).then(function () { closeDlg(); select(sel.spec, mark); }); },
     'slide-theme-set': function (el) { DS.cmd('style.set', { deck: sel.id, index: +el.dataset.i, preset: el.dataset.p }).then(function () { closeDlg(); select(sel.spec, mark); }); },
     video: function (el) { DS.cmd('video', { do: el.dataset.do }); },
@@ -626,6 +640,25 @@
   });
 
   setInterval(function () { var b = $('tbtn'); if (!b || !S || !S.timer) return; var left = Math.round((S.timer.end - DS.now()) / 1000), abs = Math.abs(left); b.textContent = '⏱ ' + (left < 0 ? '+' : '') + Math.floor(abs / 60) + ':' + ('0' + abs % 60).slice(-2); b.style.background = left < 0 ? '#b3261e' : ''; }, 500);
+
+  function wordPick(i) {
+    var s = sel.slides[i], hand = s.hlHand || [], all = s.hl || [];
+    return s.text.split('\n').map(function (line) { return '<div>' + line.split(/\s+/).filter(Boolean).map(function (w) { var k = Stage.bare(w); return k ? '<button data-a="hl-word" data-i="' + i + '" data-w="' + k + '" class="' + (hand.indexOf(k) >= 0 ? 'on' : all.indexOf(k) >= 0 ? 'auto' : '') + '"' + (all.indexOf(k) >= 0 && hand.indexOf(k) < 0 ? ' title="Já em destaque pela lista automática do tema"' : '') + '>' + esc(w) + '</button>' : ''; }).join('') + '</div>'; }).join('');
+  }
+  function wordBgDlg() {
+    var o = db.settings.wordBg || {}, list = db.media.filter(function (m) { return m.kind === 'image' || m.kind === 'video'; });
+    var ck = function (k, label) { return '<label class="f"><input type="checkbox" data-wb="' + k + '"' + (o[k] ? ' checked' : '') + '> ' + label + '</label>'; };
+    openDlg('<h3><span>Fundo por palavra</span><button class="g" data-a="close">✕</button></h3><div class="body"><p class="mu" style="line-height:1.55">Se a letra do slide tem a palavra <b>mar</b> e existe um vídeo ou imagem chamado <b>mar</b> na Mídia, ele vira o fundo desse slide. Acento, maiúscula e número no nome não contam (“Mar 2.mp4” também serve).</p>' +
+      ck('on', '<b>Ligado</b>') + ck('hold', 'Manter o último fundo até aparecer outra palavra (desmarcado: volta para o fundo do tema)') + ck('bible', 'Usar também na Bíblia') +
+      '<h5>Nomes na sua Mídia</h5><p class="mu">Use o ✎ para dar o nome da palavra. Para várias palavras no mesmo arquivo, separe por vírgula: <b>mar, oceano, águas</b>. Com vários arquivos da mesma palavra, eles se revezam entre as letras.</p>' +
+      (list.length ? list.slice(0, 200).map(function (m) { return '<div class="row" style="cursor:default"><b>' + (m.kind === 'video' ? '🎬 ' : '🖼 ') + esc(m.name) + '</b><button class="g" data-a="media-rename" data-id="' + esc(m.id) + '" title="Renomear" style="opacity:1;visibility:visible">✎</button></div>'; }).join('') : '<p class="mu">Ainda não há vídeos nem imagens na Mídia.</p>') +
+      '<p class="mu">Slide com tema próprio (escolhido no 🎨) não muda.</p></div>');
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target, v = {};
+    if (t.dataset.wb) { v[t.dataset.wb] = t.checked; DS.cmd('settings.set', { wordBg: v }).then(function () { loadDb().then(function () { renderHead(); if (sel) select(sel.spec, mark); }); }); }
+    if (t.id === 'hl-words') DS.cmd('settings.set', { hlWords: t.value }).then(function () { loadDb().then(function () { if (sel) select(sel.spec, mark); }); });
+  });
 
   /* ---------- fontes extras (Google Fonts ou arquivo) e sites de vídeos e imagens ---------- */
   var GOOGLE_FONTS = ['Roboto', 'Open Sans', 'Lato', 'Rubik', 'Ubuntu', 'Quicksand', 'Josefin Sans', 'League Spartan', 'Anton', 'Alfa Slab One', 'Bree Serif', 'Abril Fatface', 'Righteous', 'Kanit', 'Great Vibes', 'Pacifico', 'Satisfy', 'Lobster', 'Caveat', 'Sacramento'];
