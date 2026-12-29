@@ -18,7 +18,7 @@ const meio = b => { const r = b.getBoundingClientRect(); return [r.left + r.widt
 function foca(b) { if (foco !== b) { foco?.classList.remove('padfoco'); foco = b; b?.classList.add('padfoco'); b?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) } if (b) onde = meio(b) }
 function perto(p) { const l = alvos(p); if (!l.length) return null; const c = onde || meio(l.find(b => !b.matches('.fechar')) || l[0]); return l.reduce((m, b) => { const [x, y] = meio(b), d = Math.hypot(x - c[0], y - c[1]) + (b.matches('.fechar') ? 60 : 0); return d < m[0] ? [d, b] : m }, [1e9, l[0]])[1] }
 function anda(p, dx, dy) {
-  if (foco?.matches?.('input[type=range]') && dx) { foco.value = +foco.value + dx * (+foco.step || 1); foco.dispatchEvent(new Event('input', { bubbles: true })); foco.dispatchEvent(new Event('change', { bubbles: true })); return }
+  if (foco?.matches?.('input[type=range]') && dx) { foco.value = +foco.value + dx * Math.max(+foco.step || 1, Math.round((foco.max - foco.min) / 20)); foco.dispatchEvent(new Event('input', { bubbles: true })); foco.dispatchEvent(new Event('change', { bubbles: true })); return }
   const [x, y] = meio(foco); let m = null, md = 1e9; for (const b of alvos(p)) { if (b === foco) continue; const [a, c] = meio(b), f = (a - x) * dx + (c - y) * dy, l = Math.abs((a - x) * dy) + Math.abs((c - y) * dx); if (f < 6) continue; const d = f + l * 2.6; if (d < md) { md = d; m = b } } if (m) foca(m)
 }
 function menu(p, ap, x, y, ry, dt) {

@@ -40,7 +40,7 @@ const semN = s => Math.floor(Date.parse(s + 'T12:00:00Z') / 6048e5)
 export const desafioSemana = (s = semanaDe()) => { const n = semN(s); return { s, n, tema: (n * 2 + 1) % 5, ...REGRAS[n % REGRAS.length] } }
 // ---------------- torre: nivel dos monstros por andar, sem teto
 export const nivelTorre = n => Math.round(3 + n * 1.35 + Math.max(0, n - 20) * .5)
-export const premioTorre = n => ({ ouro: 40 + n * 14, xp: Math.round(60 + n * 38 + n * n * 1.4), mat: { carga: 10 + Math.min(60, n * 2), ...(n % 5 ? {} : { cristal: 2, estrela: 1, carga_b: 25 }), ...(n % 10 ? {} : { d_arma: 1, d_armadura: 1 }) } })
+export const premioTorre = n => ({ ouro: 40 + n * 14, xp: Math.round(60 + n * 38 + n * n * 1.4), mat: { carga: 10 + Math.min(60, n * 2), ...(n % 5 ? {} : { cristal: 2, estrela: 1, carga_b: 25 }), ...(n % 10 ? {} : { d_arma: 1, d_armadura: 1 }), ...(n % 50 ? {} : { e_ceu: 1 }) } })
 export const partidasTorre = r => { const l = [1]; for (let n = 11; n <= r + 1; n += 10) l.push(n); return l.slice(-5) }
 // ---------------- historia
 export const ATOS = [

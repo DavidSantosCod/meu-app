@@ -66,6 +66,7 @@ export const MATERIAIS = {
   p_fogo: { nome: 'Pedra de fogo', f: 'itens2', i: 5, de: 'Forja Vulcânica' }, p_gelo: { nome: 'Pedra de gelo', f: 'itens2', i: 6, de: 'Cripta Gelada' }, p_raio: { nome: 'Pedra de raio', f: 'itens2', i: 7, de: 'Bosque dos Esporos' }, p_agua: { nome: 'Pedra de água', f: 'itens2', i: 8, de: 'Masmorra Real' }, p_luz: { nome: 'Pedra de luz', f: 'itens2', i: 9, de: 'Templo do Sol' },
   e_arma: { nome: 'Encantar arma', f: 'itens2', i: 0, de: 'escriba e monstros' }, b_arma: { nome: 'Bênção de arma', f: 'itens2', i: 1, de: 'chefes' }, e_armadura: { nome: 'Encantar armadura', f: 'itens2', i: 2, de: 'escriba e monstros' }, b_armadura: { nome: 'Bênção de armadura', f: 'itens2', i: 3, de: 'chefes' },
   d_arma: { nome: 'Encanto divino de arma', f: 'itens2', i: 1, de: 'chefes, elites e baús dourados' }, d_armadura: { nome: 'Encanto divino de armadura', f: 'itens2', i: 3, de: 'chefes, elites e baús dourados' },
+  e_ceu: { nome: 'Encanto celestial', f: 'itens4', i: 0, de: 'raríssimo: chefes fortes, titãs, Vésper e prêmios da semana' },
   mapa: { nome: 'Mapa da dungeon', f: 'itens2', i: 4, de: 'Seu Bento, baús e segredos' },
   coroa: { nome: 'Coroa quebrada', f: 'itens', i: 9, de: 'Rei Gosma' }, coracao: { nome: 'Coração ancião', f: 'itens', i: 10, de: 'Matriarca' }, nucleo: { nome: 'Núcleo de magma', f: 'itens', i: 11, de: 'Colosso' }, foice: { nome: 'Foice partida', f: 'itens', i: 12, de: 'Ceifador' }, mascara: { nome: 'Máscara solar', f: 'itens2', i: 24, de: 'Guardião Solar' },
   coroa_v: { nome: 'Coroa de Vésper', f: 'itens3', i: 3, de: 'Vésper' }, carga: { nome: 'Carga de alma', f: 'itens3', i: 0, de: 'Seu Bento, torre e monstros' }, carga_b: { nome: 'Carga abençoada', f: 'itens3', i: 1, de: 'Doutor Ático, torre e missões do dia' },
@@ -181,13 +182,13 @@ export function fundir(h, g) {
   while (i.extra.length < Math.min(3, i.q)) { const n = rolarExtras(1, i.nivel, i.tipo)[0]; if (!i.extra.some(x => x[0] === n[0])) i.extra.push(n) } return i
 }
 // ---------------- encantamento no estilo Lineage: seguro ate +3, depois e risco.
-export const MAX_MAIS = 16, SEGURO = 3
+export const MAX_MAIS = 16, MAX_CEU = 20, SEGURO = 3 // do +16 ao +20 so com o encanto celestial (bento 3): se falhar, a peca fica como esta
 // bento: 0 comum, 1 abencoado (se falhar volta para +3), 2 divino (nunca falha)
-export const chance = (n, bento) => n <= SEGURO || bento === 2 ? 100 : Math.min(100, [66, 60, 54, 48, 42, 37, 33, 30, 27, 24, 21, 19, 17][n - SEGURO - 1] + (bento ? 8 : 0))
-export const pergaminho = (i, bento) => ['e_', 'b_', 'd_'][+bento || 0] + (i.tipo === 'arma' ? 'arma' : 'armadura')
+export const chance = (n, bento) => bento === 3 ? [80, 65, 50, 40][n - MAX_MAIS - 1] || 0 : n <= SEGURO || bento === 2 ? 100 : Math.min(100, [66, 60, 54, 48, 42, 37, 33, 30, 27, 24, 21, 19, 17][n - SEGURO - 1] + (bento ? 8 : 0))
+export const pergaminho = (i, bento) => bento === 3 ? 'e_ceu' : ['e_', 'b_', 'd_'][+bento || 0] + (i.tipo === 'arma' ? 'arma' : 'armadura')
 export function encantar(h, i, bento) { // devolve 'ok', 'volta' ou 'quebra'
-  const k = pergaminho(i, bento); if (!(h.mat[k] > 0) || (i.mais || 0) >= MAX_MAIS) return null; h.mat[k]--; const alvo = (i.mais || 0) + 1
-  if (Math.random() * 100 < chance(alvo, bento)) { i.mais = alvo; return 'ok' } if (bento) { i.mais = SEGURO; return 'volta' }
+  const k = pergaminho(i, bento); if (!(h.mat[k] > 0) || (bento === 3 ? (i.mais || 0) < MAX_MAIS || i.mais >= MAX_CEU : (i.mais || 0) >= MAX_MAIS)) return null; h.mat[k]--; const alvo = (i.mais || 0) + 1
+  if (Math.random() * 100 < chance(alvo, bento)) { i.mais = alvo; return 'ok' } if (bento === 3) return 'firme'; if (bento) { i.mais = SEGURO; return 'volta' }
   h.itens = h.itens.filter(o => o !== i); if (h.equip[i.tipo] === i) delete h.equip[i.tipo]; somaMat(h, { cristal: 2 + i.q * 2 + alvo, estrela: i.q > 1 ? 1 : 0 }); return 'quebra'
 }
 // fundir pergaminhos: 3 de um viram 1 do proximo (comum, abencoado, divino)

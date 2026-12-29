@@ -314,3 +314,9 @@ body:has(#evento:not([hidden])):not(:has(.destaque)) #avisos{top:19%}body.toque:
 /* ponteiro do mouse */
 .ptr body{cursor:var(--pn)}.ptr :is(button,select,label,summary,a,#mini,.rgb,.revela,[data-arr],input[type=range]){cursor:var(--pb)!important}.ptr :is(button:disabled){cursor:var(--pn)!important}.ptm #tela{cursor:var(--pm)}.arrasta,.arrasta *{cursor:grabbing!important}
 #ptr{position:fixed;inset:0;z-index:9;pointer-events:none;overflow:hidden}#ptr i,#ptr b{position:absolute;display:block}#ptr svg{display:block;width:100%;height:100%;overflow:visible}#ptr b{width:4.2rem;height:4.2rem;margin:-2.1rem}
+/* encanto celestial */
+.f-itens4{background-image:url(ui/itens4.webp);background-size:100% 100%}
+.fig .m5{color:#fff;text-shadow:0 0 .3rem #6fd8ff,0 0 .12rem #2a5a9a,0 .06rem .1rem #1c3a6a}.fig.ceu{box-shadow:inset 0 0 0 .16rem #ffe48a,inset 0 0 .7rem #a8ecff}.fig.ceu::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,#0000 36%,#fffc 46%,#a8ecff99 52%,#0000 62%) 0 0/300% 100%;animation:ceuB 3s linear infinite}@keyframes ceuB{0%{background-position:130% 0}60%,100%{background-position:-30% 0}}
+.ceuo{background:linear-gradient(100deg,#fffbe6,#dff5ff)!important;border-color:#8fcdea!important}
+@media(prefers-reduced-motion:reduce){.fig.ceu::after{animation:none;opacity:0}}
+@media(max-width:64rem){.pc #acoes{font-size:.8rem;gap:.2rem}.pc #acoes button{width:2.4rem;height:2.4rem}}

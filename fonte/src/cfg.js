@@ -10,4 +10,4 @@ export function mudar(k, v) { cfg[k] = v; if (k === 'estilo') try { sessionStora
   try { localStorage.setItem(CH, JSON.stringify(cfg)) } catch {} aplicar() }
 export { toque }
 // Janela estreita no PC: a barra de acao vai para o canto e nao cobre os menus
-const aperto = () => document.body.classList.toggle('apertado', !toque && innerWidth < 70 * parseFloat(getComputedStyle(document.documentElement).fontSize)); addEventListener('resize', aperto)
+const aperto = () => document.body.classList.toggle('apertado', !toque && innerWidth < 84 * parseFloat(getComputedStyle(document.documentElement).fontSize)); addEventListener('resize', aperto)

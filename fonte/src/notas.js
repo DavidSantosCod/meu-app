@@ -1,6 +1,11 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 47, data: '29/12/2026', titulo: 'Brilho celestial e o caminho até +20', itens: [
+    'Arma +16 ganha brilho celestial: lâmina de luz, auréola e estrelas em volta. Em +18 acende um círculo de luz no chão, e em +20 abrem asas de luz.',
+    'Encanto celestial: um pergaminho raríssimo, o único que passa do +16. Leva qualquer peça até +20 e, se falhar, a peça continua como estava.',
+    'Onde achar: titãs, chefes a partir do andar 17, chefe da semana, desafio da semana, Vésper e a cada 50 andares da Torre sem Fim.',
+    'Em Ajustes, os volumes agora deslizam de 1 em 1.'] },
   { v: 46, data: '29/12/2026', titulo: 'A espada vira ponteiro', itens: [
     'No PC, o mouse agora é uma espada: a ponta da lâmina é onde você clica. Ela solta pó dourado ao se mover.',
     'Em cima de um monstro a lâmina fica em brasa, e cada clique dá um corte com faíscas. Nos botões ela fica dourada.',

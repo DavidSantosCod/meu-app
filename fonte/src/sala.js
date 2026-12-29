@@ -234,7 +234,7 @@ export class Sala {
     if (b.mat && sorte(el ? 1 : .2)) mat(b.mat, el ? 4 : 2); if (sorte(el ? .9 : .13)) mat('carga', el ? 25 : b.chefe ? 60 : 8 + Math.floor(Math.random() * 8)); if (el && Math.random() < .3 || b.chefe) mat('carga_b', b.chefe ? 40 : 10); if (!b.chefe && sorte(.04)) mat(matBase(), 2); if (el || (!b.chefe && sorte(.03))) mat('cristal'); if (tm && sorte(el ? .8 : .05)) mat('p_' + tm.el, el ? 2 : 1)
     if (!b.chefe && Math.random() < (el ? .5 : .035)) mat('e_armadura'); if (!b.chefe && Math.random() < (el ? .4 : .022)) mat('e_arma')
     // encanto divino: nunca falha. Raro em qualquer monstro, melhor chance em elites e chefes
-    if (Math.random() < (b.chefe ? .45 : el ? .06 : .004)) mat('d_armadura'); if (Math.random() < (b.chefe ? .3 : el ? .04 : .0025)) mat('d_arma')
+    if (Math.random() < (b.chefe ? .45 : el ? .06 : .004)) mat('d_armadura'); if (Math.random() < (e.n.tita ? .04 : b.chefe && nv >= 18 ? .015 : 0)) mat('e_ceu'); if (Math.random() < (b.chefe ? .3 : el ? .04 : .0025)) mat('d_arma')
     if (Math.random() < (b.chefe ? .4 : el ? .05 : .002)) this.largar(Z, ...esp(), { rec: sortearReceita(sc()) })
     if (e.n.tita) { for (const p of js.filter(p => p.zona === Z.m.zona && Math.hypot(p.x - e.x, p.z - e.z) < 30)) this.largar(Z, ...esp(), { item: rolarItem(nv, 2.2, this.cl(p), REGIOES[e.n.tita].est) }); mat('estrela', 3); mat('cristal', 4); mat('d_arma'); mat('d_armadura') }
     // ate o andar 15 o chefe da mais o conjunto dele; o resto e qualquer conjunto da grade do andar

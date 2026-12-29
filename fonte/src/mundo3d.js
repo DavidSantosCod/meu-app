@@ -1,3 +1,4 @@
+import { vestirCeu } from './celestial.js'
 import { tabuleta, flamula, calcamento } from './tabuletas.js'
 import { escudoDe, TEM_ESCUDO } from './escudos.js'
 import { armaDe, EST_NOVAS, FORMAS_N } from './armas.js'
@@ -25,7 +26,7 @@ const solto = g => { const n = new T.BufferGeometry(); for (const k of ['positio
 export async function carregar(progresso) {
   const L = new GLTFLoader(), p = [0, 0, 0, 0], pesos = [1.56, .57, .52, .25]
   const um = (u, i) => L.loadAsync(u, e => { p[i] = e.total ? e.loaded / e.total : .5; progresso(p.reduce((s, v, k) => s + v * pesos[k], 0) / 2.9) })
-for (const [f, g] of [['itens', [9, 3]], ['itens2', [9, 3]], ['equip', [22, 8]], ['conj', [10, 9]], ['chap', [9, 2]], ['armas', [9, 11]], ['itens3', [4, 3]]]) { const t = await new T.TextureLoader().loadAsync('ui/' + f + '.webp').catch(() => null); if (t) { t.colorSpace = T.SRGBColorSpace; folhas[f] = { t, g } } }
+for (const [f, g] of [['itens', [9, 3]], ['itens2', [9, 3]], ['equip', [22, 8]], ['conj', [10, 9]], ['chap', [9, 2]], ['armas', [9, 11]], ['itens3', [4, 3]], ['itens4', [1, 1]]]) { const t = await new T.TextureLoader().loadAsync('ui/' + f + '.webp').catch(() => null); if (t) { t.colorSpace = T.SRGBColorSpace; folhas[f] = { t, g } } }
   const [cen, h, m, mo] = await Promise.all([um('m/cenario.glb?v=' + VER, 0), um('m/homem.glb?v=' + VER, 1), um('m/mulher.glb?v=' + VER, 2), um('m/monstros.glb?v=' + VER, 3), lerPacote('m/v3.bin?v=' + VER)])
   mats.cor = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }); mats.brilho = new T.MeshBasicMaterial({ vertexColors: true }); mo.scene.updateMatrixWorld(true)
   mo.scene.traverse(o => { if (o.isMesh) { const no = o.parent.userData?.name?.includes('/') ? o.parent : o; (feitos[no.userData.name] ||= { p: no.position.clone(), g: [] }).g.push([o.geometry, o.material.name]) } })
@@ -254,7 +255,9 @@ export class Heroi {
   }
   // Brilho do encantamento: +4 azul fraco, +7 azul forte, +10 violeta, +13 dourado. Com pedra, a cor e a do elemento.
   encanto(v) {
-    const n = v.m || 0, el = v.l ? ELEM[v.l[0]] : null; if (n < 4 && !el) return; const cor = el ? el.cor : n > 12 ? '#ffb03a' : n > 9 ? '#c06bff' : '#4fa8ff', f = Math.min(1, (n >= 4 ? .3 + (n - 4) * .08 : 0) + (el ? .28 + v.l[1] * .07 : 0)); this.enc = { cor, cs: el?.cs || [cor, '#ffffff'], f, el: v.l?.[0] }
+    const n = v.m || 0, el = v.l ? ELEM[v.l[0]] : null; if (n < 4 && !el) return
+    if (n > 15) { this.enc = { cor: '#ffe9a8', cs: ['#ffffff', '#ffe07a', '#a8ecff', ...(el ? [el.cor] : [])], f: .55 + (n - 16) * .1, el: 'ceu', pt: this.pontas() }; this.ceu = vestirCeu(this, n, el?.cor, halo); return }
+    const cor = el ? el.cor : n > 12 ? '#ffb03a' : n > 9 ? '#c06bff' : '#4fa8ff', f = Math.min(1, (n >= 4 ? .3 + (n - 4) * .08 : 0) + (el ? .28 + v.l[1] * .07 : 0)); this.enc = { cor, cs: el?.cs || [cor, '#ffffff'], f, el: v.l?.[0] }
     const mt = matEncanto(cor, f); this.matE = mt; this.arma.children[0].children.slice().forEach(o => { const c = new T.Mesh(o.geometry, mt); c.renderOrder = 5; this.arma.children[0].add(c) });
     const pt = /arco/.test(this.forma) ? [-.6, -.2, .2, .6] : this.forma === 'orbe' ? [0] : this.forma === 'besta' ? [0] : this.forma === 'espada' ? [.35, .65, .95] : this.forma === 'varinha' ? [.55] : [.75, 1]; this.enc.pt = pt; for (const y of pt) { const s = halo(cor, .6 + f * .6); s.position.y = y; s.material.opacity = .3 + f * .4; this.arma.add(s) }
   }
@@ -358,6 +361,7 @@ export class Heroi {
     if (this.flecha) { const v = this.ativo && !rl && c.puxa; this.flecha.visible = !!v; if (v) { this.o.RightHand.getWorldPosition(tv).applyMatrix4(tm); tv2.copy(this.arma.position).sub(tv).normalize(); this.flecha.position.copy(tv).addScaledVector(tv2, .42); this.flecha.quaternion.setFromUnitVectors(tv3.set(0, 0, 1), tv2) } }
     if (this.capa) { const al = rl ? 0 : .06 + Math.min(1.05, this.vel * .13) + Math.sin(this.t * (this.vel > .6 ? 11 : 1.7)) * (this.vel > .6 ? .06 : .025); this.capaA += (al - this.capaA) * Math.min(1, dt * 7); this.capa.quaternion.copy(this.capaQ); this.capa.rotateX(this.capaA) }
     if (this.matE) this.matE.uniforms.t.value = this.t
+    this.ceu?.(this.t)
     if (this.cgT > 0) this.carregar(dt)
     if (this.classe === 0 || this.giro) this.lastro(dt, this.ativo || this.giro > 0)
     if (this.fl != null) { this.fl -= dt; const v = this.fl > 0; this.malha.material.emissive.setHex(v ? 0xaa2211 : 0); if (!v) this.fl = null }
@@ -378,7 +382,7 @@ export class Heroi {
     if (f && Math.random() < dt * 26) { const a = Math.random() * 6.28; P.solta(this.x + Math.sin(a) * .6, .1, this.z + Math.cos(a) * .6, { vy: 2.2, cor: '#ff9a3a', t: .7, s0: .28, s1: 0 }) }
     if (this.fl2 & 8 && Math.random() < dt * 18) P.solta(this.x, .1, this.z, { vy: .5, vx: Math.random() - .5, vz: Math.random() - .5, cor: '#e6dcc0', tp: 2, t: .5, s0: .3, s1: .6, a: .35 }); if (this.fl2 & 16 && Math.random() < dt * 30) P.solta(this.x + Math.random() - .5, Math.random() * 1.8, this.z + Math.random() - .5, { vy: .4, cor: '#5a3a8a', tp: 2, t: .7, s0: .5, s1: .9, a: .35 })
     if (this.cs && Math.random() < dt * 9) { const a = Math.random() * 6.28; P.solta(this.x + Math.sin(a) * .7, .1 + Math.random(), this.z + Math.cos(a) * .7, { vy: .8, cor: this.cs, t: 1, s0: .22, s1: 0, tp: 1 }) }
-    if (this.enc) { const e = this.enc; if (Math.random() < dt * (5 + e.f * 26)) { this.arma.getWorldQuaternion(tq); this.arma.getWorldPosition(tv); tv2.set((Math.random() - .5) * .12, e.pt[Math.floor(Math.random() * e.pt.length)] + Math.random() * .3 - .15, 0).applyQuaternion(tq); const c = e.cs[Math.floor(Math.random() * e.cs.length)], F = { fogo: { vy: 1.5, t: .45, s0: .32 }, gelo: { vy: -.4, t: .8, s0: .2, tp: 1 }, raio: { vy: 0, vx: Math.random() * 3 - 1.5, vz: Math.random() * 3 - 1.5, t: .16, s0: .4, tp: 1 }, agua: { vy: .5, g: 4, t: .5, s0: .22 }, luz: { vy: .7, t: .8, s0: .28, tp: 1 } }[e.el] || { vy: .5, t: .6, s0: .22, tp: 1 }; P.solta(tv.x + tv2.x, tv.y + tv2.y, tv.z + tv2.z, { cor: c, s1: 0, ...F }) } }
+    if (this.enc) { const e = this.enc; if (Math.random() < dt * (5 + e.f * 26)) { this.arma.getWorldQuaternion(tq); this.arma.getWorldPosition(tv); tv2.set((Math.random() - .5) * .12, e.pt[Math.floor(Math.random() * e.pt.length)] + Math.random() * .3 - .15, 0).applyQuaternion(tq); const c = e.cs[Math.floor(Math.random() * e.cs.length)], F = { fogo: { vy: 1.5, t: .45, s0: .32 }, gelo: { vy: -.4, t: .8, s0: .2, tp: 1 }, raio: { vy: 0, vx: Math.random() * 3 - 1.5, vz: Math.random() * 3 - 1.5, t: .16, s0: .4, tp: 1 }, agua: { vy: .5, g: 4, t: .5, s0: .22 }, luz: { vy: .7, t: .8, s0: .28, tp: 1 }, ceu: { vy: -.35, vx: Math.random() * .5 - .25, vz: Math.random() * .5 - .25, t: 1.1, s0: .26, tp: 1 } }[e.el] || { vy: .5, t: .6, s0: .22, tp: 1 }; P.solta(tv.x + tv2.x, tv.y + tv2.y, tv.z + tv2.z, { cor: c, s1: 0, ...F }) } }
   }
 }
 const feitosCor = { gosma: '#59d4ff', bosque: '#c9ff5a', magma: '#ff8a1f', espectro: '#3fe6ff', solar: '#ffe28a', dragao: '#ff5a3a', astral: '#ff9ae8', geada: '#8fe6ff', trovao: '#ffe04a', abismo: '#3fe0c8', sombra: '#b070ff', fenix: '#ffa028', engrenagem: '#58d8e8', fera: '#30e0d0', xogum: '#ff5a4a', farao: '#ffd24a', corsario: '#ffc860', arcano: '#6fd8ff' }
@@ -514,7 +518,7 @@ export function lootMesh(l) {
   const g = new T.Group(); let o; const feixe = (c, a = 5) => { const f = new T.Mesh(new T.CylinderGeometry(.05, .13, a, 6, 1, true), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .45, depthWrite: false, blending: T.AdditiveBlending })); f.position.y = a / 2; g.add(f) }
   if (l.ouro) o = peca('dungeon/coin_stack_large', l.ouro > 40 ? .42 : .26); else if (l.pocao) o = feito('item/pocao')
   else if (l.rec) { o = new T.Group(); const s = feito('item/pergaminho'); s.scale.setScalar(1.6); s.position.y = .3; o.add(s); g.add(chaoBrilho('#e0357a', 3.6, 1)); feixe('#ff6aa8', 9) }
-  else if (l.mat) { const m = MATERIAIS[l.mat], raro = /^[bd]_|estrela/.test(l.mat) || m.i === 24 || (m.f === 'itens' && m.i > 8), c = /^d_/.test(l.mat) ? '#6dffcb' : raro ? '#ffb52a' : m.nome.startsWith('Pedra de') ? ELEM[l.mat.slice(2)].cor : l.mat === 'cristal' ? '#b76bff' : /^e_/.test(l.mat) ? '#8fd0ff' : '#fff0c8'; o = new T.Group(); const s = icone3d(m.f, m.i, raro ? 1.05 : .72); s.position.y = raro ? .7 : .5; o.add(s); g.add(chaoBrilho(c, raro ? 3 : 1.5, raro ? .9 : .5)); if (raro) feixe(c, 6) }
+  else if (l.mat) { const m = MATERIAIS[l.mat], raro = /^[bd]_|estrela|e_ceu/.test(l.mat) || m.i === 24 || (m.f === 'itens' && m.i > 8), c = l.mat === 'e_ceu' ? '#a8ecff' : /^d_/.test(l.mat) ? '#6dffcb' : raro ? '#ffb52a' : m.nome.startsWith('Pedra de') ? ELEM[l.mat.slice(2)].cor : l.mat === 'cristal' ? '#b76bff' : /^e_/.test(l.mat) ? '#8fd0ff' : '#fff0c8'; o = new T.Group(); const s = icone3d(m.f, m.i, raro ? 1.05 : .72); s.position.y = raro ? .7 : .5; o.add(s); g.add(chaoBrilho(c, raro ? 3 : 1.5, raro ? .9 : .5)); if (raro) feixe(c, 6) }
   else {
     const c = RARIDADES[l.item.q].cor; o = new T.Group(); let a; if (l.item.tipo === 'arma') { a = feito(`arma/${modeloArma(formaDe(l.item))}_${l.item.est || 'base'}`); a.scale.setScalar(formaDe(l.item) === 'espadao' ? .9 : .62); a.position.y = .5; a.rotation.z = .5 } else { a = icone3d(...iconeItem(l.item), .95); a.position.y = .62 } o.add(a)
     g.add(chaoBrilho(c, 1.8 + l.item.q * .7, .9)); if (l.item.q > 1) feixe(c, l.item.q > 2 ? 8 : 5)
