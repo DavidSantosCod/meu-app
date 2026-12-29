@@ -16,7 +16,7 @@ const BIBLES = [
 ];
 const baseTheme = {
   bg: { type: 'anim', id: 'aurora', color: '#101116', media: '', dim: 0, loop: true },
-  font: 'Montserrat', bold: true, size: 100, color: '#ffffff', chorusColor: '#ffe9a8', chorusOn: false, refPos: 'bottom', refSize: 100, refBook: 'full', refVersion: true, transStyle: '', transTime: 0.6, transText: '', transTextTime: 0.3, hlAuto: false, hlStyle: 'pop', hlColor: '#ffd24a', hlSize: 160, hlFont: 'Bebas Neue', align: 'center', valign: 'center',
+  font: 'Montserrat', bold: true, size: 100, color: '#ffffff', chorusColor: '#ffe9a8', chorusOn: false, refPos: 'bottom', refSize: 100, refBook: 'full', refVersion: true, transStyle: '', transTime: 0.6, transText: '', transTextTime: 0.3, hlAuto: false, hlStyle: 'pop', hlColor: '#ffd24a', hlSize: 160, hlTime: 1, animTime: 1, hlFont: 'Bebas Neue', align: 'center', valign: 'center',
   upper: false, shadow: true, outline: 0, outlineColor: '#000000', anim: 'rise', lineHeight: 1.22, margin: 7,
   maxLines: 0, footer: true, layout: 'full', posX: 0, posY: 0,
 };
@@ -243,6 +243,8 @@ class Engine extends EventEmitter {
     if (!['', 'cut', 'cross', 'fade', 'slide', 'zoom'].includes(out.transStyle)) out.transStyle = ''; if (!['', 'cut', 'cross', 'fade'].includes(out.transText)) out.transText = '';
     out.transTime = Math.min(5, Math.max(0, out.transTime)); out.transTextTime = Math.min(5, Math.max(0, out.transTextTime));
     if (!HL_STYLES.includes(out.hlStyle)) out.hlStyle = 'pop'; if (!/^#[0-9a-f]{6}$/i.test(out.hlColor)) out.hlColor = '#ffd24a'; out.hlSize = Math.min(300, Math.max(100, out.hlSize));
+    for (const key of ['animTime', 'hlTime']) out[key] = Math.min(6, Math.max(0.2, out[key] || 1));
+    out.bg.speed = Math.min(6, Math.max(0.2, Number(out.bg.speed) || 1));
     out.size = Math.min(260, Math.max(30, out.size)); out.margin = Math.min(25, Math.max(0, out.margin));
     return out;
   }

@@ -217,7 +217,7 @@
       var size = theme.hlSize == null ? 160 : theme.hlSize, font = theme.hlFont == null ? 'Bebas Neue' : theme.hlFont;
       if (size > 100) { node.style.fontSize = size / 100 + 'em'; node.style.lineHeight = '1.02'; }
       if (font) { node.style.fontFamily = '"' + font + '",system-ui,sans-serif'; if (font === 'Bebas Neue' || font === 'Archivo Black') node.style.fontWeight = '400'; }
-      node.style.setProperty('--hc', theme.hlColor || '#ffd24a'); node.style.setProperty('--hd', (refitting ? 0 : delay + hlCount++ * 180) + 'ms');
+      node.style.setProperty('--hc', theme.hlColor || '#ffd24a'); node.style.setProperty('--ht', theme.hlTime || 1); node.style.setProperty('--hd', (refitting ? 0 : delay + hlCount++ * 180 * (theme.hlTime || 1)) + 'ms');
       return node;
     }
     var hlCount = 0;
@@ -242,7 +242,7 @@
       }
       css(txt, { fontFamily: '"' + theme.font + '",system-ui,sans-serif', fontWeight: theme.bold ? '700' : '500', color: color, textAlign: lower ? 'left' : theme.align, lineHeight: String(theme.lineHeight), textTransform: theme.upper ? 'uppercase' : 'none', textShadow: theme.shadow ? '0 4px 18px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.65)' : 'none' });
       if (theme.outline > 0) { txt.style.webkitTextStroke = theme.outline + 'px ' + theme.outlineColor; txt.style.paintOrder = 'stroke fill'; }
-      var hlDelay = wait * 1000 + (anim === 'none' ? 150 : 650);
+      var slow = theme.animTime || 1, hlDelay = wait * 1000 + (anim === 'none' ? 150 : 650 * slow);
       slide.text.split('\n').forEach(function (line) {
         var row = el('div', 'st-line' + (anim === 'mask' ? ' mask' : ''), txt);
         if (anim === 'words' || anim === 'blur' || anim === 'letters') {
@@ -263,7 +263,7 @@
       if (!name) return;
       if (!items.length) items = [txt];
       var stepMs = anim === 'letters' ? Math.min(22, 900 / items.length) : anim === 'words' || anim === 'blur' ? Math.min(70, 1200 / items.length) : 130;
-      items.forEach(function (item, i) { item.style.animation = name + ' ' + (anim === 'fade' ? 0.5 : 0.7) + 's cubic-bezier(.2,.7,.2,1) ' + (wait * 1000 + i * stepMs) + 'ms both'; });
+      items.forEach(function (item, i) { item.style.animation = name + ' ' + (anim === 'fade' ? 0.5 : 0.7) * slow + 's cubic-bezier(.2,.7,.2,1) ' + (wait * 1000 + i * stepMs * slow) + 'ms both'; });
     }
 
     function tick() {
@@ -293,8 +293,11 @@
       if (bg && theme.layout === 'lower' && opts.clear && bg.type !== 'none' && view.overPpt) bg = null;
       // Escurecer e cor de fundo mudam no lugar, sem trocar a tela inteira (dá para arrastar o controle com a letra no ar).
       var bgKey = JSON.stringify(bg ? Object.assign({}, bg, { dim: 0, color: bg.type === 'color' ? 0 : bg.color }) : 0), mediaKey = media ? media.kind + media.id + (media.kind === 'youtube' && view.video && view.video.loop ? 'L' : '') : '';
-      if (bgKey !== keys.bg) { keys.bg = bgKey; setBackground(bg); }
+      // O tempo do fundo muda só a velocidade: o fundo não recomeça nem pisca.
+      var pace = bg && bg.type === 'anim' ? bg.speed || 1 : 1; bgKey = bgKey && bgKey.replace(/,?"speed":[\d.]+/, '');
+      if (bgKey !== keys.bg) { keys.bg = bgKey; keys.pace = 1; setBackground(bg); }
       else if (bg) { var now = bgs.querySelector(':scope > div:not([data-gone])'); if (now) { if (bg.type === 'color') now.style.background = bg.color || '#000'; var dimEl = now.querySelector('.st-dim'); if (dimEl) dimEl.style.opacity = Math.min(0.9, bg.dim || 0); } }
+      if (pace !== keys.pace) { keys.pace = pace; if (bgs.getAnimations) bgs.getAnimations({ subtree: true }).forEach(function (a) { if (a.animationName) a.updatePlaybackRate(1 / pace); }); }
       if (mediaKey !== keys.media) { keys.media = mediaKey; setMedia(media); }
       // Caber, preencher ou esticar: muda na hora, sem recomeçar o vídeo.
       if (media && media.kind !== 'youtube') Array.prototype.forEach.call(medias.querySelectorAll(':scope > div:not([data-gone]) > img, :scope > div:not([data-gone]) > video'), function (node) { node.style.objectFit = media.fit || 'contain'; });
