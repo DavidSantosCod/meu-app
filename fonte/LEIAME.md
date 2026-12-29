@@ -152,3 +152,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **v44**: três barras (`h.barras`, `h.barra`; `h.atalhos` é sempre a ativa), apoio e automático (`auto.js`, `h.aut`) e fôlego maior. Barra de 8 com habilidades e itens (`atalhos.js`), arrastar (`arrasta.js`), fusão de pergaminhos (`fundirPerg`) e pausa (`cfg.pausa`, `pausado()`).
 - **v45**: ponteiro do mouse próprio e animado (`ponteiro.js`, `cfg.ponteiro`); **v46**: virou uma espada.
 - **v47**: brilho celestial do +16 ao +20 (`celestial.js`), Encanto celestial (`e_ceu`, `encantar(h, i, 3)`, ícone por `skin/pergaminho_ceu.py`) e volumes de 1 em 1.
+- **v48**: visual do conjunto vale para qualquer raridade (`linhaInteira`); bônus seguem em `i.set`.
