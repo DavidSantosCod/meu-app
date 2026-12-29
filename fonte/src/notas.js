@@ -1,6 +1,10 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 39, data: '28/12/2026', titulo: 'Pilar que puxa, muralha que segura', itens: [
+    'Pilar de fogo: a coluna agora puxa os monstros em volta para o centro dela enquanto queima. Elites resistem um pouco, titãs resistem bastante e chefes não são puxados.',
+    'Muralha de fogo: nenhum monstro atravessa andando nem na investida, e quem está do outro lado não acerta golpe de perto. Tiros passam por cima, chefes podem saltar e dá para dar a volta pelas pontas.',
+    'Buraco negro: puxa com força contínua, sem soluços.'] },
   { v: 38, data: '28/12/2026', titulo: 'Mago de chapéu e onde achar materiais', itens: [
     'Mago com conjunto completo agora mostra o rosto e usa um chapéu de mago com o tema do conjunto: 18 chapéus novos, no jogo e na ilustração do inventário.',
     'Na ferraria e nas outras lojas, toque em qualquer material para ver onde conseguir: monstros, chefes, andares, colheita e quem vende.',
