@@ -4,14 +4,17 @@ export const CLASSES = [
   { nome: 'Guerreiro', icone: 'icone_guerreiro', vida: 120, porNivel: 24, dano: 18, danoNivel: 5, espera: .5, raio: 2.3, alcance: 1.4 },
   { nome: 'Arqueiro', icone: 'icone_arqueiro', vida: 90, porNivel: 18, dano: 16, danoNivel: 4.6, espera: .55, alcance: 11, crit: 12, critD: .3 },
   { nome: 'Mago', icone: 'icone_mago', vida: 80, porNivel: 16, dano: 21, danoNivel: 6.2, espera: .7, raio: 2.4, alcance: 9.5 },
+  { nome: 'Evocador', icone: 'icone_evocador', vida: 88, porNivel: 17.5, dano: 18, danoNivel: 5.4, espera: .7, raio: 2.4, alcance: 9.5 },
 ]
+// o evocador e um mago de apoio: usa as mesmas armas, pecas e conjuntos do mago
+export const veste = c => c === 3 ? 2 : c
 // Formas de arma: cada uma muda ritmo, alcance e area do ataque.
 export const FORMAS = {
   espada: { c: 0, nome: 'Espada', dano: 1, vel: 1, raio: 1, alc: 1, d: 'Equilibrada, com escudo' }, machado: { c: 0, nome: 'Machado', dano: 1.3, vel: .8, raio: 1.1, alc: 1.1, d: 'Forte e mais lento' }, martelo: { c: 0, nome: 'Martelo', dano: 1.5, vel: .66, raio: 1.4, alc: 1.1, d: 'Lento, com área grande' }, espadao: { c: 0, nome: 'Espadão', dano: 1.36, vel: .76, raio: 1.3, alc: 1.32, d: 'Duas mãos, golpe largo e longo' },
   arco: { c: 1, nome: 'Arco', dano: 1, vel: 1, raio: 1, alc: 1, d: 'Equilibrado' }, arcolongo: { c: 1, nome: 'Arco longo', dano: 1.42, vel: .7, raio: 1, alc: 1.3, d: 'Longe e forte' }, besta: { c: 1, nome: 'Besta', dano: .72, vel: 1.5, raio: 1, alc: .8, d: 'Rápida e curta' },
   cajado: { c: 2, nome: 'Cajado', dano: 1, vel: 1, raio: 1, alc: 1, d: 'Equilibrado' }, varinha: { c: 2, nome: 'Varinha', dano: .7, vel: 1.55, raio: .8, alc: 1, d: 'Muito rápida' }, orbe: { c: 2, nome: 'Orbe', dano: 1.25, vel: .8, raio: 1.4, alc: .95, d: 'Explosões maiores' },
 }
-const FC = [['espada', 'machado', 'martelo', 'espadao'], ['arco', 'arcolongo', 'besta'], ['cajado', 'varinha', 'orbe']]
+const FC = [['espada', 'machado', 'martelo', 'espadao'], ['arco', 'arcolongo', 'besta'], ['cajado', 'varinha', 'orbe'], ['cajado', 'varinha', 'orbe']]
 export const formaDe = i => i?.forma || FC[Math.max(0, i?.classe ?? 0)][0]
 export const ELEM = {
   fogo: { nome: 'Fogo', cor: '#ff7a1f', cs: ['#ffd24a', '#ff8a1f', '#ff4a12'], d: 'queima por 3 s' }, gelo: { nome: 'Gelo', cor: '#8fe0ff', cs: ['#e6fbff', '#8fe0ff', '#4fb4ff'], d: 'deixa lento' }, raio: { nome: 'Raio', cor: '#ffe54a', cs: ['#ffffff', '#ffe54a', '#8fb8ff'], d: 'salta para outro monstro' },
@@ -120,7 +123,7 @@ export function rolarItem(nivel, sorte = 0, classe = null, est = 'base') { sorte
 }
 export function fazerItem(tipo, c, q, nivel, o = {}) {
   let est = o.est || 'base'; if (est === 'base' && (nivel > BANDA[0][1] || Math.random() < .35)) est = sorteiaLinha(gradeDoNivel(nivel), tipo); if (tipo === 'arma' && !EST_ARMA.includes(est)) est = sorteiaLinha(gradeEst(est), tipo); nivel = naBanda(nivel, est)
-  const t = TIPOS[tipo], cl = DE_CLASSE[tipo] ? Math.max(0, c) : -1, i = { id: uid(), tipo, classe: cl, q, nivel, est, extra: [] }
+  const t = TIPOS[tipo], cl = DE_CLASSE[tipo] ? veste(Math.max(0, c)) : -1, i = { id: uid(), tipo, classe: cl, q, nivel, est, extra: [] }
   if (tipo === 'arma') i.forma = o.forma || um(FC[cl])
   i.valor = Math.max(1, Math.round((t.base + t.porNivel * nivel) * RARIDADES[q].mult * ((o.forjado ? .98 : .88) + Math.random() * (o.forjado ? .17 : .24)))); i.extra = rolarExtras(q === 4 ? 3 : Math.min(3, q), nivel, tipo)
   if (q === 5) i.extra = rolarExtras(3, nivel, tipo).map(([k, v]) => [k, Math.round(v * 1.4)]); const base = tipo === 'arma' ? FORMAS[i.forma].nome : t.n ? t.n[cl] : t.nome; if (o.set) { i.set = est; i.nome = base + ' · ' + SETS[est].nome } else i.nome = base + ' ' + LINHAS[est][1]; return i
@@ -135,7 +138,7 @@ export const RECEITAS = [
   MIT('eclipse', 'Eclipse', 'cajado', 'astral', 'Recarga curta e área maior.', { recarga: 15, area: 25 }, { ouro_b: 14, cristal: 24, estrela: 7, mascara: 1, p_luz: 20 }, 7500), MIT('fagulha', 'Fagulha do Dragão', 'varinha', 'dragao', 'Cada faísca queima.', { queima: 4, velAtq: 20 }, { ouro_b: 12, cristal: 20, estrela: 6, nucleo: 2, p_fogo: 20 }, 6500), MIT('cosmos', 'Olho do Cosmos', 'orbe', 'astral', 'Magia pura.', { danoP: .25, recarga: 8 }, { ouro_b: 16, cristal: 24, estrela: 8, foice: 2, p_gelo: 24 }, 8000),
   ...Object.keys(SETS).filter(k => SETS[k].receita).flatMap(est => [['elmo', 5], ['armadura', 7], ['luvas', 4], ['botas', 4], ['capa', 5]].map(([tipo, k]) => ({ id: est + '_' + tipo, nome: `${TIPOS[tipo].nome} · ${SETS[est].nome}`, tipo, est, set: 1, q: 5, d: 'Peça de conjunto feita para a sua classe.', mat: { ouro_b: 4 + k * 2, cristal: 6 + k * 2, estrela: k, [SETS[est].tr || (est === 'dragao' ? 'nucleo' : 'mascara')]: 1, [SETS[est].pd || (est === 'dragao' ? 'p_fogo' : 'p_luz')]: 6 + k * 2, runa: 10 }, ouro: 1800 + k * 700 }))),
 ]
-export const receitasDe = classe => RECEITAS.filter(x => x.classe == null || x.classe === classe)
+export const receitasDe = classe => RECEITAS.filter(x => x.classe == null || x.classe === veste(classe))
 export const sortearReceita = classe => um(receitasDe(classe)).id
 export function fabricar(h, rc) { const nv = Math.max(4, (h.andar || 1) + 2), i = fazerItem(rc.tipo, h.classe, 5, nv, { est: rc.est, set: rc.set, forma: rc.forma, forjado: 1 }); if (!rc.set) { i.nome = rc.nome; i.pod = rc.pod; i.d = rc.d } return i }
 // ---------------- grade do item (como no Lineage): vem da linha da peca (LINHAS)
@@ -161,12 +164,12 @@ export function pendurar(h, k) { const i = melhorDe(h, x => x.tipo === 'arma' &&
 const nominal = i => (TIPOS[i.tipo].base + TIPOS[i.tipo].porNivel * i.nivel) * RARIDADES[i.q].mult, sorteio = i => Math.max(.88, Math.min(1.15, i.valor / nominal(i)))
 // poder: um numero so para comparar qualquer peca. Conta grade, sorteio, encanto, bonus e elemento
 export const poder = i => { const n = i.mais || 0; return Math.round(potencia(i.q, i.nivel) * 10 * sorteio(i) * (1 + n * .08 + Math.max(0, n - 6) * .05) * (1 + (i.extra || []).length * .04 + (i.el ? .05 * i.el.n : 0) + (i.pod ? .15 : 0))) }
-// ---------------- fusao: 3 da mesma peca e raridade. A mais forte evolui e gasta duas iguais; nome, visual, nivel, bonus e encanto dela ficam
+// ---------------- fusao: 3 da mesma peca, do mesmo conjunto (linha) e raridade. A mais forte evolui e gasta duas iguais; nome, visual, nivel, bonus e encanto dela ficam
 export const LIMITE_BAU = 240
 export const proxQ = i => i.q >= 5 ? null : i.q === 3 && /anel|amuleto/.test(i.tipo) ? 5 : i.q + 1
 export const custoFusao = i => ({ ouro: Math.round([40, 120, 350, 900, 2400][i.q] * (1 + i.nivel * .05) / 5) * 5, mat: i.q === 3 ? { estrela: proxQ(i) === 5 ? 3 : 1 } : i.q === 4 ? { estrela: 3 } : {} })
 export function gruposFusao(h, q) {
-  const m = new Map(), eq = Object.values(h.equip).filter(Boolean); for (const i of [...eq, ...h.itens]) if (i.q === q) { const k = [gradeDe(i), i.tipo, i.classe, i.tipo === 'arma' ? formaDe(i) : ''].join(); m.has(k) || m.set(k, []); m.get(k).push(i) }
+  const m = new Map(), eq = Object.values(h.equip).filter(Boolean); for (const i of [...eq, ...h.itens]) if (i.q === q) { const k = [i.est, i.set || '', i.tipo, i.classe, i.tipo === 'arma' ? formaDe(i) : ''].join(); m.has(k) || m.set(k, []); m.get(k).push(i) }
   return [...m.values()].map(l => { l.sort((a, b) => poder(b) - poder(a)); const base = l[0], gasta = l.slice(1).filter(i => !i.mais && !i.el && !eq.includes(i)).reverse().slice(0, 2); return { l, base, gasta, veste: eq.includes(base), pronto: gasta.length === 2 && proxQ(base) != null } }).sort((a, b) => b.pronto - a.pronto || b.l.length - a.l.length)
 }
 export function evoluida(i, h) { // como a peca fica; o bonus novo so e sorteado na hora
@@ -276,7 +279,7 @@ export const novoHeroi = (nome, genero, classe) => ({ v: 3, id: uid(), nome, gen
 // os pontos voltam, e as pecas de guerreiro que ele juntou por causa do erro viram pecas da classe dele, com a mesma forca
 function consertaClasse(h) {
   const c = h.classe; h.cls = [c]; h.hab = {}; h.esp = {}; h.atalhos = Array(ATALHOS).fill(null); if (h.prova) delete h.prova; h.bau ||= []; h.mudou36 = 1
-  h.itens.push(...Object.values(h.arm || {})); h.arm = {}; const troca = i => { if (!i || !DE_CLASSE[i.tipo] || i.classe === c) return; const antes = nomeBase(i), de = i.classe; if (i.tipo === 'arma') i.forma = FC[c][Math.max(0, FC[Math.max(0, de)].indexOf(formaDe(i))) % FC[c].length]; i.classe = c; if (i.nome && !i.pod) i.nome = i.nome.replace(antes, nomeBase(i)) }
+  h.itens.push(...Object.values(h.arm || {})); h.arm = {}; const troca = i => { if (!i || !DE_CLASSE[i.tipo] || i.classe === veste(c)) return; const antes = nomeBase(i), de = i.classe; if (i.tipo === 'arma') i.forma = FC[c][Math.max(0, FC[Math.max(0, de)].indexOf(formaDe(i))) % FC[c].length]; i.classe = veste(c); if (i.nome && !i.pod) i.nome = i.nome.replace(antes, nomeBase(i)) }
   for (const i of [...h.itens, ...h.bau, ...Object.values(h.equip), ...Object.values(h.mq || {}).flatMap(m => Object.values(m))]) troca(i)
 }
 // Herois antigos ganham os campos novos sem perder nada: pontos de habilidade voltam para redistribuir.
@@ -303,7 +306,7 @@ export const custoRank = (i, n) => [1, 1, 2, 2, 3][n] * (i % 9 === 8 ? 2 : 1)
 export const nivelPede = (i, n) => (i % 9 === 8 ? 30 : [1, 8, 18][LUGAR[i % 9][1]]) + n * 4
 export const gastos = h => { let s = 0; for (const i in h.hab || {}) for (let n = 0; n < h.hab[i]; n++) s += custoRank(+i, n); return s }
 export const classeAtiva = h => FORMAS[formaDe(h.equip?.arma || { classe: h.classe })].c
-export const serve = (h, i) => i.classe < 0 || (h.cls || [h.classe]).includes(i.classe)
+export const serve = (h, i) => i.classe < 0 || (h.cls || [h.classe]).some(c => veste(c) === i.classe)
 export const completa = (h, c, e) => { for (let k = 0; k < 9; k++) if (!rank(h, c * 27 + e * 9 + k)) return false; return true }
 // Estado de uma arvore: 'aberta'; 'livre' (a primeira da classe, a escolha); 'prova' (ja pode pegar a missao); 'trancada'
 export const PEDE_PROVA = [[20, 12], [40, 28]] // 2a e 3a arvore: nivel do heroi e niveis de habilidade ja aprendidos na classe
@@ -311,7 +314,7 @@ export const faltaProva = (h, c) => { const [nv, n] = PEDE_PROVA[Math.min(1, (h.
 export function estadoArvore(h, c, e) { const ab = h.esp[c] || []; return ab.includes(e) ? 'aberta' : !ab.length ? 'livre' : faltaProva(h, c).length ? 'trancada' : 'prova' }
 const CHEFE_ANDAR = { rei: 3, matriarca: 6, colosso: 9, ceifador: 12, guardiao: 15 }
 // arena da provacao: uma por especializacao, com o tema dela. zona = PROVA + classe * 3 + especializacao
-export const PROVA = 960, eProva = z => z >= PROVA && z < PROVA + 9, TEMA_PROVA = [[2, 4, 0], [0, 1, 3], [2, 3, 4]]
+export const PROVA = 960, eProva = z => z >= PROVA && z < PROVA + 12, TEMA_PROVA = [[2, 4, 0], [0, 1, 3], [2, 3, 4], [1, 4, 0]]
 export const nomeProva = z => 'Provação: ' + ESPEC[Math.floor((z - PROVA) / 3)][(z - PROVA) % 3].titulo
 // Missao que abre a 2a e a 3a arvore: tres etapas, a ultima e a arena
 export function novaProva(h, c, e) {
@@ -324,7 +327,7 @@ export function concluirProva(h) { const p = h.prova; if (!provaPronta(h)) retur
 export const MAX_SUB = 2
 export const mestre = h => h.cls.every(c => [0, 1, 2].every(e => completa(h, c, e)))
 // subclasse: nivel 100 com todas as arvores completas. Faltas listadas para a tela.
-export function faltaRenascer(h) { const f = []; if (h.cls.length > MAX_SUB) return ['Você já domina as três classes.']; if (h.nivel < NIVEL_MAX) f.push(`Chegar ao nível ${NIVEL_MAX} (está no ${h.nivel})`); for (const c of h.cls) for (const e of [0, 1, 2]) if (!completa(h, c, e)) f.push(`Aprender todas as habilidades de ${ESPEC[c][e].nome}`); return f }
+export function faltaRenascer(h) { const f = []; if (h.cls.length > MAX_SUB) return ['Você já domina três classes.']; if (h.nivel < NIVEL_MAX) f.push(`Chegar ao nível ${NIVEL_MAX} (está no ${h.nivel})`); for (const c of h.cls) for (const e of [0, 1, 2]) if (!completa(h, c, e)) f.push(`Aprender todas as habilidades de ${ESPEC[c][e].nome}`); return f }
 export function provaSub(h) { return h.prova = { sub: 1, nome: 'Prova do Renascimento', o: [{ t: 'mata', a: 'guardiao', n: 3, p: 0, d: 'Derrote 3 vezes o Guardião Solar (andar 15)' }, { t: 'elite', a: '*', n: 30, p: 0, d: 'Derrote 30 monstros de elite' }] } }
 export function renascer(h, c) { if (faltaRenascer(h).length || !h.subOk || h.cls.includes(c)) return false; delete h.subOk; h.cls.push(c); h.esp[c] = []; h.leg = (h.leg || 0) + 1; h.nivel = 1; h.xp = 0; return true }
 export const LEGADO = 30 // cada renascimento vale esses niveis de vida e dano
@@ -336,9 +339,9 @@ export const titulo = h => { const e = especDe(h), t = e < 0 ? CLASSES[h.classe]
 export function conjunto(h) { const c = {}; for (const i of Object.values(h.equip)) if (i?.set) c[i.set] = (c[i.set] || 0) + 1; return c }
 export const setInteiro = h => { const s = h.equip.elmo?.set; return s && PECAS_SET.every(p => h.equip[p]?.set === s) ? s : null }
 // Resumo do visual, enviado aos outros aparelhos
-export const visual = h => { const a = h.equip.arma; return { p: h.pet || 0, f: formaDe(a || { classe: h.classe }), e: a?.est || 'base', q: a?.q || 0, m: a?.mais || 0, l: a?.el ? [a.el.t, a.el.n] : 0, s: h.semSkin ? 0 : setInteiro(h) || 0, c: h.equip.capa ? SETS[h.equip.capa.est]?.capa || h.equip.capa.est || 'base' : 0 } }
+export const visual = h => { const a = h.equip.arma; return { k: h.classe === 3 ? 3 : 0, p: h.pet || 0, f: formaDe(a || { classe: h.classe }), e: a?.est || 'base', q: a?.q || 0, m: a?.mais || 0, l: a?.el ? [a.el.t, a.el.n] : 0, s: h.semSkin ? 0 : setInteiro(h) || 0, c: h.equip.capa ? SETS[h.equip.capa.est]?.capa || h.equip.capa.est || 'base' : 0 } }
 export function atributos(h, bs = []) {
-  const c = CLASSES[h.classe], nb = h.nivel - 1 + (h.leg || 0) * LEGADO, s = { vida: c.vida + c.porNivel * nb, dano: c.dano + c.danoNivel * nb, defesa: 0, crit: 8 + (c.crit || 0), critD: 1.8 + (c.critD || 0), vel: 0, velAtq: 0, recarga: 0, roubo: 0, evasao: 0, queima: 0, perfura: 0, dureza: 0, regen: 0, area: 0, folego: 0, congela: 0, elem: 0, danoP: 0, vidaP: 0, esqP: 0 }
+  const c = CLASSES[h.classe], nb = h.nivel - 1 + (h.leg || 0) * LEGADO, s = { vida: c.vida + c.porNivel * nb, dano: c.dano + c.danoNivel * nb, defesa: 0, crit: 8 + (c.crit || 0), critD: 1.8 + (c.critD || 0), vel: 0, velAtq: 0, recarga: 0, roubo: 0, evasao: 0, queima: 0, perfura: 0, dureza: 0, regen: 0, area: 0, folego: 0, congela: 0, elem: 0, danoP: 0, vidaP: 0, esqP: 0, inv: 0, invT: 0, benT: 0 }
   const soma = (o, k = 1) => { for (const e in o) s[e] = (s[e] || 0) + o[e] * k }
   for (const i of Object.values(h.equip)) if (i) { s[TIPOS[i.tipo].attr] += valorItem(i); for (const [e, v] of i.extra || []) s[e] += v; if (i.pod) soma(i.pod) }
   for (const [e, n] of Object.entries(conjunto(h))) for (const k in SETS[e].b) if (n >= +k) soma(SETS[e].b[k])
@@ -352,6 +355,7 @@ export const ESPEC = [
   [{ nome: 'Berserker', titulo: 'Berserker', d: 'Dano bruto, fogo e roubo de vida.', el: 'fogo' }, { nome: 'Paladino', titulo: 'Paladino', d: 'Luz, cura e proteção para a dupla.', el: 'luz' }, { nome: 'Mestre de Armas', titulo: 'Mestre de Armas', d: 'Vento, raio e pedra, com muita mobilidade.', el: 'vento' }],
   [{ nome: 'Atirador', titulo: 'Atirador', d: 'Tiros fortes de longe e explosões.', el: 'fisico' }, { nome: 'Guardião', titulo: 'Guardião do Bosque', d: 'Veneno, raízes, cura e espíritos.', el: 'natureza' }, { nome: 'Sombra', titulo: 'Sombra', d: 'Gelo, adagas e golpes críticos.', el: 'sombra' }],
   [{ nome: 'Piromante', titulo: 'Piromante', d: 'Fogo em área que continua queimando.', el: 'fogo' }, { nome: 'Criomante', titulo: 'Criomante', d: 'Gelo e água que controlam o campo.', el: 'gelo' }, { nome: 'Arcanista', titulo: 'Arcanista', d: 'Raios, teleporte e magia pura.', el: 'arcano' }],
+  [{ nome: 'Invocação', titulo: 'Invocador', d: 'Espíritos que lutam por você: lobo, fogo-fátuo, golem e dragão.', el: 'natureza' }, { nome: 'Bênçãos', titulo: 'Abençoador', d: 'Força, velocidade, proteção e cura para toda a dupla.', el: 'luz' }, { nome: 'Maldições', titulo: 'Bruxo', d: 'Deixa os monstros fracos, lentos e mais fáceis de ferir.', el: 'sombra' }],
 ]
 export const MAX_RANK = 5, LINHA_PTS = [0, 4, 9], ULT_PTS = 14
 // posicao na arvore e habilidade anterior, iguais para todas
@@ -368,7 +372,7 @@ export function forcaMonstro(b, nivel, tipo) {
   const n = Math.max(0, nivel - 1), ch = b.chefe
   return { vida: (ch ? 1.15 + .18 * n + .165 * n ** 2 : 2.3 + .55 * n + .47 * n ** 1.95) * (tipo === 'tita' ? 9 : tipo ? 2.6 : 1), dano: (ch ? 1.5 + .1 * n + .11 * n ** 2 : 1.7 + .25 * n + .165 * n ** 2) * (tipo === 'tita' ? 1.7 : tipo ? 1.5 : 1) }
 }
-const TX_ST = o => [o.fogo && 'queima', o.gelo && `congela por ${S(o.gelo)}`, o.tonto && `atordoa por ${S(o.tonto)}`, o.veneno && 'envenena', o.puxa && 'puxa os monstros'].filter(Boolean).join(' e ')
+const TX_ST = o => [o.fogo && 'queima', o.gelo && `congela por ${S(o.gelo)}`, o.tonto && `atordoa por ${S(o.tonto)}`, o.veneno && 'envenena', o.puxa && 'puxa os monstros', o.fraco && `enfraquece por ${S(o.fraco)} (menos 30% de dano)`, o.lento && `deixa lento por ${S(o.lento)}`].filter(Boolean).join(' e ')
 const DESC = {
   giro: 'em volta', area: 'em área no alvo', cone: 'na frente', linha: 'e atravessa tudo', leque: 'em cada disparo', cadeia: 'saltando entre monstros', alvos: 'em vários alvos', zona: 'a cada golpe, por', recuo: 'em cada disparo', inv: 'em tudo no caminho', tele: 'onde você surge',
 }
@@ -376,9 +380,13 @@ const DESC = {
 const A = (nome, k, el, espera, m, o = {}) => { const mm = [m[0] * .9, m[0] * .28]; m = mm; return { nome, a: true, k, el, espera, m, ...o, d: n => o.txt ? o.txt(n, pc(m[0] + m[1] * n)) : `Causa ${pc(m[0] + m[1] * n)} do dano ${DESC[k]}${k === 'zona' ? ' ' + S(o.t) : ''}.${TX_ST(o.st || {}) ? ' ' + TX_ST(o.st).replace(/^./, c => c.toUpperCase()) + '.' : ''}` } }
 const P = (nome, p, txt) => ({ nome, p, d: n => txt(n) })
 const B = (nome, el, espera, chave, t, f, txt, o = {}) => ({ nome, a: true, k: 'buff', el, espera, chave, t, f, d: txt, ...o })
+// bencao para a dupla (N) e invocacao de espirito (E)
+const N = (nome, el, espera, chave, t, f, txt, o = {}) => ({ nome, a: true, k: 'benc', el, espera, chave, t, f, d: txt, ...o })
+const E = (nome, el, espera, m, t, u, txt, o = {}) => { const mm = [m[0] * .9, m[0] * .28]; return { nome, a: true, k: 'summon', el, espera, m: mm, t, u, ...o, d: n => txt(pc(mm[0] + mm[1] * n)) } }
 // marcos: nivel 3 recarrega mais rapido; nivel 5 alcanca mais (ou dura mais); passiva no nivel 5 vale por 6
-export const recargaDe = (s, n) => s.espera * (n >= 5 && !s.m && s.k !== 'buff' ? .7 : n >= 3 ? .85 : 1), areaDe = n => n >= 5 ? 20 : 0, passivaDe = n => n >= 5 ? 6 : n
-export const marcos = s => s.a ? ['Nível 3: recarga 15% menor', s.k === 'buff' ? 'Nível 5: dura 30% mais' : s.m ? 'Nível 5: área 20% maior' : 'Nível 5: recarga 30% menor'] : ['Nível 5: vale por 6 níveis']
+const DURA = /^(buff|benc|summon)$/
+export const recargaDe = (s, n) => s.espera * (n >= 5 && !s.m && !DURA.test(s.k) ? .7 : n >= 3 ? .85 : 1), areaDe = n => n >= 5 ? 20 : 0, passivaDe = n => n >= 5 ? 6 : n
+export const marcos = s => s.a ? ['Nível 3: recarga 15% menor', DURA.test(s.k) ? 'Nível 5: dura 30% mais' : s.m ? 'Nível 5: área 20% maior' : 'Nível 5: recarga 30% menor'] : ['Nível 5: vale por 6 níveis']
 export const HAB = [[
   // Berserker
   A('Giro de fogo', 'giro', 'fogo', 5, [1.8, .2], { r: 3.8 }), A('Salto esmagador', 'salto', 'fisico', 9, [2.2, .35], { r: 3.6, st: { tonto: 1.2 }, txt: (n, v) => `Salta no alvo e causa ${v} do dano em área. Atordoa por 1,2 s.` }), B('Fúria', 'fogo', 18, 'furia', 8, n => ({ danoP: .22 + n * .06, velAtq: 10 + n * 3 }), n => `Por 8 s, mais ${pc(.22 + n * .06)} de dano e ${10 + n * 3}% de velocidade de ataque.`),
@@ -418,6 +426,19 @@ export const HAB = [[
   A('Explosão arcana', 'area', 'arcano', 5, [2.1, .28], { r: 4.4, tiro: 24 }), A('Raio em cadeia', 'cadeia', 'raio', 6, [1.6, .25], { n: 5 }), P('Mente arcana', { danoP: .05 }, n => `Mais ${n * 5}% de dano.`),
   A('Orbe elétrica', 'orbe', 'raio', 13, [.7, .11], { r: 5, t: 6, tick: .4, txt: (n, v) => `Uma orbe dispara raios por 6 s: ${v} do dano cada.` }), A('Teleporte', 'tele', 'arcano', 8, [1.5, .25], { c: 7, r: 3.2, st: { tonto: .7 }, txt: (n, v) => `Salta 7 m no espaço e explode ao surgir: ${v} do dano.` }), P('Tempo acelerado', { recarga: 4, velAtq: 3 }, n => `Recarrega ${n * 4}% e ataca ${n * 3}% mais rápido.`),
   A('Trovoada', 'chuva', 'raio', 15, [1.6, .25], { r: 7, n: 12, t: 3.4, rr: 1.9, st: { tonto: .4 }, fx: 'trovao', txt: (n, v) => `Doze raios caem em volta: ${v} do dano cada.` }), { nome: 'Luz restauradora', a: true, k: 'cura', el: 'luz', espera: 15, q: n => .18 + n * .05, d: n => `Cura ${pc(.18 + n * .05)} da vida de toda a dupla.` }, A('Buraco negro', 'zona', 'arcano', 45, [1, .17], { r: 7, t: 5, tick: .3, ult: 1, fx: 'buraco', st: { puxa: 1 }, fim: 4 }),
+], [
+  // Invocacao: dano por golpe do espirito. u = o espirito (vida: parte da sua vida; alc: alcance; tiro: ataca de longe; prov: chama os golpes; r: golpe em area)
+  E('Lobo espectral', 'natureza', 18, [.42], 30, { t: 'lobo', q: 1, vida: 1, ritmo: .95, alc: 1.5, vel: 8 }, v => `Chama um lobo que persegue e morde: ${v} do dano por mordida, por 30 s.`), E('Fogo-fátuo', 'fogo', 18, [.42], 30, { t: 'fatuo', q: 1, vida: .6, ritmo: 1.2, alc: 8, vel: 6.5, tiro: 1 }, v => `Uma chama viva flutua com você e atira de longe: ${v} do dano por tiro, por 30 s.`), P('Laço espiritual', { inv: 8 }, n => `Seus espíritos causam ${n * 8}% mais dano e aguentam ${n * 8}% mais.`),
+  E('Golem guardião', 'natureza', 26, [.42], 30, { t: 'golem', q: 1, vida: 1.7, ritmo: 1.6, alc: 1.7, vel: 5.2, prov: 1, r: 2 }, v => `Um golem de pedra que chama os monstros para ele, no seu lugar: ${v} do dano em área, por 30 s.`), { nome: 'Uivo de guerra', a: true, k: 'uivo', el: 'natureza', espera: 20, t: 8, q: n => .3 + n * .08, d: n => `Por 8 s, seus espíritos causam ${pc(.3 + n * .08)} mais dano e atacam 40% mais rápido. Também cura todos eles.` }, P('Grimório antigo', { recarga: 4 }, n => `Habilidades recarregam ${n * 4}% mais rápido.`),
+  E('Bando de espíritos', 'natureza', 24, [.2], 15, { t: 'ave', q: 3, vida: .6, ritmo: .8, alc: 1.4, vel: 9 }, v => `Três aves de vento atacam por 15 s: ${v} do dano por bicada.`), P('Vínculo vital', { vidaP: .04, invT: 8 }, n => `Mais ${n * 4}% de vida, e os espíritos ficam ${n * 8}% mais tempo.`), E('Dragão ancestral', 'fogo', 50, [.95], 20, { t: 'dragao', q: 1, vida: 2.5, ritmo: 1.25, alc: 7, vel: 7, tiro: 1, r: 3 }, v => `Um dragão luta ao seu lado por 20 s e cospe fogo em área: ${v} do dano por sopro.`, { ult: 1 }),
+  // Bencaos: valem para toda a dupla
+  A('Centelha de luz', 'area', 'luz', 4, [1.6, .22], { r: 3.2, tiro: 24, curaA: .03, txt: (n, v) => `Explosão de luz: ${v} do dano. Se acertar, cura 3% da vida da dupla.` }), N('Bênção da força', 'luz', 26, 'forca', 20, n => ({ danoP: .1 + n * .035 }), n => `Toda a dupla causa ${pc(.1 + n * .035)} mais dano por 20 s.`), P('Voz sagrada', { benT: 8, regen: .3 }, n => `Suas bênçãos duram ${n * 8}% mais. Recupera ${(n * .3).toFixed(1)}% da vida por segundo.`),
+  N('Passos do vento', 'vento', 26, 'passos', 18, n => ({ vel: 8 + n * 2, velAtq: 8 + n * 4, folego: 30 }), n => `Toda a dupla anda ${8 + n * 2}% e ataca ${8 + n * 4}% mais rápido por 18 s.`), N('Domo dourado', 'luz', 28, 'domo', 12, n => ({ dureza: .12 + n * .03, regen: 1 }), n => `Por 12 s, toda a dupla recebe ${pc(.12 + n * .03)} menos dano e recupera 1% da vida por segundo.`), P('Mente clara', { recarga: 4 }, n => `Habilidades recarregam ${n * 4}% mais rápido.`),
+  A('Círculo de cura', 'zona', 'luz', 18, [.35, .06], { r: 4.5, t: 6, tick: .5, curaZ: .022, aqui: 1, fx: 'circulo', txt: (n, v) => `Um círculo de luz por 6 s: cura a dupla dentro dele e queima monstros com ${v} do dano a cada golpe.` }), P('Aura solar', { vidaP: .05, defesa: 3 }, n => `Mais ${n * 5}% de vida e ${n * 3} de defesa.`), N('Hino dos heróis', 'luz', 48, 'hino', 15, n => ({ danoP: .2 + n * .05, velAtq: 20, crit: 10, dureza: .1, roubo: 2 }), n => `Cura 40% da vida da dupla. Por 15 s, todos causam ${pc(.2 + n * .05)} mais dano, atacam mais rápido, acertam mais críticos e resistem mais.`, { ult: 1, cura: .4 }),
+  // Maldicoes
+  A('Seta das trevas', 'area', 'sombra', 4, [1.7, .24], { r: 3, tiro: 26, st: { fraco: 3 } }), A('Fraqueza', 'area', 'sombra', 12, [.9, .15], { r: 5, atraso: .3, st: { fraco: 9, lento: 3 }, fx: 'praga' }), P('Mau-olhado', { danoP: .05 }, n => `Mais ${n * 5}% de dano.`),
+  A('Marca da ruína', 'area', 'sombra', 14, [1, .16], { r: 4.5, atraso: .35, st: { marca: 8 }, fx: 'marca', txt: (n, v) => `Marca os monstros por 8 s: eles recebem ${15 + n * 3}% mais dano de todos. Causa ${v} do dano.` }), A('Correntes sombrias', 'area', 'sombra', 13, [1.3, .2], { r: 4.2, atraso: .3, st: { preso: 2.6, lento: 5 }, fx: 'corrente', txt: (n, v) => `Correntes prendem os monstros por 2,6 s e depois os deixam lentos. Causam ${v} do dano.` }), P('Presságio', { crit: 3, critD: .05 }, n => `Mais ${n * 3}% de crítico, que bate mais forte.`),
+  A('Névoa pestilenta', 'zona', 'sombra', 15, [.45, .08], { r: 4.8, t: 6, tick: .5, fx: 'nevoa', st: { veneno: 1, fraco: 2, lento: 1.5 } }), P('Colheita de almas', { roubo: 1, inv: 4 }, n => `Rouba ${n}% do dano como vida. Espíritos causam ${n * 4}% mais dano.`), A('Sol negro', 'giro', 'sombra', 44, [4.6, .8], { r: 9.5, atraso: .8, st: { marca: 10, fraco: 10, preso: 3 }, ult: 1, fx: 'solnegro', txt: (n, v) => `Um eclipse cobre tudo em volta: ${v} do dano, prende por 3 s e deixa os monstros fracos e marcados por 10 s.` }),
 ]]
 export function podeSubir(h, i) { const c = Math.floor(i / 27), e = Math.floor(i % 27 / 9), k = i % 9, [, lin, req] = LUGAR[k], st = estadoArvore(h, c, e); return h.cls.includes(c) && (st === 'aberta' || st === 'livre') && rank(h, i) < MAX_RANK && pontos(h) >= custoRank(i, rank(h, i)) && h.nivel + (h.leg || 0) * 100 >= nivelPede(i, rank(h, i)) && naArvore(h, c, e) >= (k === 8 ? ULT_PTS : LINHA_PTS[lin]) && (req == null || rank(h, i - k + req) > 0) }
 export function faltaPara(h, i) { const c = Math.floor(i / 27), e = Math.floor(i % 27 / 9), k = i % 9, [, lin, req] = LUGAR[k], g = k === 8 ? ULT_PTS : LINHA_PTS[lin], st = estadoArvore(h, c, e); if (st === 'trancada' || st === 'prova') return 'Cumpra a missão desta árvore para continuar.'; if (rank(h, i) >= MAX_RANK) return 'No máximo.'; if (naArvore(h, c, e) < g) return `Precisa de ${g} níveis de habilidade em ${ESPEC[c][e].nome}.`; if (h.nivel + (h.leg || 0) * 100 < nivelPede(i, rank(h, i))) return `Só no nível ${nivelPede(i, rank(h, i))} do herói.`; if (req != null && !rank(h, i - k + req)) return `Precisa de ${habDe(i - k + req).nome}.`; return pontos(h) < custoRank(i, rank(h, i)) ? `Custa ${custoRank(i, rank(h, i))} ${custoRank(i, rank(h, i)) > 1 ? 'pontos' : 'ponto'} e você tem ${Math.max(0, pontos(h))}. Cada nível do herói dá um.` : '' }

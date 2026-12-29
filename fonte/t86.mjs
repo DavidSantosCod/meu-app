@@ -1,0 +1,7 @@
+// espiritos de perto e camera girada na vila e nas dungeons
+import { b, novo } from './base.mjs'; const p = await novo('p', { viewport: { width: 1000, height: 620 } }, ''), W = ms => p.waitForTimeout(ms), ev = (f, a) => p.evaluate(f, a); p.on('pageerror', e => console.log('ERRO', e.message))
+await p.fill('.pm input', 'Merlin'); await p.locator('.classes button').nth(3).click(); await p.click('.pm .ok'); await p.click('.pm .j'); await p.waitForFunction(() => __jogo.J?.hv); await W(1000)
+await ev(() => { const J = __jogo.J, h = J.h; h.nivel = 60; h.pt = 300; h.andar = 14; h.esp = { 3: [0, 1, 2] }; for (let i = 81; i < 108; i++) h.hab[i] = 3; h.atalhos = [81, 82, 84, 87]; J.x = 23; J.z = 8; J.chao = [23, 8]; J.protegido = 1e9; __jogo.vestir(); __jogo.cfg.zoom = 62; J.sala.zona(0).mon.length = 0 })
+for (const k of [0, 1, 2, 3]) { await ev(k => { __jogo.J.esp = 0; __jogo.usar(k) }, k); await W(600) } await ev(() => { __jogo.J.h.atalhos[3] = 89; __jogo.J.esp = 0; __jogo.usar(3) }); await W(6500); await p.screenshot({ path: '/tmp/e0.png' }); await ev(() => { __jogo.giro.poe(2.4, .8) }); await W(1200); await p.screenshot({ path: '/tmp/e1.png' })
+await ev(() => { __jogo.cfg.zoom = 110 }); let k = 2; for (const z of [1, 4, 7, 13]) { await ev(z => __jogo.mudarZona(z), z); await W(2500); for (const a of [0, 1.57, 3.14, 4.71]) { await ev(a => __jogo.giro.poe(a, a ? .75 : .615), a); await W(900); await p.screenshot({ path: `/tmp/e${k++}.png` }) } }
+await b.close(); process.exit()

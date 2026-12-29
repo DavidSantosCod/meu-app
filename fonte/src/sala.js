@@ -8,7 +8,7 @@ export class Sala {
     this.jog.set(id, { id, h: this.resumo(heroi), x: 0, z: 0, r: 0, v: 0, vida: 100, max: 100, zona: 0, enviar })
     enviar({ t: 'oi', id, semente: this.semente })
   }
-  resumo(h) { return { id: h.id, nome: String(h.nome).slice(0, 14), genero: h.genero ? 1 : 0, classe: Math.min(2, Math.max(0, h.classe | 0)), cls: (h.cls || [h.classe]).slice(0, 3), nivel: h.nivel | 0, pv: h.prova && h.prova.seg === 0 ? 2 : 0, vis: h.vis || visual(h) } }
+  resumo(h) { return { id: h.id, nome: String(h.nome).slice(0, 14), genero: h.genero ? 1 : 0, classe: Math.min(3, Math.max(0, h.classe | 0)), cls: (h.cls || [h.classe]).slice(0, 3), nivel: h.nivel | 0, pv: h.prova && h.prova.seg === 0 ? 2 : 0, vis: h.vis || visual(h) } }
   cl(p) { const c = p.h.cls || [p.h.classe]; return c[Math.floor(Math.random() * c.length)] }
   sair(id) { this.fimTroca(id); this.jog.delete(id) }
   // Troca entre dois jogadores. Quem decide que fechou e o anfitriao, e so quando os dois confirmam exatamente as mesmas ofertas.
@@ -127,20 +127,20 @@ export class Sala {
   habilidade(p, m) {
     const i = m.hab | 0, s = HAB[Math.floor(i / 27)]?.[i % 27]; if (!s?.a) return
     const Z = this.zona(p.zona), n = Math.max(1, Math.min(5, m.n | 0)), x = m.x, z = m.z, r = m.r, fx = Math.sin(r), fz = Math.cos(r), ar = 1 + ((m.ar || 0) + areaDe(n)) / 100, st = s.st || {}, al = []
-    const D = Math.min(+m.dano || 1, 99999) * (s.m ? s.m[0] + s.m[1] * n : 1), o = { ...this.op(p, m, x, z, s.emp || 1), el: s.el, alv: new Map() }; if (st.fogo) o.fogo = Math.max(o.fogo, st.fogo); if (st.gelo) o.gelo = st.gelo; if (st.tonto) o.tonto = st.tonto; if (st.veneno) o.veneno = 1
+    const D = Math.min(+m.dano || 1, 99999) * (s.m ? s.m[0] + s.m[1] * n : 1), o = { ...this.op(p, m, x, z, s.emp || 1), el: s.el, alv: new Map() }; if (st.fogo) o.fogo = Math.max(o.fogo, st.fogo); if (st.gelo) o.gelo = st.gelo; if (st.tonto) o.tonto = st.tonto; if (st.veneno) o.veneno = 1; if (st.preso) o.tonto = st.preso; if (st.fraco) o.fraco = st.fraco; if (st.lento) o.lento = st.lento + (st.preso || 0); if (st.marca) { o.marca = st.marca; o.marcaV = .15 + n * .03 }
     const mira = (alc, sol) => { const e = this.alvo(Z, x, z, r, alc, 1); return e ? [e.x, e.z] : [x + fx * sol, z + fz * sol] }, turma = (d, t, v) => { for (const q of this.jog.values()) if (q.zona === p.zona && !q.morto && Math.hypot(q.x - p.x, q.z - p.z) < d) Z.ev.push(['efeito', q.id, t, v, s.el]) }
     const R = (s.r || 0) * ar, em = (a, k = 1) => ({ ...o, x: a[0], z: a[1], emp: o.emp * k })
     if (s.k === 'giro') this.depois(Z, s.atraso || .05, () => this.area(Z, x, z, R, D, o))
     else if (s.k === 'frente') { al.push([x + fx * s.dist, z + fz * s.dist]); this.depois(Z, .22, () => this.area(Z, al[0][0], al[0][1], R, D, o)) }
     else if (s.k === 'salto') { al.push(m.al || mira(8, 4)); this.depois(Z, .42, () => this.area(Z, al[0][0], al[0][1], R, D, em(al[0], 1.3))) }
     else if (s.k === 'cone') { let ac = 0; for (const e of [...Z.mon]) { const dx = e.x - x, dz = e.z - z, d = Math.hypot(dx, dz), a = Math.abs(((Math.atan2(dx, dz) - r + 9.4248) % 6.2832) - 3.1416); if (d < R + MONSTROS[e.tipo].tam * .5 && (a < s.ang || d < 1.3)) { ac = 1; this.depois(Z, d / R * .22, () => this.ferir(Z, e, D, o)) } } if (ac && s.cura) Z.ev.push(['efeito', p.id, 'cura', s.cura, s.el]) }
-    else if (s.k === 'area') { const a = mira(12, 7); al.push(a); this.depois(Z, s.atraso || Math.hypot(a[0] - x, a[1] - z) / (s.tiro || 26), () => this.area(Z, a[0], a[1], R, D, em(a, 1.2))) }
+    else if (s.k === 'area') { const a = mira(12, 7); al.push(a); this.depois(Z, s.atraso || Math.hypot(a[0] - x, a[1] - z) / (s.tiro || 26), () => { const n0 = o.alv.size; this.area(Z, a[0], a[1], R, D, em(a, st.preso || st.marca || st.lento ? .2 : 1.2)); if (s.curaA && o.alv.size > n0) turma(16, 'curaz', s.curaA) }) }
     else if (s.k === 'linha') this.linha(Z, x, z, r, s.c, s.l * ar, D, o, s.dur)
     else if (s.k === 'leque' || s.k === 'recuo') for (let k = 0; k < s.n; k++) { const d = (k - (s.n - 1) / 2) * s.abre; this.linha(Z, x, z, r + d, s.c, .9, D, o, .3, null, 1); al.push([x + Math.sin(r + d) * s.c, z + Math.cos(r + d) * s.c]) }
     else if (s.k === 'cadeia') { let e = this.alvo(Z, x, z, r, 11, 1.2), ja = new Set(), t = 0; while (e && ja.size < s.n + n) { ja.add(e); al.push([e.x, e.z]); const q = e; this.depois(Z, t += .07, () => this.ferir(Z, q, D, { ...o, emp: .2, tonto: .35 })); e = Z.mon.filter(a => !ja.has(a) && a.tipo !== 'pilar' && Math.hypot(a.x - q.x, a.z - q.z) < 7).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z))[0] } if (!al.length) al.push([x + fx * 7, z + fz * 7]) }
     else if (s.k === 'alvos') { const l = Z.mon.filter(e => e.tipo !== 'pilar').map(e => [Math.hypot(e.x - x, e.z - z), e]).filter(a => a[0] < s.r).sort((a, b) => a[0] - b[0]).slice(0, s.n + n); for (const [, e] of l) { al.push([e.x, e.z]); this.depois(Z, .3, () => this.ferir(Z, e, D, { ...o, emp: .5 })) } while (al.length < 5) { const a = Math.random() * 6.28, d = 1 + Math.random() * 3; al.push([x + fx * 5 + Math.sin(a) * d, z + fz * 5 + Math.cos(a) * d]) } }
     else if (s.k === 'zona' || s.k === 'orbe' || s.k === 'muro') {
-      const a = s.segue ? [x, z] : s.k === 'muro' ? [x + fx * 4, z + fz * 4] : mira(12, 6); al.push(a); const t0 = s.tiro ? Math.hypot(a[0] - x, a[1] - z) / s.tiro : .3
+      const a = s.segue || s.aqui ? [x, z] : s.k === 'muro' ? [x + fx * 4, z + fz * 4] : mira(12, 6); al.push(a); const t0 = s.tiro ? Math.hypot(a[0] - x, a[1] - z) / s.tiro : .3
       if (st.puxa) this.campo(Z, { k: 'puxa', x: a[0], z: a[1], R: R + 2.5, de: this.t + t0, ate: this.t + t0 + s.t }); if (s.k === 'muro') this.campo(Z, { k: 'muro', x: a[0], z: a[1], fx, fz, c: s.c, de: this.t + .1, ate: this.t + t0 + s.t })
       for (let t = 0; t < s.t; t += s.tick) this.depois(Z, t0 + t, () => {
         const q = s.segue ? [p.x, p.z] : a
@@ -154,7 +154,35 @@ export class Sala {
     else if (s.k === 'inv') this.linha(Z, x, z, r, s.c, s.l * ar, D, o, .28)
     else if (s.k === 'tele') { al.push(m.al || [x + fx * s.c, z + fz * s.c]); this.depois(Z, .12, () => this.area(Z, al[0][0], al[0][1], R, D, em(al[0]))) }
     else if (s.k === 'cura' || s.k === 'barreira') turma(10, s.k, s.q(n))
+    else if (s.k === 'benc') { for (const q of this.jog.values()) if (q.zona === p.zona && !q.morto && Math.hypot(q.x - p.x, q.z - p.z) < 16) Z.ev.push(['benc', q.id, i, n, Math.min(60, +m.bt || 0)]); if (s.cura) turma(16, 'cura', s.cura) }
+    else if (s.k === 'summon') this.invocar(p, Z, i, s, n, m)
+    else if (s.k === 'uivo') for (const q of Z.ali || []) if (q.dono === p.id) { q.vida = q.max; q.uivo = this.t + s.t; q.uv = s.q(n); Z.ev.push(['surge', +q.x.toFixed(1), +q.z.toFixed(1), '#8dffb0']) }
     Z.ev.push(['hab', p.id, i, +r.toFixed(2), al.map(a => [+a[0].toFixed(1), +a[1].toFixed(1)]), n, +x.toFixed(1), +z.toFixed(1), +ar.toFixed(2)])
+  }
+  // ---------------- espiritos do evocador: seguem o dono, atacam sozinhos e podem apanhar no lugar dele
+  invocar(p, Z, i, s, n, m) {
+    const u = s.u, L = Z.ali ||= [], iv = 1 + Math.min(120, +m.iv || 0) / 100; for (const q of L) if (q.dono === p.id && q.hab === i) q.ate = 0
+    for (let k = 0; k < u.q; k++) { const w = m.r + (k - (u.q - 1) / 2) * 1.1 + (u.q > 1 ? 0 : .5 + (i % 9) * 1.3), [x, z] = mover(Z.m, p.x, p.z, Math.sin(w) * 1.9, Math.cos(w) * 1.9, .35), v = Math.max(60, p.max || 100) * u.vida * iv
+      L.push({ id: 'a' + this.prox++, ali: 1, hab: i, t: u.t, u, dono: p.id, x, z, r: m.r, vida: v, max: v, ate: this.t + s.t * (n >= 5 ? 1.3 : 1) * (1 + Math.min(60, +m.it || 0) / 100), D: Math.min(+m.dano || 1, 99999) * (s.m[0] + s.m[1] * n) * iv, crit: Math.min(80, +m.crit || 8) / 100, cd: Math.min(4, +m.cd || 1.8), esp: .5 + k * .2, lugar: w - m.r, k }); Z.ev.push(['surge', +x.toFixed(1), +z.toFixed(1), u.t === 'fatuo' || u.t === 'dragao' ? '#ffb04a' : '#7dffb0']) }
+  }
+  // o espirito vai junto quando o dono muda de lugar
+  seguemDono() { for (const [zn, Z] of [...this.zonas]) if (Z.ali?.length) Z.ali = Z.ali.filter(q => { const p = this.jog.get(q.dono); if (!p) return false; if (p.zona === zn) return true; if (q.ate > this.t && q.vida > 0) { const N = this.zona(p.zona); q.x = p.x; q.z = p.z; q.muda = this.t + .4; (N.ali ||= []).push(q) } return false }) }
+  aliados(Z, dt) {
+    if (!Z.ali?.length) return; Z.ali = Z.ali.filter(q => { const p = this.jog.get(q.dono), ok = p && !p.morto && q.ate > this.t && q.vida > 0; if (!ok) Z.ev.push(['surge', +q.x.toFixed(1), +q.z.toFixed(1), '#9ad8c0']); return ok })
+    for (const q of Z.ali) {
+      const p = this.jog.get(q.dono), u = q.u, dp = Math.hypot(p.x - q.x, p.z - q.z); q.anda = 0; q.esp -= dt * (q.uivo > this.t ? 1.4 : 1); if (dp > 17 || q.muda > this.t) { [q.x, q.z] = mover(Z.m, p.x, p.z, Math.sin(p.r + q.lugar) * 1.8, Math.cos(p.r + q.lugar) * 1.8, .35); q.alvo = null; if (dp > 17) continue }
+      let e = null, bd = 99; for (const o of Z.mon) { const b = MONSTROS[o.tipo]; if (o.vida <= 0 || b.imune || /^(pilar|braseiro|orbe)$/.test(o.tipo) || Math.hypot(o.x - p.x, o.z - p.z) > 13) continue; const d = Math.hypot(o.x - q.x, o.z - q.z) - b.tam * .4 - (o === q.alvo ? 1.5 : 0) + (q.k ? (o.id % 3 === q.k ? 0 : 1.2) : 0); if (d < bd) { bd = d; e = o } } q.alvo = e
+      let ax, az, para; if (e) { ax = e.x; az = e.z; para = u.alc + MONSTROS[e.tipo].tam * .45 } else { const w = p.r + Math.PI + q.lugar; const ds = u.t === 'dragao' ? 3.6 : 2; ax = p.x + Math.sin(w) * ds; az = p.z + Math.cos(w) * ds; para = .5 }
+      const dx = ax - q.x, dz = az - q.z, L = Math.hypot(dx, dz) || .01; let vx = 0, vz = 0; if (e || L > para) q.r = Math.atan2(dx, dz)
+      if (L > para * (e ? .92 : 1)) { const v = u.vel * (e ? 1 : Math.min(1.3, .4 + L * .35)); vx = dx / L * v; vz = dz / L * v; q.anda = 1 }
+      for (const o of Z.ali) if (o !== q) { const a = q.x - o.x, b = q.z - o.z, d = Math.hypot(a, b); if (d < .95 && d > .01) { vx += a / d * 2; vz += b / d * 2 } }
+      { const f = u.t === 'dragao' ? 3.4 : 1.5, a = q.x - p.x, b = q.z - p.z, d = Math.hypot(a, b) || .1; if (d < f) { const w = d < .3 ? p.r + Math.PI : Math.atan2(a, b); vx += Math.sin(w) * (f - d) * 5; vz += Math.cos(w) * (f - d) * 5 } }
+      ;[q.x, q.z] = mover(Z.m, q.x, q.z, vx * dt, vz * dt, .35)
+      if (e && L <= para && q.esp <= 0) {
+        q.esp = u.ritmo; const D = q.D * (q.uivo > this.t ? 1 + q.uv : 1), o = { x: q.x, z: q.z, emp: u.prov ? .5 : .15, dono: q.dono, crit: q.crit, cd: q.cd, inv: 1, el: u.t === 'fatuo' || u.t === 'dragao' ? 'fogo' : 'natureza', alv: u.r ? new Map() : null, fogo: u.tiro ? 1 : 0 }, tx = e.x, tz = e.z, t = u.tiro ? L / 20 + .12 : .22
+        Z.ev.push(['alig', q.id, +tx.toFixed(1), +tz.toFixed(1), +t.toFixed(2)]); this.depois(Z, t, () => u.r ? this.area(Z, tx, tz, u.r, D, o) : this.ferir(Z, e, D, o))
+      }
+    }
   }
   area(Z, x, z, raio, d, o) { for (const e of [...Z.mon]) if (Math.hypot(e.x - x, e.z - z) < raio + MONSTROS[e.tipo].tam * .45) this.ferir(Z, e, d, o) }
   // Corte em linha: acerta na hora em que a frente passa pelo monstro. dur = tempo para percorrer tudo.
@@ -177,14 +205,15 @@ export class Sala {
     // habilidade em area: forca total nos 3 primeiros, 45% nos outros. Assim ninguem varre a sala com um botao
     if (o.alv && !b.obj && !o.mudo) { let k = 0; for (const [a, t] of o.alv) { if (a === e) break; if (a.vida > 0 || this.t - t < .5) k++ } o.alv.set(e, this.t); if (k >= 3) d *= .45 }
     const crit = !o.mudo && Math.random() < (o.crit ?? .08), tm = Z.m.tema; let fr = 0
-    if (tm && !b.obj && (o.el === tm.fraco || o.arma?.t === tm.fraco)) { d *= 1.35; fr = 1 } if (e.exp > 0) d *= 1.5; if (e.gelo > 0) d *= 1.12
+    if (tm && !b.obj && (o.el === tm.fraco || o.arma?.t === tm.fraco)) { d *= 1.35; fr = 1 } if (e.exp > 0) d *= 1.5; if (e.gelo > 0) d *= 1.12; if (e.marca > 0) d *= 1 + e.marcaV
     let ex = 0; if (o.arma) { ex = d * .07 * o.arma.n * (1 + o.arma.b); if (Math.random() < .12 + o.arma.n * .04) { const q = o.arma; if (q.t === 'fogo') o = { ...o, fogo: Math.max(o.fogo || 0, 2 + q.n) }; if (q.t === 'gelo') o = { ...o, gelo: .8 + q.n * .2 }; if (q.t === 'agua') { o = { ...o, emp: (o.emp || 1) * 1.8 }; e.fraco = 4 } if (q.t === 'luz') Z.ev.push(['efeito', o.dono, 'curaz', .02 + q.n * .006, 'luz']); if (q.t === 'raio') { const v = Z.mon.find(a => a !== e && !MONSTROS[a.tipo].obj && Math.hypot(a.x - e.x, a.z - e.z) < 5.5); if (v) { Z.ev.push(['arco', +e.x.toFixed(1), +e.z.toFixed(1), +v.x.toFixed(1), +v.z.toFixed(1)]); this.depois(Z, .06, () => this.ferir(Z, v, d * (.3 + q.n * .08), { dono: o.dono, mudo: 1, x: e.x, z: e.z })) } } } }
     d = Math.max(1, Math.round((d + ex) * (.9 + Math.random() * .2) * (crit ? o.cd || 1.8 : 1)))
-    e.vida -= d; e.bravo = Math.max(e.bravo || 0, 8); if (!o.mudo && !o.dupla && this.jog.size > 1 && this.dupla < 100) { const p = this.jog.get(o.dono); if (p && this.par(p)) this.dupla = Math.min(100, this.dupla + (b.chefe ? 1.5 : e.n.elite ? 1.6 : 1.2)) }
+    e.vida -= d; e.bravo = Math.max(e.bravo || 0, 8); if (!o.mudo && !o.dupla && !o.inv && this.jog.size > 1 && this.dupla < 100) { const p = this.jog.get(o.dono); if (p && this.par(p)) this.dupla = Math.min(100, this.dupla + (b.chefe ? 1.5 : e.n.elite ? 1.6 : 1.2)) }
     if (!o.mudo) { const L = Math.hypot(e.x - o.x, e.z - o.z) || 1, f = b.fixo ? 0 : (o.emp ?? 1) * 7 / b.tam / b.tam; if (f > .01) { e.kx = (e.x - o.x) / L * f; e.kz = (e.z - o.z) / L * f } const q = b.chefe || e.n.tita ? .3 : e.n.elite ? .6 : 1
+      if (o.fraco) e.fraco = Math.max(e.fraco || 0, o.fraco); if (o.lento) e.lento = Math.max(e.lento || 0, o.lento * q); if (o.marca) { e.marca = Math.max(e.marca || 0, o.marca); e.marcaV = Math.max(e.marcaV || 0, o.marcaV) }
       if (o.gelo) e.gelo = Math.max(e.gelo, o.gelo * q); if (o.tonto) e.tonto = Math.max(e.tonto, o.tonto * q); if (o.fogo) { e.fogo = 3; e.fogoD = Math.max(1, d * o.fogo * .035); e.fogoT = .5; e.fogoO = o.dono } if (o.veneno) { e.venen = 5; e.venenD = Math.max(1, d * .09); e.venenT = .6; e.fogoO = o.dono } }
     let alma = 0; if (o.ss && !o.mudo && !o.sv.has(e.id)) { o.sv.add(e.id); alma = o.ss } // a carga estoura uma vez em cada monstro atingido
-    Z.ev.push(alma ? ['dano', e.id, d, crit ? 1 : 0, o.dono, 0, fr, alma] : ['dano', e.id, d, crit ? 1 : 0, o.dono, o.mudo ? 1 : 0, fr])
+    Z.ev.push(alma ? ['dano', e.id, d, crit ? 1 : 0, o.dono, 0, fr, alma] : ['dano', e.id, d, crit ? 1 : 0, o.dono, o.inv ? 2 : o.mudo ? 1 : 0, fr])
     if (b.chefe && e.vida > 0) this.fase(Z, e)
     if (e.vida > 0) return
     Z.mon.splice(Z.mon.indexOf(e), 1); Z.ev.push(['morreu', e.id, e.n.temp ? Math.round(e.xp / 3) : e.xp, e.tipo, e.n.tita ? 2 : e.n.elite ? 1 : 0, o.dono, e.n.nivel])
@@ -235,7 +264,7 @@ export class Sala {
     }
   }
   // Golpes de chefe: o anfitriao anuncia a area; cada aparelho confere se o proprio heroi estava dentro.
-  aviso(Z, e, f, x, z, a, b, r, t, k = 1) { Z.ev.push(['aviso', f, +x.toFixed(1), +z.toFixed(1), +a.toFixed(1), +b.toFixed(2), +r.toFixed(2), t, Math.round(e.dano * k), MONSTROS[e.tipo].corGolpe, e.id]) }
+  aviso(Z, e, f, x, z, a, b, r, t, k = 1) { Z.ev.push(['aviso', f, +x.toFixed(1), +z.toFixed(1), +a.toFixed(1), +b.toFixed(2), +r.toFixed(2), t, Math.round(e.dano * k * (e.fraco > 0 ? .7 : 1)), MONSTROS[e.tipo].corGolpe, e.id]) }
   poca(Z, e, x, z, r, t, k) { Z.ev.push(['poca', +x.toFixed(1), +z.toFixed(1), r, t, Math.round(e.dano * k), MONSTROS[e.tipo].corGolpe]) }
   golpeChefe(Z, e, a, md, vivos) {
     const b = MONSTROS[e.tipo], raiva = e.vida < e.max * .45, v = raiva ? .8 : 1, al = vivos[Math.floor(Math.random() * vivos.length)], vivo = f => () => { if (e.vida > 0 && !(e.exp > 0)) f() }
@@ -262,7 +291,7 @@ export class Sala {
   }
   passo(dt) {
     this.t += dt
-    const ps = [...this.jog.values()]
+    const ps = [...this.jog.values()]; this.seguemDono()
     for (const [zn, Z] of this.zonas) {
       const aqui = ps.filter(p => p.zona === zn); if (!aqui.length) { if (zn && (Z.m.semVolta || !ps.some(p => p.zona))) this.zonas.delete(zn); continue }
       const vivos = aqui.filter(p => !p.morto)
@@ -280,7 +309,7 @@ export class Sala {
         if (e.vida <= 0) continue
         if (e.tipo === 'orbe') { this.orbe(Z, e, dt, vivos); continue }
         if (e.venen > 0) { e.venen -= dt; if ((e.venenT -= dt) <= 0) { e.venenT = .6; this.ferir(Z, e, e.venenD, { mudo: 1, dono: e.fogoO }); if (e.vida <= 0) continue } }
-        if (e.fraco > 0) e.fraco -= dt
+        if (e.fraco > 0) e.fraco -= dt; if (e.lento > 0) e.lento -= dt; if (e.marca > 0 && (e.marca -= dt) <= 0) e.marcaV = 0
         if (e.fogo > 0) { e.fogo -= dt; if ((e.fogoT -= dt) <= 0) { e.fogoT = .5; this.ferir(Z, e, e.fogoD, { mudo: 1, dono: e.fogoO }); if (e.vida <= 0) continue } }
         e.gelo = Math.max(0, e.gelo - dt); e.tonto = Math.max(0, e.tonto - dt)
         const b = MONSTROS[e.tipo]; if (b.obj) { e.anda = 0; continue }
@@ -289,19 +318,20 @@ export class Sala {
         if (e.voo) { const v = e.voo, k = Math.min(1, (this.t - v.t0) / v.t), [x, z] = mover(Z.m, e.x, e.z, v.x0 + (v.x - v.x0) * k - e.x, v.z0 + (v.z - v.z0) * k - e.z, .8); e.x = x; e.z = z; if (k >= 1) e.voo = null; e.anda = 0; continue }
         if (e.dash) { if (this.t > e.dash.ate) e.dash = null; else { [e.x, e.z] = mover(Z.m, e.x, e.z, Math.sin(e.dash.r) * 22 * dt, Math.cos(e.dash.r) * 22 * dt, .8); this.barra(Z, e, b, x0, z0); e.anda = 1; continue } }
         if ((e.gelo > 0 || e.tonto > 0) && !b.chefe) { e.anda = 0; const q = Math.exp(-9 * dt); [e.x, e.z] = mover(Z.m, e.x, e.z, (e.kx + (ve ? ve[0] : 0)) * dt, (e.kz + (ve ? ve[1] : 0)) * dt, .4); this.barra(Z, e, b, x0, z0); e.kx *= q; e.kz *= q; e.esp = Math.max(e.esp, .4); continue }
-        const lento = e.gelo > 0 ? .5 : 1; e.esp -= dt; e.bravo = Math.max(0, (e.bravo || 0) - dt)
+        const lento = (e.gelo > 0 ? .5 : 1) * (e.lento > 0 ? b.chefe ? .75 : .5 : 1); e.esp -= dt; e.bravo = Math.max(0, (e.bravo || 0) - dt)
         let a = null, md = e.bravo ? 22 : e.luz ? 40 : zn ? (Z.m.torre && !b.chefe ? 40 : b.visao) : Z.m.regiao(e.x, e.z) === 'vila' ? 6.5 : b.visao * .85
         for (const p of vivos) { const d = Math.hypot(p.x - e.x, p.z - e.z); if (d < md) { md = d; a = p } }
+        if (Z.ali?.length) { let pr = md; for (const q of Z.ali) { const d = Math.hypot(q.x - e.x, q.z - e.z), w = d * (q.u.prov ? .45 : 1.15); if (d < (q.u.prov ? 11 : 7) && w < pr) { pr = w; md = d; a = q } } }
         let vx = 0, vz = 0; e.anda = 0
         if (b.chefe && a && !(e.exp > 0) && !(e.tipo === 'rei' && e.guarda)) { e.golpe -= dt * lento; if (e.golpe <= 0) this.golpeChefe(Z, e, a, md, vivos.filter(p => Math.hypot(p.x - e.x, p.z - e.z) < 24)) }
         if (a && e.canta > this.t) { if (!e.voo && !e.dash) { /* parado enquanto prepara o golpe */ } }
         else if (a) {
           const dx = a.x - e.x, dz = a.z - e.z; e.r = Math.atan2(dx, dz)
-          if (!b.chefe && b.tiro && md < b.tiro && md > b.alcance * 1.1 && (e.esp2 = (e.esp2 ?? 1) - dt) <= 0) { e.esp2 = 2.4 + Math.random(); e.bateu = this.t + .6; Z.ev.push(['cuspe', e.id, +a.x.toFixed(1), +a.z.toFixed(1), .75, Math.round(e.dano * .9), Z.m.tema ? Z.m.tema.el : 'natureza']) }
+          if (!b.chefe && b.tiro && md < b.tiro && md > b.alcance * 1.1 && (e.esp2 = (e.esp2 ?? 1) - dt) <= 0) { e.esp2 = 2.4 + Math.random(); e.bateu = this.t + .6; Z.ev.push(['cuspe', e.id, +a.x.toFixed(1), +a.z.toFixed(1), .75, Math.round(e.dano * (e.fraco > 0 ? .63 : .9)), Z.m.tema ? Z.m.tema.el : 'natureza']); if (a.ali) { const q = a; this.depois(Z, .75, () => q.vida -= e.dano * .5) } }
           if (e.n.tita && md < 8 && (e.esp3 = (e.esp3 ?? 2) - dt) <= 0) { e.esp3 = 5; e.canta = this.t + 1.1; const c = b.luz || '#ffb01f', raiva = e.vida < e.max * .5; Z.ev.push(['canta', e.id, 'tremor'], ['aviso', 'c', +e.x.toFixed(1), +e.z.toFixed(1), 4.6, 0, 0, 1, Math.round(e.dano * 1.3), c, e.id]); if (raiva) this.depois(Z, 1, () => { if (e.vida > 0) Z.ev.push(['aviso', 'a', +e.x.toFixed(1), +e.z.toFixed(1), 8, 4.6, 0, .8, Math.round(e.dano * 1.1), c, e.id]) }) }
           if (b.carga && md < 7 && md > 2.5 && (e.esp2 = (e.esp2 ?? 1.5) - dt) <= 0) { e.esp2 = 4; const rr = e.r; e.canta = this.t + .7; Z.ev.push(['aviso', 'l', +e.x.toFixed(1), +e.z.toFixed(1), 7.5, .8, +rr.toFixed(2), .65, Math.round(e.dano * 1.2), '#ffd24a', e.id]); this.depois(Z, .65, () => { if (e.vida > 0 && !(e.gelo > 0 || e.tonto > 0)) e.dash = { r: rr, ate: this.t + .3 } }) }
           if (md > b.alcance * (e.n.tita ? 2 : e.n.elite ? 1.2 : 1)) { const vv = b.vel * lento * (e.n.vel || 1); vx = dx / md * vv; vz = dz / md * vv; e.anda = 1; if (e.bateu > this.t) vx = vz = 0 }
-          else if (e.esp <= 0 && !this.murado(Z, e, a)) { e.esp = 1.35; e.bateu = this.t + .5; Z.ev.push(['bate', e.id, a.id, Math.round(e.dano * (.85 + Math.random() * .3) * (e.fraco > 0 ? .7 : 1)), +(b.alcance * (e.n.tita ? 2 : e.n.elite ? 1.2 : 1) + .75).toFixed(2)]) }
+          else if (e.esp <= 0 && !this.murado(Z, e, a)) { e.esp = 1.35; e.bateu = this.t + .5; Z.ev.push(['bate', e.id, a.id, Math.round(e.dano * (.85 + Math.random() * .3) * (e.fraco > 0 ? .7 : 1)), +(b.alcance * (e.n.tita ? 2 : e.n.elite ? 1.2 : 1) + .75).toFixed(2)]); if (a.ali) { const q = a, D = e.dano * (e.fraco > 0 ? .7 : 1) * .45; this.depois(Z, .4, () => { if (e.vida > 0 && Math.hypot(q.x - e.x, q.z - e.z) < 5) { q.vida -= D; Z.ev.push(['alif', q.id]) } }) } }
         } else {
           e.tv -= dt; if (e.tv < 0) { e.tv = 2 + Math.random() * 4; const w = Math.random() * 6.28; e.px = e.ox + Math.sin(w) * 2.5; e.pz = e.oz + Math.cos(w) * 2.5 }
           if (e.px != null) { const dx = e.px - e.x, dz = e.pz - e.z, d = Math.hypot(dx, dz); if (d > .3) { vx = dx / d * b.vel * .4; vz = dz / d * b.vel * .4; e.r = Math.atan2(dx, dz); e.anda = 1 } }
@@ -313,6 +343,7 @@ export class Sala {
         vx += e.kx; vz += e.kz; const q = Math.exp(-9 * dt); e.kx *= q; e.kz *= q
         ;[e.x, e.z] = mover(Z.m, e.x, e.z, vx * dt, vz * dt, .4 * Math.min(1.6, b.tam)); this.barra(Z, e, b, x0, z0)
       }
+      this.aliados(Z, dt)
       if (Z.campos?.length) Z.campos = Z.campos.filter(c => c.ate > this.t)
     }
     this.acum += dt; if (this.acum < .075) return; this.acum = 0
@@ -320,7 +351,7 @@ export class Sala {
     const jj = ps.map(p => [p.id, p.h, F(p.x), F(p.z), F(p.r), F(p.v), p.vida, p.max, p.zona, p.morto ? 1 : 0, p.fl | 0])
     for (const p of ps) {
       const Z = this.zona(p.zona)
-      p.enviar({ t: 's', zona: p.zona, j: jj, m: Z.mon.filter(e => MONSTROS[e.tipo].chefe || MONSTROS[e.tipo].obj || Math.hypot(e.x - p.x, e.z - p.z) < 30).map(e => [e.id, e.tipo, F(e.x), F(e.z), F(e.r), e.vida, e.max, e.anda, e.n.nivel, e.n.tita ? 2 : e.n.gig ? 3 : e.n.elite ? 1 : 0, (e.gelo > 0 ? 1 : 0) | (e.tonto > 0 ? 2 : 0) | (e.fogo > 0 ? 4 : 0) | (e.esc ? 8 : 0) | (e.exp > 0 ? 16 : 0) | (e.aceso > 0 ? 32 : 0) | (e.venen > 0 ? 64 : 0) | (e.volta ? 128 : 0)]), l: Z.loot.map(l => ({ id: l.id, x: F(l.x), z: F(l.z), ouro: l.ouro, pocao: l.pocao, item: l.item, mat: l.mat, n: l.n, rec: l.rec })), b: Z.baus, e: Z.ev, pt: Z.porta, lp: Z.limpo, q: Z.m.torre ? Z.mon.filter(e => !e.n.temp).length : 0, dp: Math.round(this.dupla) })
+      p.enviar({ t: 's', zona: p.zona, j: jj, m: Z.mon.filter(e => MONSTROS[e.tipo].chefe || MONSTROS[e.tipo].obj || Math.hypot(e.x - p.x, e.z - p.z) < 30).map(e => [e.id, e.tipo, F(e.x), F(e.z), F(e.r), e.vida, e.max, e.anda, e.n.nivel, e.n.tita ? 2 : e.n.gig ? 3 : e.n.elite ? 1 : 0, (e.gelo > 0 ? 1 : 0) | (e.tonto > 0 ? 2 : 0) | (e.fogo > 0 ? 4 : 0) | (e.esc ? 8 : 0) | (e.exp > 0 ? 16 : 0) | (e.aceso > 0 ? 32 : 0) | (e.venen > 0 ? 64 : 0) | (e.volta ? 128 : 0) | (e.fraco > 0 ? 256 : 0) | (e.marca > 0 ? 512 : 0) | (e.lento > 0 ? 1024 : 0)]), a: (Z.ali || []).map(q => [q.id, q.t, F(q.x), F(q.z), F(q.r), F(Math.max(0, q.vida / q.max)), q.anda, q.dono === p.id ? 1 : 0, Math.ceil(q.ate - this.t), q.hab, q.uivo > this.t ? 1 : 0]), l: Z.loot.map(l => ({ id: l.id, x: F(l.x), z: F(l.z), ouro: l.ouro, pocao: l.pocao, item: l.item, mat: l.mat, n: l.n, rec: l.rec })), b: Z.baus, e: Z.ev, pt: Z.porta, lp: Z.limpo, q: Z.m.torre ? Z.mon.filter(e => !e.n.temp).length : 0, dp: Math.round(this.dupla) })
     }
     for (const Z of this.zonas.values()) Z.ev = []
   }

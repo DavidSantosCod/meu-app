@@ -18,7 +18,7 @@ function mundo(h, m) {
 const TR = '#2c190c', risco = (q, l = 2) => { q.lineWidth = l; q.strokeStyle = TR; q.stroke() }
 const disco = (q, u, v, r, cor) => { q.beginPath(); q.arc(u, v, r, 0, 7); q.fillStyle = cor; q.fill(); risco(q, Math.max(1, r * .32)) }
 const losango = (q, u, v, r, cor) => { q.beginPath(); q.moveTo(u, v - r * 1.35); q.lineTo(u + r, v); q.lineTo(u, v + r * 1.35); q.lineTo(u - r, v); q.closePath(); q.fillStyle = cor; q.fill(); risco(q, Math.max(1, r * .3)) }
-const seta = (q, u, v, r, ang, cor) => { const s = Math.sin(ang), c = Math.cos(ang); let a = (s - c) * R2, b = (s + c) * R2 * SEN; const g = Math.atan2(b, a); q.save(); q.translate(u, v); q.rotate(g); q.beginPath(); q.moveTo(r * 1.35, 0); q.lineTo(-r, r * .95); q.lineTo(-r * .45, 0); q.lineTo(-r, -r * .95); q.closePath(); q.fillStyle = cor; q.fill(); q.lineWidth = Math.max(1.5, r * .32); q.strokeStyle = '#fff'; q.stroke(); q.lineWidth = Math.max(1, r * .14); q.strokeStyle = TR; q.stroke(); q.restore() }
+const seta = (q, u, v, r, ang, cor, gir = 0) => { const s = Math.sin(ang), c = Math.cos(ang); let a = (s - c) * R2, b = (s + c) * R2 * SEN; const g = Math.atan2(b, a) + gir; q.save(); q.translate(u, v); q.rotate(g); q.beginPath(); q.moveTo(r * 1.35, 0); q.lineTo(-r, r * .95); q.lineTo(-r * .45, 0); q.lineTo(-r, -r * .95); q.closePath(); q.fillStyle = cor; q.fill(); q.lineWidth = Math.max(1.5, r * .32); q.strokeStyle = '#fff'; q.stroke(); q.lineWidth = Math.max(1, r * .14); q.strokeStyle = TR; q.stroke(); q.restore() }
 const bau = (q, u, v, r, cor) => { q.beginPath(); q.rect(u - r, v - r * .75, r * 2, r * 1.5); q.fillStyle = cor; q.fill(); risco(q, Math.max(1, r * .3)); q.fillStyle = TR; q.fillRect(u - r, v - r * .12, r * 2, r * .24); q.fillStyle = '#fff2b0'; q.fillRect(u - r * .2, v - r * .3, r * .4, r * .55) }
 const caveira = (q, u, v, r, cor) => { q.beginPath(); q.arc(u, v - r * .15, r * .85, Math.PI * .85, Math.PI * 2.15); q.lineTo(u + r * .45, v + r * .9); q.lineTo(u - r * .45, v + r * .9); q.closePath(); q.fillStyle = cor; q.fill(); risco(q, Math.max(1, r * .24)); q.fillStyle = TR; for (const s of [-1, 1]) { q.beginPath(); q.arc(u + s * r * .36, v - r * .05, r * .22, 0, 7); q.fill() } }
 const porta = (q, u, v, r, cor) => { q.beginPath(); q.moveTo(u - r, v + r); q.lineTo(u - r, v - r * .2); q.arc(u, v - r * .2, r, Math.PI, 0); q.lineTo(u + r, v + r); q.closePath(); q.fillStyle = '#6b6f7a'; q.fill(); risco(q, Math.max(1, r * .26)); q.beginPath(); q.moveTo(u - r * .5, v + r); q.lineTo(u - r * .5, v); q.arc(u, v, r * .5, Math.PI, 0); q.lineTo(u + r * .5, v + r); q.fillStyle = cor; q.fill() }
@@ -28,7 +28,7 @@ export function letra(q, t, u, v, tam, cor = '#fff3d6', al = 'center') { q.font 
 const PISO = { masmorra: ['#a89a86', '#5a4a5e'], bosque: ['#7fb25c', '#2f5a34'], vulcao: ['#a86a54', '#ff8a3a'], gelo: ['#b4dcf0', '#5a8ac0'], templo: ['#e2c680', '#a8742a'] }
 export function minimapa(c, d) {
   const css = c.clientWidth; if (!css) return; const dp = Math.min(2, devicePixelRatio || 1), S = Math.round(css * dp); if (c.width !== S) c.width = c.height = S
-  const q = c.getContext('2d'), raio = d.zona ? 21 : 25, k = S / 2 / raio / E, [cx, cy] = proj(d.x, d.z), P = (x, z) => { const [u, v] = proj(x, z); return [S / 2 + (u - cx) * k, S / 2 + (v - cy) * k] }, dentro = (u, v, f = 6) => Math.hypot(u - S / 2, v - S / 2) < S / 2 - f * dp, t = dp * css / 132
+  const q = c.getContext('2d'), raio = d.zona ? 21 : 25, k = S / 2 / raio / E, [cx, cy] = proj(d.x, d.z), gir = d.giro || 0, gc = Math.cos(gir), gs = Math.sin(gir), P = (x, z) => { const [u, v] = proj(x, z), a = (u - cx) * k, b = (v - cy) * k; return [S / 2 + a * gc - b * gs, S / 2 + a * gs + b * gc] }, dentro = (u, v, f = 6) => Math.hypot(u - S / 2, v - S / 2) < S / 2 - f * dp, t = dp * css / 132
   q.save(); q.clearRect(0, 0, S, S); q.beginPath(); q.arc(S / 2, S / 2, S / 2 - 1, 0, 7); q.clip()
   if (d.zona) {
     const m = d.m, N = m.N, C = m.C, g = m.grade, [piso, borda] = PISO[m.tema?.id] || PISO.masmorra, at = (i, j) => i >= 0 && j >= 0 && i < N && j < N ? g[j * N + i] : 0, sei = (i, j) => at(i, j) && (d.rev || d.visto[j * N + i]), W = i => (i - N / 2) * C
@@ -39,16 +39,16 @@ export function minimapa(c, d) {
     const ve = (x, z) => sei(Math.floor(x / C + N / 2), Math.floor(z / C + N / 2)); for (const a of m.acoes) if (ve(a.x, a.z)) { const [u, v] = P(a.x, a.z); if (dentro(u, v)) porta(q, u, v, 5.5 * t, a.t === 'vila' ? '#5ad0ff' : '#ffa53a') }
     m.baus.forEach((b, i) => { if (!d.baus[i] && ve(b.x, b.z)) { const [u, v] = P(b.x, b.z); if (dentro(u, v)) bau(q, u, v, 5 * t, b.bom ? '#ffcf3a' : '#c9853a') } })
   } else {
-    q.fillStyle = '#c9a468'; q.fillRect(0, 0, S, S); const b = mundo(d.h, d.m); q.imageSmoothingQuality = 'high'; if (b) q.drawImage(b, S / 2 - cx * k, S / 2 - cy * k, IW * k, IH * k)
+    q.fillStyle = '#c9a468'; q.fillRect(0, 0, S, S); const b = mundo(d.h, d.m); q.imageSmoothingQuality = 'high'; if (b) { q.save(); q.translate(S / 2, S / 2); q.rotate(gir); q.drawImage(b, -cx * k, -cy * k, IW * k, IH * k); q.restore() }
     d.m.baus.forEach((b, i) => { if (!d.baus[i] && Math.hypot(b.x - d.x, b.z - d.z) < 13) { const [u, v] = P(b.x, b.z); bau(q, u, v, 5 * t, b.bom ? '#ffcf3a' : '#c9853a') } })
     for (const s of d.m.segredos) if (s.id === 'viagem') { const [u, v] = P(s.x, s.z); if (dentro(u, v)) losango(q, u, v, 5 * t, d.h.via?.[s.reg] ? '#6fe0ff' : '#aeb4c4') } { const [u, v] = P(-17, -25); if (dentro(u, v)) porta(q, u, v, 6 * t, '#a35be8') } for (const e of d.ent) { const [u, v] = P(e.x, e.z); if (dentro(u, v)) porta(q, u, v, 5 * t, '#c06bff') }
   }
   for (const n of d.gente) { const [u, v] = P(n.x, n.z); if (dentro(u, v)) disco(q, u, v, 3.6 * t, n.preso ? '#ff9a5a' : '#ffd84a') }
   for (const o of d.mon) { const b = MONSTROS[o.tipo]; if (b.obj) continue; const [u, v] = P(o.x, o.z); if (b.chefe || o.tam > 2.4) { if (dentro(u, v, 0)) caveira(q, u, v, 7 * t, '#ff5a4a') } else if (dentro(u, v, 3)) disco(q, u, v, (o.eli ? 3.7 : 2.6) * t, o.eli ? '#c06bff' : '#ef4a38') }
-  for (const p of d.jog) { let [u, v] = P(p.x, p.z); const D = Math.hypot(u - S / 2, v - S / 2), L = S / 2 - 8 * dp; if (D > L) { u = S / 2 + (u - S / 2) / D * L; v = S / 2 + (v - S / 2) / D * L } seta(q, u, v, 5.4 * t, p.r || 0, '#4aa8ff') }
-  seta(q, S / 2, S / 2, 6.6 * t, d.r, '#ffe04a')
+  for (const p of d.jog) { let [u, v] = P(p.x, p.z); const D = Math.hypot(u - S / 2, v - S / 2), L = S / 2 - 8 * dp; if (D > L) { u = S / 2 + (u - S / 2) / D * L; v = S / 2 + (v - S / 2) / D * L } seta(q, u, v, 5.4 * t, p.r || 0, '#4aa8ff', gir) }
+  seta(q, S / 2, S / 2, 6.6 * t, d.r, '#ffe04a', gir)
   const s = q.createRadialGradient(S / 2, S / 2, S * .38, S / 2, S / 2, S * .5); s.addColorStop(0, '#0000'); s.addColorStop(1, '#1c0e06b0'); q.fillStyle = s; q.fillRect(0, 0, S, S); q.restore()
-  { const a = Math.atan2(-SEN, 1), L = S / 2 - 9 * t; letra(q, 'N', S / 2 + Math.cos(a) * L, S / 2 + Math.sin(a) * L + 4 * t, 12 * t, '#ffe9b0') }
+  { const a = Math.atan2(-SEN, 1) + gir, L = S / 2 - 9 * t; letra(q, 'N', S / 2 + Math.cos(a) * L, S / 2 + Math.sin(a) * L + 4 * t, 12 * t, '#ffe9b0') }
 }
 
 // ---------------- mapa grande: arrasta, aproxima (roda, dois dedos, botoes) e centraliza por regiao

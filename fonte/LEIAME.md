@@ -145,3 +145,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **v37**: `src/tabuletas.js` (tabuleta, flâmula, calçamento) usado por `setores()` em `src/mundo3d.js`; letra `site/ui/medieval.woff2` (MedievalSharp, licença OFL). Prints: `t80.mjs`.
 - **v38**: `src/chapeus.js` (18 chapéus), `rostoDe()`/`recorta()` em `src/mundo3d.js` (cabeça do herói no corpo do conjunto), pinturas `mago_<set>_<g>.webp` por `skin/pinta_mago.py`; `ondeMat()` em `src/ui.js`. Testes: `t81.mjs`, `t82.mjs`.
 - **v39**: `Z.campos` em `src/sala.js` (`vento` puxa, `barra` segura, `murado` corta golpe). Teste: `t83.mjs`.
+- **v40**: classe 3, Evocador (`HAB[3]`, `veste()` faz ela usar peças do mago, `invocar`/`aliados` em `src/sala.js`, `src/aliados.js` desenha os espíritos). Ícones: `raw/arte/evocador_hab.png` + `skin/hab3.py`, pintura `skin/pinta_evo.py`. Câmera livre em `src/camera.js`. Fusão por conjunto em `gruposFusao`. Testes: `t84` a `t87`.

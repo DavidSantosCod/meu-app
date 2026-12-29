@@ -222,7 +222,7 @@ export class Heroi {
   constructor(genero, classe, vis = {}, npc) {
     if (!npc && FORMAS[vis.f]) classe = FORMAS[vis.f].c // o jeito de lutar vem da arma na mao
     const pele = !npc && vis.s ? skinDe(vis.s, classe, genero) : null, M0 = pele || M.herois[genero], g = this.corpo = clone(M0.cena); this.raiz = new T.Group(); this.eixo = new T.Group(); this.classe = classe; g.scale.multiplyScalar(M0.esc); g.position.y = -M0.y * M0.esc - EIXO; this.eixo.position.y = EIXO; this.eixo.add(g); this.raiz.add(this.eixo)
-    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = o.material.clone(); if (pele) nitido(o.material); this.malha = o; const c = npc?.cor || (pele ? 0 : TINTA[vis.s]); if (c) tingir(o.material, c) } }); this.raiz.updateMatrixWorld(true)
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = o.material.clone(); if (pele) nitido(o.material); this.malha = o; const c = npc?.cor || (pele ? 0 : TINTA[vis.s] || (vis.k === 3 && '#5b34a8')); if (c) tingir(o.material, c) } }); this.raiz.updateMatrixWorld(true)
     const O = this.o = {}; for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot']) O[n] = osso(g, n)
     const pos = b => b.getWorldPosition(V3()), prender = this.prender = (obj, b) => { this.raiz.add(obj); this.raiz.updateMatrixWorld(true); b.attach(obj) }
     this.br = {}; for (const s of ['Left', 'Right']) this.br[s] = [pos(O[s + 'Arm']).distanceTo(pos(O[s + 'ForeArm'])), pos(O[s + 'ForeArm']).distanceTo(pos(O[s + 'Hand']))]
@@ -245,7 +245,7 @@ export class Heroi {
       const m = malhaDe(g), k = vis.s + '_' + genero; if (!semElmo[k]) { const q = m.geometry.clone(); q.setIndex(recorta(m, /Head/, false)); semElmo[k] = q } m.geometry = semElmo[k]
       const r = rostoDe(genero), c = new T.Mesh(r.q, r.mat); c.castShadow = true; prender(c, O.Head); const ch = chapeuDoSet(vis.s); ch.scale.setScalar(r.larg / .63 * .97); ch.position.set(r.x, r.topo - .125, r.z - .035); ch.rotation.x = -.36; prender(ch, O.Head)
     } else if (pele) {} else if (vis.s) for (const [p, b] of [['elmo', 'Head'], ['ombro_e', 'LeftArm'], ['ombro_d', 'RightArm'], ['peito', 'Spine2'], ['saia', 'Hips'], ['luva_e', 'LeftForeArm'], ['luva_d', 'RightForeArm'], ['bota_e', 'LeftLeg'], ['bota_d', 'RightLeg']]) prender(feito(`set/${p}_${vis.s}_${classe}`), O[b] || O.Spine1)
-    else { if (classe === 2) { const ch = chapeuDe(genero ? null : '#4f8a34'); ch.scale.setScalar(.98); ch.position.set(pos(O.Head).x, 1.79, pos(O.Head).z - .02); ch.rotation.x = -.3; prender(ch, O.Head) } if (classe === 1 && !vis.c) { const q = peca('armas/quiver'), b = O.Spine2 || O.Spine1; q.scale.setScalar(.95); q.position.copy(pos(b)).add(V3(-.05, .08, -.3)); q.rotation.set(.1, 0, .5); prender(q, b) } }
+    else { if (classe === 2) { const ch = chapeuDe(vis.k === 3 ? '#7a3fd0' : genero ? null : '#4f8a34'); ch.scale.setScalar(.98); ch.position.set(pos(O.Head).x, 1.79, pos(O.Head).z - .02); ch.rotation.x = -.3; prender(ch, O.Head) } if (classe === 1 && !vis.c) { const q = peca('armas/quiver'), b = O.Spine2 || O.Spine1; q.scale.setScalar(.95); q.position.copy(pos(b)).add(V3(-.05, .08, -.3)); q.rotation.set(.1, 0, .5); prender(q, b) } }
     if (vis.c) { const c = this.capa = new T.Group(), m = feito('set/capa_' + vis.c); c.position.copy(m.position); m.position.set(0, 0, 0); c.add(m); prender(c, O.Spine2 || O.Spine1); this.capaQ = c.quaternion.clone() }
     if (globalThis.__cartum) cartum(this.raiz)
     this.encanto(vis)
@@ -280,7 +280,7 @@ export class Heroi {
     if (hab >= 0 && COREO[hab]) return this.coreo(COREO[hab])
 
     if (hab < 0) return this.gesto('atq', CLASSES[this.classe].espera * 1.02 / ritmo); const s = habDe(hab), k = s.k, guerreiro = hab < 27; if (!s) return
-    if (k === 'giro' || (s.segue && guerreiro)) guerreiro ? this.gesto('giro', .5) : this.gesto('ergue', .6); else if (k === 'salto') this.gesto('salto', .55); else if (k === 'frente') this.gesto('baixo', .5); else if (['buff', 'cura', 'barreira', 'chuva', 'zona', 'orbe', 'muro'].includes(k) || s.ult || (guerreiro && k === 'area')) this.gesto('ergue', s.ult ? .9 : .65); else this.gesto('atq', .5)
+    if (k === 'giro' || (s.segue && guerreiro)) guerreiro ? this.gesto('giro', .5) : this.gesto('ergue', .6); else if (k === 'salto') this.gesto('salto', .55); else if (k === 'frente') this.gesto('baixo', .5); else if (['buff', 'benc', 'summon', 'uivo', 'cura', 'barreira', 'chuva', 'zona', 'orbe', 'muro'].includes(k) || s.ult || (guerreiro && k === 'area')) this.gesto('ergue', s.ult ? .9 : .65); else this.gesto('atq', .5)
   }
   rolar(d = .42) { this.rola = { t: 0, d }; this.ate = 0; this.giro = 0 }
   flash() { this.fl = .14 }
@@ -411,6 +411,7 @@ export class Monstro {
     else if (je === 'planta') { c.rotation.x += Math.sin(tt * 2.2) * .07 + ca * -.2; c.rotation.z += Math.sin(tt * 1.6) * .08 }
     else if (je === 'rasteja') { const w = Math.sin(tt * 15) * m; c.position.y += Math.abs(w) * .03; c.rotation.z += w * .03; p.pe_e.rotation.y = w * .3; p.pe_d.rotation.y = w * .3 }
     else { const f = peso ? 5 : 9, w = Math.sin(tt * f) * m; c.position.y += Math.abs(Math.cos(tt * f)) * .05 * m * s; c.rotation.z += w * .07; const pa = peso ? .32 : .6; if (p.pe_e) { p.pe_e.rotation.x = w * pa; p.pe_d.rotation.x = -w * pa } const r = Math.sin(tt * 1.8) * .05; if (p.braco_e) { p.braco_e.rotation.set(-w * .5 - bt * 1.5 - ca * 2.1 + (exp ? .5 : 0), 0, -r); p.braco_d.rotation.set(w * .5 - bt * 1.5 - ca * 2.1 + (exp ? .5 : 0), 0, r) } }
+    if (this.st & 512 && !this.alvo) { this.alvo = chao2('onda', '#ff3a6a', .75 * Math.min(2.2, this.tam) + .3, .95); this.alvo.position.y = .1; this.raiz.add(this.alvo) } if (this.alvo) { this.alvo.visible = !!(this.st & 512); this.alvo.material.opacity = .7 + Math.sin(tt * 6) * .25 }
     this.raiz.position.set(this.x, 0, this.z); this.raiz.rotation.y = obj && this.tipo !== 'orbe' ? 0 : this.r
     if (chefe) { const v = esc && this.tipo !== 'colosso'; if (v && !this.bolha) { this.bolha = new T.Mesh(new T.IcosahedronGeometry(this.alt * .62, 3), matBolha(this.cor)); this.bolha.position.y = this.alt * .5; this.raiz.add(this.bolha) } if (this.bolha) { this.bolha.visible = !!v; this.bolha.material.uniforms.t.value = tt } }
     const v = this.pct < .999 && !chefe && this.tipo !== 'pilar' && this.tipo !== 'braseiro' && this.tipo !== 'orbe'; this.f.visible = this.b.visible = v; if (v) { this.b.scale.set(Math.max(.01, this.w * this.pct), .12, 1); this.b.center.set(.5 / Math.max(.01, this.pct), .5) }
@@ -418,6 +419,7 @@ export class Monstro {
     if (P.on) {
       const al = (q, o) => P.solta(this.x + (Math.random() - .5) * this.tam * q, Math.random() * this.alt * .75, this.z + (Math.random() - .5) * this.tam * q, o)
       if (this.st & 4 && Math.random() < .35) al(.7, { vy: 1.8, cor: Math.random() < .4 ? '#ffd04a' : '#ff6a1f', t: .5, s0: .42 * Math.min(1.8, this.tam), s1: 0 }); if (this.st & 64 && Math.random() < .2) al(.8, { vy: .8, cor: '#8fe05a', t: .7, s0: .3, s1: 0 }); if (gel && Math.random() < .12) al(1, { vy: -.3, cor: '#bff1ff', t: .8, s0: .22, s1: 0, tp: 1 }); if ((ton || exp) && Math.random() < .35) { const a = tt * 7; P.solta(this.x + Math.sin(a) * .5 * this.tam, this.alt, this.z + Math.cos(a) * .5 * this.tam, { cor: '#ffe15a', t: .4, s0: .32 * Math.min(2, this.tam), s1: .1, tp: 1 }) }
+      if (this.st & 256 && Math.random() < .22) al(.9, { vy: -1.3, cor: '#b04dff', t: .7, s0: .32, s1: .1 }); if (this.st & 1024 && Math.random() < .12) P.solta(this.x + (Math.random() - .5) * this.tam, .12, this.z + (Math.random() - .5) * this.tam, { cor: '#5a2a80', tp: 2, t: .8, s0: .5, s1: .9, a: .4 })
       if (this.tipo === 'colosso' && Math.random() < .5) P.solta(this.x + (Math.random() - .5) * .7, 1.75 * s, this.z + (Math.random() - .5) * .7, { vy: 2.4, cor: Math.random() < .5 ? '#ffb52a' : '#ff5a1a', t: .7, s0: .55, s1: 0 }); else if ((this.tipo === 'ceifador' || this.tipo === 'vesper' || this.tipo === 'guardiao' || this.tipo === 'orbe') && Math.random() < .35) P.solta(this.x + (Math.random() - .5) * .8, .5 + Math.random(), this.z + (Math.random() - .5) * .8, { vy: .5, cor: this.st & 128 ? '#59d4ff' : this.cor, t: .9, s0: .6, s1: 0, a: .6 }); else if (this.cor && !chefe && Math.random() < .06) al(.8, { vy: .7, cor: this.cor, t: .8, s0: .22, s1: 0 }); if (this.st & 32 && Math.random() < .5) P.solta(this.x + (Math.random() - .5) * .3, 1.5, this.z + (Math.random() - .5) * .3, { vy: 2, cor: '#8ff4ff', t: .6, s0: .45, s1: 0 })
     }
   }
@@ -557,7 +559,7 @@ export class Efeitos {
     const proprio = this.hx?.[k * 27 + i];
     if (!al?.length) al = [[x + Math.sin(r) * 4, z + Math.cos(r) * 4]]; const s = HAB[k][i], el = s.el, c = cs(el), cor = corEl(el), fx = Math.sin(r), fz = Math.cos(r), a = al[0], R = (s.r || 3) * ar, em = (d, f) => this.espera(d, f), ex = s.fx
     if (s.ult) { this.clarao(x, 1.4, z, cor, 7, .5); this.onda(x, z, 9, cor, .7, .5); Luz.clarao(x, 2.4, z, cor, 120, .9, 16); this.treme = Math.max(this.treme, .5) }
-    if (k === 2 || ['chuva', 'cura', 'zona'].includes(s.k)) this.marca('runa', x, z, s.ult ? 2.6 : 1.7, cor, s.ult ? 1.2 : .7, 5)
+    if (k >= 2 || ['chuva', 'cura', 'zona'].includes(s.k)) this.marca('runa', x, z, s.ult ? 2.6 : 1.7, cor, s.ult ? 1.2 : .7, 5)
     if (proprio && proprio(this, { x, z, r, al, a, R, s, el, c, cor, fx, fz, ar, n, quem }) !== 0) return
     if (s.k === 'giro') {
       if (ex === 'fumaca') { P.jorro(x, .5, z, 60, 5, { cor: ['#6a5a8a', '#3a2a5a', '#8a7aaa'], tp: 2, t: 1.6, s0: 1.2, s1: 2.6, a: .5, fr: 3, el: .4 }); this.onda(x, z, R, cor, .5) }
@@ -567,7 +569,7 @@ export class Efeitos {
     } else if (s.k === 'frente' || s.k === 'salto') em(s.k === 'salto' ? .42 : .22, () => { this.marca('racha', a[0], a[1], R, '#ff8a2a', 1.6); this.onda(a[0], a[1], R * 1.12, '#ffc060', .5); this.estilhaco(a[0], .3, a[1], '#7d7468', 18, 5); for (let q = 0; q < 5; q++) { const w = q * 1.257; this.brota('fx/rocha', a[0] + Math.sin(w) * R * .6, a[1] + Math.cos(w) * R * .6, .45, 1.1) } P.jorro(a[0], .2, a[1], 24, 7, { cor: '#c9b08a', tp: 2, t: .7, s0: .7, s1: 1.2, a: .45, fr: 4, el: .3 }); Luz.clarao(a[0], 1.2, a[1], '#ff8a2a', 90, .5); this.treme = .7 })
     else if (s.k === 'cone') {
       if (ex === 'adagas') { for (let q = 0; q < 9; q++) { const w = r + (q - 4) * s.ang / 4.5, o = new T.Group(), m = feito('fx/adaga'); m.rotation.x = Math.PI / 2; o.add(m, halo(cor, .8)); this.tiro(o, [x, z], [x + Math.sin(w) * R, z + Math.cos(w) * R], 26, 1.1, .8, p => P.solta(p.x, p.y, p.z, { cor: c[q % 3], t: .25, s0: .4 })) } }
-      else if (k === 2) { this.dura(.45, q => { for (let j = 0; j < 9; j++) { const w = r + (Math.random() * 2 - 1) * s.ang * .8, v = 13 + Math.random() * 6; P.solta(x + fx * .7, 1.1, z + fz * .7, { vx: Math.sin(w) * v, vz: Math.cos(w) * v, vy: Math.random() * 1.2 - .5, cor: c[j % 3], t: R / v * 1.1, s0: .45, s1: 1.3, a: .85 }) } }); this.corteLargo(x, z, r, R, s.ang, cor); Luz.clarao(x + fx * 3, 1.4, z + fz * 3, cor, 80, .6, 12) }
+      else if (k >= 2) { this.dura(.45, q => { for (let j = 0; j < 9; j++) { const w = r + (Math.random() * 2 - 1) * s.ang * .8, v = 13 + Math.random() * 6; P.solta(x + fx * .7, 1.1, z + fz * .7, { vx: Math.sin(w) * v, vz: Math.cos(w) * v, vy: Math.random() * 1.2 - .5, cor: c[j % 3], t: R / v * 1.1, s0: .45, s1: 1.3, a: .85 }) } }); this.corteLargo(x, z, r, R, s.ang, cor); Luz.clarao(x + fx * 3, 1.4, z + fz * 3, cor, 80, .6, 12) }
       else { this.corte(x, z, r, R, 0, cor); em(.05, () => this.corte(x, z, r, R * .8, 0, c[0])); this.corteLargo(x, z, r, R, s.ang, cor); for (let q = 0; q < 26; q++) { const w = r + (Math.random() * 2 - 1) * s.ang; P.solta(x + Math.sin(w), .9, z + Math.cos(w), { vx: Math.sin(w) * 9, vz: Math.cos(w) * 9, cor: c[q % 3], t: .4, s0: .5, fr: 2 }) } Luz.clarao(x + fx * 2, 1.4, z + fz * 2, cor, 60, .4, 10) }
     } else if (s.k === 'area') {
       if (ex === 'meteoro') { this.marca('runa', a[0], a[1], R, cor, 1.1, 2); this.meteoro(a, 1.05 * ar, s.atraso) }
@@ -589,7 +591,7 @@ export class Efeitos {
     else if (s.k === 'inv') { this.dura(.28, q => { const px = x + fx * s.c * q, pz = z + fz * s.c * q; for (let j = 0; j < 7; j++) P.solta(px + Math.random() - .5, .3 + Math.random() * 1.4, pz + Math.random() - .5, { cor: c[j % 3], t: .45, s0: .6, vx: -fx * 2, vz: -fz * 2 }) }); em(.26, () => { this.corte(x + fx * s.c, z + fz * s.c, r, 3, 0, cor); this.onda(x + fx * s.c, z + fz * s.c, 2.4, cor, .4) }) }
     else if (s.k === 'tele') { for (const q of [[x, z], a]) { this.marca('runa', q[0], q[1], 1.8, cor, .8, 6); P.jorro(q[0], 1, q[1], 30, 4, { cor: c, t: .7, s0: .5, tp: 1, vy: 1.5 }); this.clarao(q[0], 1, q[1], cor, 4, .35) } this.explosao(a[0], a[1], R, cor, c) }
     else if (s.k === 'cura') { this.marca('runa', x, z, 2.8, cor, 1.2, 2); this.onda(x, z, 7, cor, .8) } else if (s.k === 'barreira') this.onda(x, z, 6, cor, .6)
-    else if (s.k === 'buff') { this.subir(x, z, cor); P.jorro(x, .6, z, 30, 5, { cor: c, t: .8, s0: .6, vy: 2 }); if (s.ult) for (let q = 0; q < 4; q++) em(q * .12, () => this.onda(x, z, 4 + q * 1.5, cor, .5, .3 + q * .4)) }
+    else if (s.k === 'buff' || s.k === 'benc') { this.subir(x, z, cor); P.jorro(x, .6, z, 30, 5, { cor: c, t: .8, s0: .6, vy: 2 }); if (s.ult) for (let q = 0; q < 4; q++) em(q * .12, () => this.onda(x, z, 4 + q * 1.5, cor, .5, .3 + q * .4)) }
   }
   campo(s, k, a, R, r, el, c, cor, ex, x, z, quem, ar) { // magias que ficam no chao
     const T0 = s.tiro ? Math.hypot(a[0] - x, a[1] - z) / s.tiro : .3, em = (d, f) => this.espera(d, f), vai = f => em(T0, f)

@@ -1,6 +1,12 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 40, data: '29/12/2026', titulo: 'Evocador, a nova classe, e câmera livre', itens: [
+    'Nova classe: Evocador, o mago de apoio. São 27 habilidades em três árvores: Invocação (lobo, fogo-fátuo, golem, aves e dragão que lutam por você), Bênçãos (força, velocidade, proteção e cura para a dupla) e Maldições (deixa os monstros fracos, lentos, presos e marcados).',
+    'O Evocador usa os cajados, as peças e os conjuntos do mago. Os espíritos entram com você na dungeon e o golem apanha no seu lugar.',
+    'Câmera livre: no PC, arraste com o botão direito ou o do meio; no celular, arraste o dedo no lado direito. A bússola embaixo do minimapa centraliza. O que tapar o herói abre um buraco. Dá para desligar em Ajustes.',
+    'Fusão: as 3 peças agora têm que ser do mesmo conjunto. Três mantos azuis da Engrenagem viram um roxo da Engrenagem.',
+    'Barra de vida mais larga, bênçãos e espíritos ativos com o tempo que falta, e o botão de interação sem moldura.'] },
   { v: 39, data: '28/12/2026', titulo: 'Pilar que puxa, muralha que segura', itens: [
     'Pilar de fogo: a coluna agora puxa os monstros em volta para o centro dela enquanto queima. Elites resistem um pouco, titãs resistem bastante e chefes não são puxados.',
     'Muralha de fogo: nenhum monstro atravessa andando nem na investida, e quem está do outro lado não acerta golpe de perto. Tiros passam por cima, chefes podem saltar e dá para dar a volta pelas pontas.',
