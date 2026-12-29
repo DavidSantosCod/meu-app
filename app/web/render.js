@@ -192,6 +192,10 @@
     }
     function mark(node, theme, delay) {
       node.className += ' st-hl st-hl-' + (theme.hlStyle || 'pop') + (opts.still && !refitting ? ' still' : '');
+      // A palavra cresce e troca de fonte de verdade: o ajuste de tamanho da letra já conta com ela maior.
+      var size = theme.hlSize == null ? 160 : theme.hlSize, font = theme.hlFont == null ? 'Bebas Neue' : theme.hlFont;
+      if (size > 100) { node.style.fontSize = size / 100 + 'em'; node.style.lineHeight = '1.02'; }
+      if (font) { node.style.fontFamily = '"' + font + '",system-ui,sans-serif'; if (font === 'Bebas Neue' || font === 'Archivo Black') node.style.fontWeight = '400'; }
       node.style.setProperty('--hc', theme.hlColor || '#ffd24a'); node.style.setProperty('--hd', (refitting ? 0 : delay + hlCount++ * 180) + 'ms');
       return node;
     }
@@ -274,7 +278,7 @@
       var showText = !hidden && slide && !media;
       // Tirar e voltar a letra é um fade suave, sem refazer a animação de entrada.
       texts.style.transition = 'opacity ' + (view.fade == null ? 0.6 : view.fade) + 's ease'; texts.style.opacity = mode === 'clear' || view.countdown ? '0' : '1';
-      var textKey = showText ? JSON.stringify([view.key, slide.text, slide.text2, slide.footer, slide.chorus, slide.hl, theme && [slide.hl && theme.hlStyle, slide.hl && theme.hlColor, theme.font, theme.bold, theme.size, theme.color, theme.chorusColor, theme.chorusOn, theme.refPos, theme.refSize, theme.align, theme.valign, theme.upper, theme.shadow, theme.outline, theme.outlineColor, theme.anim, theme.lineHeight, theme.margin, theme.footer, theme.layout, theme.posX, theme.posY]]) : '';
+      var textKey = showText ? JSON.stringify([view.key, slide.text, slide.text2, slide.footer, slide.chorus, slide.hl, theme && [slide.hl && theme.hlStyle, slide.hl && theme.hlColor, slide.hl && theme.hlSize, slide.hl && theme.hlFont, theme.font, theme.bold, theme.size, theme.color, theme.chorusColor, theme.chorusOn, theme.refPos, theme.refSize, theme.align, theme.valign, theme.upper, theme.shadow, theme.outline, theme.outlineColor, theme.anim, theme.lineHeight, theme.margin, theme.footer, theme.layout, theme.posX, theme.posY]]) : '';
       if (textKey !== keys.text) { keys.text = textKey; setText(showText ? slide : null, theme); }
       black.classList.toggle('on', mode === 'black');
       var alert = hidden ? '' : view.alert || '';

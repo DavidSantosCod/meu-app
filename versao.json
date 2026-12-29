@@ -1,7 +1,7 @@
 {
- "build": 18,
+ "build": 19,
  "file": "app.zip",
- "sha256": "391f89a6efaa2ad84443a0bf23e87c5282b2d4440c738824e64d11f9338c44c5",
+ "sha256": "0140328d5ca800e5a71246cf774385233de8bcd9cec1b9d10ac7ff1737d58b2f",
  "date": "2026-12-29",
- "notes": "Palavras em destaque com efeito e cor (no tema, automáticas ou escolhidas no slide). Fundo por palavra: a letra que tem 'mar' usa o vídeo ou imagem chamado mar, com botão para ligar e desligar."
+ "notes": "Palavra em destaque maior que as outras e com fonte diferente: tamanho e fonte da palavra ajustáveis no tema."
 }
