@@ -55,6 +55,8 @@ html.offline #clock{color:#ff7b7b}
   }
   function put(box, node, text, max) { node.textContent = text; Stage.fit(node, box.clientWidth, box.clientHeight, Math.round(innerHeight * max), 14); }
   function line(slide) { return !slide ? '' : slide.media ? '[' + slide.label + '] ' + slide.media.name : (slide.footer ? slide.footer.split('  ·')[0] + '\n' : '') + slide.text; }
+  /** Página de PDF: o palco mostra a própria página. */
+  function pic(box, slide) { var id = slide && slide.media && /^pdf-/.test(slide.media.id) ? slide.media.id : ''; box.style.background = id ? 'url(/media/' + id + ') center/contain no-repeat' : ''; return !!id; }
   function draw(s) {
     last = s;
     document.documentElement.classList.toggle('altop', !!s.alertStage && s.alertPos === 'top');
@@ -62,13 +64,14 @@ html.offline #clock{color:#ff7b7b}
     $('title').textContent = ppt ? 'Apresentação: ' + s.ppt.file : deck ? deck.title : '';
     $('pos').textContent = ppt ? s.ppt.slide + ' / ' + s.ppt.total : deck && deck.slides.length > 1 ? (s.index + 1) + ' / ' + deck.slides.length : '';
     var raffle = s.raffle && DS.now() >= s.raffle.t0 + s.raffle.dur;
-    put(now, nowText, s.countdown ? s.countdown.text + '\n(contagem na tela)' : s.raffle ? (raffle ? 'Sorteado: ' + s.raffle.winner : 'Sorteando…') : ppt ? 'Slide ' + s.ppt.slide + ' de ' + s.ppt.total : line(slide), 0.15);
+    var page = !s.countdown && !s.raffle && !ppt && pic(now, slide); if (!page) pic(now, null); if (!(showNext && !ppt && !s.raffle && pic(next, following))) pic(next, null);
+    put(now, nowText, page ? '' : s.countdown ? s.countdown.text + '\n(contagem na tela)' : s.raffle ? (raffle ? 'Sorteado: ' + s.raffle.winner : 'Sorteando…') : ppt ? 'Slide ' + s.ppt.slide + ' de ' + s.ppt.total : line(slide), 0.15);
     now.classList.toggle('chorus', !!(slide && slide.chorus) && !ppt);
     now.classList.toggle('dim', !ppt && (s.mode === 'black' || s.mode === 'hide' || s.mode === 'clear'));
     var badge = $('badge'), label = ppt ? '' : { black: 'TELA PRETA', clear: 'SEM LETRA', hide: 'ESCONDIDO' }[s.mode] || '';
     badge.textContent = label; badge.style.display = label ? 'block' : 'none';
     document.documentElement.classList.toggle('nonext', !showNext);
-    if (showNext) put(next, nextText, ppt || s.raffle ? '' : following ? (following.media ? line(following) : (following.footer ? following.footer.split('  ·')[0] + '\n' : '') + head(following.text)) : deck && slide ? '— fim —' : '', 0.075);
+    if (showNext) put(next, nextText, ppt || s.raffle ? '' : following ? (/^pdf-/.test(following.media && following.media.id) ? '' : following.media ? line(following) : (following.footer ? following.footer.split('  ·')[0] + '\n' : '') + head(following.text)) : deck && slide ? '— fim —' : '', 0.075);
     var al = $('alert'); al.textContent = s.alertStage || ''; al.className = s.alertPos === 'top' ? 'top' : 'bottom'; al.style.display = s.alertStage ? 'block' : 'none';
     var vc = $('voice'), colors = { Todos: '#2e7d4f', Homens: '#2f6fb5', Mulheres: '#b5457f', 'Crianças': '#c98a1e', Adolescentes: '#7a55b8', Jovens: '#c2552d', Solo: '#b3261e' };
     vc.textContent = s.voice || ''; vc.style.display = s.voice ? 'block' : 'none'; vc.style.background = colors[s.voice] || '#444';

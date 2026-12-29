@@ -7,7 +7,7 @@ const os = require('node:os');
 const net = require('node:net');
 const crypto = require('node:crypto');
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.bmp': 'image/bmp', '.avif': 'image/avif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mkv': 'video/x-matroska', '.mov': 'video/quicktime', '.avi': 'video/x-msvideo', '.ogv': 'video/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.flac': 'audio/flac', '.aac': 'audio/aac' };
+const TYPES = { '.mjs': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.bmp': 'image/bmp', '.avif': 'image/avif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mkv': 'video/x-matroska', '.mov': 'video/quicktime', '.avi': 'video/x-msvideo', '.ogv': 'video/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.flac': 'audio/flac', '.aac': 'audio/aac' };
 const PAGES = { '/': 'remote.html', '/controle': 'remote.html', '/operador': 'operator.html', '/tela': 'output.html', '/palco': 'stage.html' };
 
 function addresses(port) {
@@ -44,6 +44,10 @@ function readBody(req, limit) {
   });
 }
 
+function readBytes(req, limit) {
+  return new Promise((resolve, reject) => { const chunks = []; let size = 0; req.on('data', (chunk) => { size += chunk.length; if (size > limit) { reject(new Error('grande demais')); req.destroy(); } else chunks.push(chunk); }); req.on('end', () => resolve(Buffer.concat(chunks))); req.on('error', reject); });
+}
+
 function start(engine, { webDir, port, pptDir }) {
   const clients = new Set();
   const push = (event, data) => { const text = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`; for (const res of clients) res.write(text); };
@@ -71,6 +75,13 @@ function start(engine, { webDir, port, pptDir }) {
         if (!local && /^(media\.(pick|add)|ppt\.(pick|open)|backup\.|screens\.|fonts\.|sites\.|bible\.(import|remove)|hymns\.clear|lyrics\.|update\.|folder\.)/.test(body.name)) return json(res, 403, { error: 'Isso só dá para fazer no computador da projeção.' });
         return json(res, 200, await engine.command(String(body.name), body.args || {}) || { ok: true });
       }
+      if (req.method === 'POST' && route === '/api/pdf') {
+        const origin = req.headers.origin;
+        if (origin && new URL(origin).host !== req.headers.host) return json(res, 403, { error: 'Origem não permitida.' });
+        if (!/^image\/jpeg/i.test(req.headers['content-type'] || '')) return json(res, 415, { error: 'Formato inválido.' });
+        if (!isLocal(req) && !same(req.headers['x-ds-key'] || '', engine.db.settings.pin)) return json(res, 401, { error: 'Senha do controle incorreta.' });
+        return json(res, 200, engine.savePdfPage(url.searchParams.get('id') || '', Number(url.searchParams.get('n')), url.searchParams.get('s') === '1', await readBytes(req, 40e6)));
+      }
       if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return; }
       if (route === '/api/events') {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
@@ -92,7 +103,7 @@ function start(engine, { webDir, port, pptDir }) {
       if (route.startsWith('/media/')) {
         const media = engine.mediaById(route.slice(7));
         if (!media) { res.writeHead(404); res.end(); return; }
-        return sendFile(req, res, media.path, 'no-cache');
+        return sendFile(req, res, media.path, media.fixed ? 'max-age=86400, immutable' : 'no-cache');
       }
       if (route.startsWith('/ppt/') && pptDir) { const name = path.basename(route); if (!/^\d+\.png$/.test(name)) { res.writeHead(404); res.end(); return; } return sendFile(req, res, path.join(pptDir, name), 'no-store'); }
       const page = PAGES[route];

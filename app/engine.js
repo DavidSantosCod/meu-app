@@ -27,7 +27,7 @@ const defaultThemes = {
   text: { ...baseTheme, bg: { ...baseTheme.bg, id: 'midnight' }, anim: 'fade' },
 };
 const DATA_FOLDER = 'DS-Projetor dados';
-const LIBRARY = ['songs', 'hymns', 'media', 'themes', 'roteiro', 'raffle', 'bibles', 'presets', 'styles', 'cultos', 'alerts', 'names', 'fits'];
+const LIBRARY = ['songs', 'hymns', 'media', 'themes', 'roteiro', 'raffle', 'bibles', 'presets', 'styles', 'cultos', 'alerts', 'names', 'fits', 'pdfs'];
 const VOICES = ['Todos', 'Homens', 'Mulheres', 'Crianças', 'Adolescentes', 'Jovens', 'Solo'];
 const DEFAULT_ALERTS = [
   { id: 'carro', name: 'Carro no estacionamento', text: 'Veículo {modelo}, placa {placa}: favor procurar o diácono no estacionamento.' },
@@ -105,10 +105,12 @@ class Engine extends EventEmitter {
     this.db = { settings: { port: 8090, pin: String(crypto.randomInt(1000, 10000)), bible: 'blivre', hymnChorus: true, church: '', sim: false, folder: '', uiTheme: 'dark', autoStart: true, autoUpdate: true, fade: 0.6, pptTheme: '', alertPos: 'bottom', bible2: '', trans: { style: 'cross', time: 0.6, text: 'cross', textTime: 0.3 }, output: { on: false, display: null }, stage: { on: false, display: null }, stageNext: true, stageNextLines: 1, screens: {}, wordBg: { on: false, hold: false, bible: false }, hlWords: DEFAULT_HL, ...this.read('settings', {}) } };
     this.scanned = []; this.saveTimers = {};
     this.db.settings.trans = { style: 'cross', time: 0.6, text: 'cross', textTime: 0.3, ...(this.db.settings.trans && typeof this.db.settings.trans === 'object' ? this.db.settings.trans : {}) };
+    // Cross fade passou a ser o padrão de toda troca: vale uma vez para quem já usava o programa; depois disso, fica o que a pessoa escolher.
+    if (!this.db.settings.crossDefault) { const t = this.db.settings.trans; this.db.settings.crossDefault = true; t.style = 'cross'; t.text = 'cross'; if (!(t.time > 0)) t.time = 0.6; if (!(t.textTime > 0)) t.textTime = 0.3; this.flush('settings'); }
     this.libDir = this.libraryDir(this.db.settings.folder);
     this.loadLibrary(); this.scanFolder(); this.watchFolder();
     if (!fs.existsSync(this.file('settings'))) this.flush('settings'); // guarda a senha do controle sorteada na primeira vez
-    this.live = { seq: 0, mode: 'show', deck: null, index: -1, alert: '', alertStage: '', voice: '', timer: null, countdown: null, alertPos: this.db.settings.alertPos === 'top' ? 'top' : 'bottom', stageMsg: '', raffle: null, audio: null, video: { playing: false, t0: 0, pos: 0, loop: false, volume: 1 }, ppt: { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, error: '', busy: false } };
+    this.live = { seq: 0, mode: 'show', deck: null, index: -1, alert: '', alertStage: '', voice: '', timer: null, countdown: null, alertPos: this.db.settings.alertPos === 'top' ? 'top' : 'bottom', stageMsg: '', raffle: null, audio: null, pdf: null, video: { playing: false, t0: 0, pos: 0, loop: false, volume: 1 }, ppt: { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, error: '', busy: false } };
     this.host = { pick: async () => [], displays: () => [], addresses: () => [], lyrics: null };
     this.fonts = new Fonts(() => this.libDir);
     this.ppt = null; this.bibleCache = new Map(); this.indexCache = new Map();
@@ -157,7 +159,7 @@ class Engine extends EventEmitter {
     Object.assign(db, {
       songs: this.read('songs', []), hymns: this.read('hymns', []), media: this.read('media', []), themes: { ...defaultThemes, ...this.read('themes', {}) }, roteiro: this.read('roteiro', []),
       raffle: { names: '', from: 1, to: 100, source: 'names', norepeat: true, history: [], ...this.read('raffle', {}) }, bibles: this.read('bibles', []), presets: this.read('presets', []), styles: this.read('styles', {}),
-      cultos: { active: '', list: [], ...this.read('cultos', {}) }, alerts: this.read('alerts', null) || DEFAULT_ALERTS.map((x) => ({ ...x })), names: this.read('names', {}), fits: this.read('fits', {}),
+      cultos: { active: '', list: [], ...this.read('cultos', {}) }, alerts: this.read('alerts', null) || DEFAULT_ALERTS.map((x) => ({ ...x })), names: this.read('names', {}), fits: this.read('fits', {}), pdfs: this.read('pdfs', []),
     });
     for (const kind of Object.keys(defaultThemes)) db.themes[kind] = this.fixTheme(db.themes[kind], kind);
     if (!Array.isArray(db.cultos.list)) db.cultos.list = [];
@@ -202,7 +204,16 @@ class Engine extends EventEmitter {
   /** Nome dado pelo usuário dentro do programa (o arquivo no disco continua com o nome dele). */
   named(m) { const alias = m && this.db.names && this.db.names[m.id]; return alias ? { ...m, name: alias, file: m.name } : m; }
   mediaList() { const inside = new Set(this.scanned.map((m) => m.path)); return [...this.scanned, ...this.db.media.filter((m) => !inside.has(m.path))].map((m) => this.named(m)); }
-  mediaById(id) { return this.named(this.scanned.find((m) => m.id === id) || this.db.media.find((m) => m.id === id)); }
+  /** PDFs: cada página é uma imagem em <biblioteca>/pdf/<id>/<n>.jpg (e <n>s.jpg, a miniatura). O id da página é "pdf-<id>-<n>". */
+  pdfFile(id, n, small) { return path.join(this.libDir, 'pdf', id, n + (small ? 's' : '') + '.jpg'); }
+  savePdfPage(id, n, small, data) {
+    if (!/^[0-9a-f]{12}$/.test(id) || !(n >= 1 && n <= 600) || !fs.existsSync(path.join(this.libDir, 'pdf', id)) || this.db.pdfs.some((p) => p.id === id)) return { error: 'PDF inválido.' };
+    if (data[0] !== 0xff || data[1] !== 0xd8) return { error: 'Página inválida.' };
+    try { fs.writeFileSync(this.pdfFile(id, n, small), data); return { ok: true }; } catch (error) { return { error: 'Não consegui guardar a página: ' + (error.code === 'ENOSPC' ? 'o disco está cheio.' : error.message) }; }
+  }
+  /** Guarda em que página o PDF estava, para voltar a ela depois de um versículo ou de uma música. */
+  markPdf() { const live = this.live; if (live.deck && live.deck.type === 'pdf') live.pdf = { id: live.deck.spec.id, title: live.deck.title, index: Math.max(0, live.index), total: live.deck.slides.length }; }
+  mediaById(id) { const page = /^pdf-([0-9a-f]{12})-(\d{1,3})(s?)$/.exec(String(id)); if (page) return { id, kind: 'image', name: 'Página ' + page[2], path: this.pdfFile(page[1], page[2], page[3]), fixed: true }; return this.named(this.scanned.find((m) => m.id === id) || this.db.media.find((m) => m.id === id)); }
   setFolder(folder) {
     this.flushAll();
     const from = this.libDir, to = this.libraryDir(folder);
@@ -370,7 +381,7 @@ class Engine extends EventEmitter {
   mediaChanged() { if ((this.db.settings.wordBg || {}).on) this.refreshDeck(); }
   styledDeck(spec) {
     const deck = this.rawDeck(spec);
-    if (!deck || deck.type === 'media') return deck;
+    if (!deck || deck.type === 'media' || deck.type === 'pdf') return deck;
     const style = this.db.styles[deck.id], preset = (id) => { const p = this.db.presets.find((x) => x.id === id); return p ? p.theme : null; };
     deck.style = { all: '', slides: {}, voices: {} };
     if (style) {
@@ -407,7 +418,7 @@ class Engine extends EventEmitter {
       const key = this.versions().some((v) => v.k === spec.v) ? spec.v : this.db.settings.bible;
       const chapter = this.chapter(key, Number(spec.b), Number(spec.c));
       if (!chapter) return null;
-      const abbr = this.abbr(key), over = this.live && this.live.ppt.active && this.db.presets.find((p) => p.id === this.db.settings.pptTheme);
+      const abbr = this.abbr(key), over = this.live && (this.live.ppt.active || this.live.pdf) && this.db.presets.find((p) => p.id === this.db.settings.pptTheme);
       if (over) themes = { ...themes, bible: { ...over.theme, footer: true } };
       // Segunda versão lado a lado (se escolhida e diferente da primeira).
       const key2 = this.db.settings.bible2 && this.db.settings.bible2 !== key && this.versions().some((v) => v.k === this.db.settings.bible2) ? this.db.settings.bible2 : '';
@@ -426,6 +437,12 @@ class Engine extends EventEmitter {
         id: `bible:${key}:${chapter.b}:${chapter.c}` + (key2 ? ':' + key2 : '') + (ranged ? `:${from}-${to}` : ''), type: 'bible', spec: { type: 'bible', v: key, b: chapter.b, c: chapter.c, ...(ranged ? { from, to } : {}) }, title: `${chapter.book} ${chapter.c + 1}`, subtitle: label, theme: themes.bible, slides,
       };
     }
+    if (spec.type === 'pdf') {
+      const pdf = this.db.pdfs.find((p) => p.id === spec.id);
+      if (!pdf) return null;
+      const fit = (this.db.fits && this.db.fits['pdf-' + pdf.id]) || 'contain';
+      return { id: 'pdf:' + pdf.id, type: 'pdf', spec: { type: 'pdf', id: pdf.id }, title: pdf.name, subtitle: 'PDF · ' + pdf.pages + (pdf.pages === 1 ? ' página' : ' páginas'), theme: themes.text, slides: Array.from({ length: pdf.pages }, (_, i) => ({ text: '', label: String(i + 1), refs: (pdf.refs || {})[i + 1], media: { id: `pdf-${pdf.id}-${i + 1}`, kind: 'image', name: 'Página ' + (i + 1) + ((pdf.heads || [])[i] ? ' · ' + pdf.heads[i] : ''), fit } })) };
+    }
     if (spec.type === 'media') {
       const media = this.mediaById(spec.id);
       if (!media) return null;
@@ -441,7 +458,7 @@ class Engine extends EventEmitter {
   }
 
   /* ---------- estado ---------- */
-  changed() { this.live.seq++; this.emit('state'); }
+  changed() { this.markPdf(); this.live.seq++; this.emit('state'); }
   state() { return { ...this.live, fade: this.db.settings.fade, trans: this.db.settings.trans, screens: this.db.settings.screens || {}, fontsRev: this.fonts.rev, now: Date.now() }; }
   summary() {
     const s = this.db.settings;
@@ -449,7 +466,7 @@ class Engine extends EventEmitter {
       songs: this.db.songs.map((x) => ({ id: x.id, title: x.title, artist: x.artist || '' })).sort((a, b) => a.title.localeCompare(b.title, 'pt')),
       hymns: this.db.hymns.map((h) => ({ n: h.n, t: h.t })), media: this.mediaList().map((m) => ({ id: m.id, name: m.name, file: m.file || '', kind: m.kind, yt: m.yt, dir: m.dir || '', auto: !!m.auto, missing: !m.auto && m.kind !== 'youtube' && !fs.existsSync(m.path) })),
       cultos: { active: this.db.cultos.active, list: this.db.cultos.list.map((c) => ({ id: c.id, name: c.name, count: c.items.length, days: c.days || [], weeks: c.weeks || [], icon: c.icon || '', color: c.color || '', time: c.time || '', wall: c.wall || null })) }, presets: this.db.presets, styles: this.db.styles, alerts: this.db.alerts,
-      fonts: this.fonts.families(),
+      fonts: this.fonts.families(), pdfs: this.db.pdfs.map((p) => ({ id: p.id, name: p.name, pages: p.pages })),
       themes: this.db.themes, roteiro: this.db.roteiro, raffle: this.db.raffle, versions: this.versions(), books: Core.BK,
       settings: { bible: s.bible, hymnChorus: s.hymnChorus, church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port, screens: s.screens || {}, wordBg: s.wordBg, hlWords: s.hlWords },
     };
@@ -459,6 +476,7 @@ class Engine extends EventEmitter {
 
   setDeck(deck, index) {
     const live = this.live;
+    this.markPdf();
     live.deck = deck; live.index = Math.max(-1, Math.min(deck.slides.length - 1, index));
     live.mode = 'show';
     this.startVideo();
@@ -787,7 +805,7 @@ class Engine extends EventEmitter {
       }
       case 'media.fit': {
         // Como a imagem ou o vídeo ocupa a tela: caber inteiro, preencher (corta as sobras) ou esticar. Vale na hora, mesmo já projetado.
-        const id = str(a.id, 60); if (!['contain', 'cover', 'fill'].includes(a.fit)) return { error: 'Ajuste inválido.' };
+        const id = str(a.id, 60).replace(/^(pdf-[0-9a-f]{12})-\d+$/, '$1'); if (!['contain', 'cover', 'fill'].includes(a.fit)) return { error: 'Ajuste inválido.' };
         if (!db.fits || typeof db.fits !== 'object' || Array.isArray(db.fits)) db.fits = {};
         if (a.fit === 'contain') delete db.fits[id]; else db.fits[id] = a.fit;
         this.save('fits'); this.refreshDeck(); this.changed(); return { ok: true };
@@ -889,6 +907,42 @@ class Engine extends EventEmitter {
       case 'raffle.reset': db.raffle.history = []; this.save('raffle'); return { ok: true };
 
       /* PowerPoint */
+      case 'pdf.new': {
+        const root = path.join(this.libDir, 'pdf'), id = newId();
+        try {
+          fs.mkdirSync(path.join(root, id), { recursive: true });
+          // Sobras de um PDF que não terminou de entrar (programa fechado no meio).
+          for (const name of fs.readdirSync(root)) if (/^[0-9a-f]{12}$/.test(name) && name !== id && !db.pdfs.some((p) => p.id === name) && Date.now() - fs.statSync(path.join(root, name)).mtimeMs > 864e5) fs.rmSync(path.join(root, name), { recursive: true, force: true });
+        } catch (error) { return { error: 'Não consegui guardar o PDF: ' + error.message }; }
+        return { ok: true, id };
+      }
+      case 'pdf.done': {
+        const id = str(a.id, 20), pages = parseInt(a.pages, 10), texts = Array.isArray(a.texts) ? a.texts.map((t) => str(t, 4000)) : [];
+        if (!/^[0-9a-f]{12}$/.test(id) || !(pages >= 1 && pages <= 600) || db.pdfs.some((p) => p.id === id)) return { error: 'PDF inválido.' };
+        for (let n = 1; n <= pages; n++) if (!fs.existsSync(this.pdfFile(id, n))) return { error: 'Faltou guardar a página ' + n + '.' };
+        db.pdfs.unshift({ id, name: str(a.name, 120).trim() || 'PDF', pages, refs: this.findRefs(texts), heads: texts.map((t) => ((t.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).find((l) => /[\p{L}]{2}/u.test(l))) || '').slice(0, 60)) });
+        this.save('pdfs'); return { ok: true, id };
+      }
+      case 'pdf.rename': {
+        const pdf = db.pdfs.find((p) => p.id === a.id), name = str(a.name, 120).trim();
+        if (!pdf || !name) return { error: 'Escreva um nome para o PDF.' };
+        pdf.name = name; let touched = false;
+        for (const culto of db.cultos.list) for (const item of culto.items || []) if (item.spec && item.spec.type === 'pdf' && item.spec.id === pdf.id) { item.title = name; touched = true; }
+        if (touched) { this.save('cultos'); this.emit('db', 'roteiro'); }
+        this.save('pdfs'); this.refreshDeck(); this.changed(); return { ok: true, name };
+      }
+      case 'pdf.remove': {
+        const id = str(a.id, 20); if (!/^[0-9a-f]{12}$/.test(id)) return { error: 'PDF inválido.' };
+        if (live.deck && live.deck.type === 'pdf' && live.deck.spec.id === id) return { error: 'Este PDF está no ar. Projete outra coisa antes de excluir.' };
+        db.pdfs = db.pdfs.filter((p) => p.id !== id); if (db.fits) { delete db.fits['pdf-' + id]; }
+        for (const culto of db.cultos.list) if (culto.items) { const keep = culto.items.filter((x) => !(x.spec && x.spec.type === 'pdf' && x.spec.id === id)); if (keep.length !== culto.items.length) { culto.items = keep; if (culto.id === db.cultos.active) db.roteiro = keep; } }
+        if (live.pdf && live.pdf.id === id) live.pdf = null;
+        try { fs.rmSync(path.join(this.libDir, 'pdf', id), { recursive: true, force: true }); } catch { /* arquivo em uso: some na próxima limpeza */ }
+        this.save('pdfs'); this.save('roteiro'); this.changed(); return { ok: true };
+      }
+      // Volta ao PDF na página em que ele estava.
+      case 'pdf.back': { if (!live.pdf) return { ok: true }; const deck = this.buildDeck({ type: 'pdf', id: live.pdf.id }); if (!deck) { live.pdf = null; this.changed(); return { error: 'Esse PDF não está mais na lista.' }; } this.setDeck(deck, live.pdf.index); this.changed(); return { ok: true }; }
+      case 'pdf.forget': if (!(live.deck && live.deck.type === 'pdf')) { live.pdf = null; this.changed(); } return { ok: true };
       case 'ppt.pick': { const files = await this.host.pick('ppt'); return files[0] ? this.pptCall('open', files[0]) : { ok: true }; }
       case 'ppt.other': Object.assign(live.ppt, { active: true, kind: 'keys', file: 'Apresentação em outro programa', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, error: '' }); live.mode = 'hide'; this.changed(); return { ok: true };
       case 'ppt.libre': { const files = await this.host.pick('ppt'); return files[0] ? this.pptCall('soffice', files[0]) : { ok: true }; }
@@ -969,7 +1023,7 @@ class Engine extends EventEmitter {
   }
 
   /* ---------- cópia de segurança automática ---------- */
-  backupData() { const db = this.db; return { app: 'DS-Projetor', version: 2, date: new Date().toISOString(), songs: db.songs, hymns: db.hymns, themes: db.themes, presets: db.presets, styles: db.styles, alerts: db.alerts, raffle: db.raffle, cultos: { active: db.cultos.active, list: db.cultos.list.map((c) => ({ ...c, items: c.items.filter((x) => x.spec.type !== 'ppt') })) } }; }
+  backupData() { const db = this.db; return { app: 'DS-Projetor', version: 2, date: new Date().toISOString(), songs: db.songs, hymns: db.hymns, themes: db.themes, presets: db.presets, styles: db.styles, alerts: db.alerts, raffle: db.raffle, cultos: { active: db.cultos.active, list: db.cultos.list.map((c) => ({ ...c, items: c.items.filter((x) => x.spec.type !== 'ppt' && x.spec.type !== 'pdf') })) } }; }
   /** Uma cópia por dia na pasta "copias" da biblioteca, guardando as 7 mais recentes. */
   autoBackup() {
     try {

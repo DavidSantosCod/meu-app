@@ -100,10 +100,30 @@
         if (n >= steps) clearInterval(timer);
       }, 50);
     }
+    /** Cross fade de verdade: a tela nova aparece por cima da antiga, que só sai no fim. Assim não escurece no meio da troca.
+     *  how: 'under' = outra camada está saindo por cima (aparece já pronta, embaixo); 'cover' = outra camada está entrando por cima (espera ela cobrir). */
+    function dissolve(container, build, how, d) {
+      var olds = Array.prototype.slice.call(container.children), trans = 'opacity ' + d + 's linear';
+      olds.forEach(function (old) { if (!old.dataset.gone) { old.dataset.gone = '1'; fadeSound(old, d); } });
+      var drop = function (ms) { setTimeout(function () { olds.forEach(function (old) { if (old.parentNode) old.remove(); }); }, ms); };
+      if (!build) { if (how !== 'cover') olds.forEach(function (old) { old.style.transition = trans; old.style.opacity = '0'; }); drop(how === 'cover' ? d * 1000 + 1500 : d * 1000 + 80); return null; }
+      var layer = el('div', '', container); build(layer); layer.style.transition = how === 'under' ? 'none' : trans;
+      var begun = false, begin = function () {
+        if (begun) return; begun = true;
+        if (layer.dataset.gone || !layer.parentNode) return;
+        void layer.offsetWidth; layer.classList.add('on'); drop(d * 1000 + 80);
+      };
+      // Espera a imagem ou o primeiro quadro do vídeo carregar, para não dissolver para uma tela preta.
+      var pic = how === 'under' ? null : layer.querySelector('img,video');
+      if (!pic || (pic.tagName === 'IMG' ? pic.complete : pic.readyState >= 2)) begin();
+      else { pic.addEventListener(pic.tagName === 'IMG' ? 'load' : 'loadeddata', begin); pic.addEventListener('error', begin); setTimeout(begin, 1200); }
+      return layer;
+    }
     /** Troca de tela (fundo ou mídia) no estilo escolhido: corte, cross fade, fade (sai e depois entra), deslizar ou zoom. */
-    function swap(container, build) {
+    function swap(container, build, how) {
       var t = transOf(), style = opts.still ? 'cut' : t.style || 'cross', d = style === 'cut' ? 0 : t.time == null ? 0.6 : Number(t.time), half = d / 2;
       var ease = 's cubic-bezier(.4,0,.2,1) ';
+      if (style === 'cross' && d > 0) return dissolve(container, build, how, d);
       Array.prototype.forEach.call(container.children, function (old) {
         if (old.dataset.gone) return;
         old.dataset.gone = '1'; old.style.zIndex = '1';
@@ -125,14 +145,14 @@
       void layer.offsetWidth; layer.classList.add('on'); layer.style.transform = 'none';
       return layer;
     }
-    function setBackground(bg) {
+    function setBackground(bg, how) {
       swap(bgs, !bg || bg.type === 'none' ? null : function (layer) {
         if (bg.type === 'color') layer.style.background = bg.color || '#000';
         else if (bg.type === 'image' && bg.media) { layer.style.background = '#000'; var img = el('img', '', el('div', 'st-bgfill', layer)); img.src = '/media/' + bg.media; }
         else if (bg.type === 'video' && bg.media) { layer.style.background = '#000'; var v = el('video', '', el('div', 'st-bgfill', layer)); v.muted = true; v.loop = bg.loop !== false; v.autoplay = true; v.playsInline = true; v.src = '/media/' + bg.media; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
         else animated(layer, bg.id);
         el('div', 'st-dim', layer).style.opacity = Math.min(0.9, bg.dim || 0);
-      });
+      }, how);
     }
     function setMedia(media) {
       video = null; tube = null;
@@ -295,7 +315,7 @@
       var bgKey = JSON.stringify(bg ? Object.assign({}, bg, { dim: 0, color: bg.type === 'color' ? 0 : bg.color }) : 0), mediaKey = media ? media.kind + media.id + (media.kind === 'youtube' && view.video && view.video.loop ? 'L' : '') : '';
       // O tempo do fundo muda só a velocidade: o fundo não recomeça nem pisca.
       var pace = bg && bg.type === 'anim' ? bg.speed || 1 : 1; bgKey = bgKey && bgKey.replace(/,?"speed":[\d.]+/, '');
-      if (bgKey !== keys.bg) { keys.bg = bgKey; keys.pace = 1; setBackground(bg); }
+      if (bgKey !== keys.bg) { keys.bg = bgKey; keys.pace = 1; setBackground(bg, bg && keys.media && !mediaKey ? 'under' : !bg && mediaKey && !keys.media ? 'cover' : ''); }
       else if (bg) { var now = bgs.querySelector(':scope > div:not([data-gone])'); if (now) { if (bg.type === 'color') now.style.background = bg.color || '#000'; var dimEl = now.querySelector('.st-dim'); if (dimEl) dimEl.style.opacity = Math.min(0.9, bg.dim || 0); } }
       if (pace !== keys.pace) { keys.pace = pace; if (bgs.getAnimations) bgs.getAnimations({ subtree: true }).forEach(function (a) { if (a.animationName) a.updatePlaybackRate(1 / pace); }); }
       if (mediaKey !== keys.media) { keys.media = mediaKey; setMedia(media); }
@@ -313,7 +333,7 @@
         setText(showText ? slide : null, theme);
         if (adjust) { refitting = false; opts.still = false; }
       }
-      black.classList.toggle('on', mode === 'black');
+      var tr = transOf(); black.style.transition = 'opacity ' + (opts.still || tr.style === 'cut' ? 0 : tr.time == null ? 0.6 : Number(tr.time)) + 's ease'; black.classList.toggle('on', mode === 'black');
       // O aviso aparece sempre: na tela do culto, com a projeção escondida (só a barra, por cima do que estiver atrás) e na tela preta.
       var alert = view.alert || '';
       if (alertSpan.textContent !== alert) { alertSpan.textContent = alert; alertEl.classList.toggle('short', alert.length < 60); }
@@ -336,7 +356,13 @@
     return { update: update, resize: resize, destroy: function () { window.removeEventListener('message', tubeNews); clearInterval(timer); host.innerHTML = ''; } };
   }
   /** O que mostrar a partir do estado ao vivo; `which` = 0 para o slide atual, 1 para o próximo. */
+  // Páginas vizinhas do PDF já ficam carregadas, para a troca ser imediata.
+  var ahead = {};
+  function preload(deck, index) {
+    var keep = {}; [index + 1, index + 2, index - 1].forEach(function (i) { var s = deck.slides[i]; if (!s || !s.media) return; var url = '/media/' + s.media.id; keep[url] = ahead[url]; if (!keep[url]) { keep[url] = new Image(); keep[url].src = url; } }); ahead = keep;
+  }
   Stage.view = function (state, which) {
+    if (!which && state.deck && state.deck.type === 'pdf') preload(state.deck, state.index);
     var deck = state.deck, index = state.index + (which || 0), slide = deck && deck.slides[index] || null, theme = slide && slide.theme || deck && deck.theme, wall = !slide && !which && state.wall;
     if (wall) { slide = { text: wall.text || ' ', label: '' }; theme = wall.theme; }
     return { mode: which ? 'show' : state.mode, slide: slide, theme: theme, key: wall ? 'tela-do-culto' : deck ? deck.id + '#' + index : '', fade: state.fade, trans: state.trans, countdown: which ? null : state.countdown, alertPos: state.alertPos, alert: which ? '' : state.alert, raffle: which ? null : state.raffle, video: state.video, overPpt: state.ppt && state.ppt.active };

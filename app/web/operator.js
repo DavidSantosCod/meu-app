@@ -5,10 +5,12 @@
   var S = null, db = null, host = { pin: '', displays: [], addresses: [], port: 0, update: { build: 0, ready: 0 } }, local = false, audioKey = '';
   var tab = 'songs', sel = null, mark = -1, query = { songs: '', hymns: '', bible: '' }, bibleBook = -1, bibleNav = '', alertTpl = '', alertVals = {}, hits = null, dlg = null, dragId = null;
   var liveStage = Stage($('pvlive'), { still: false, onTube: function (x) { tubeNote(x); } }), nextStage = Stage($('pvnext'), { still: true, thumb: true });
-  var TABS = [['songs', 'Músicas'], ['hymns', 'Harpa'], ['bible', 'Bíblia'], ['media', 'Mídia'], ['ppt', 'PowerPoint'], ['raffle', 'Sorteio'], ['notes', 'Avisos']];
-  var ICON = { song: '♪', hymn: 'H', bible: '✝', media: '▣', ppt: 'P', text: 'T' };
+  var TABS = [['songs', 'Músicas'], ['hymns', 'Harpa'], ['bible', 'Bíblia'], ['media', 'Mídia'], ['ppt', 'PPT e PDF'], ['raffle', 'Sorteio'], ['notes', 'Avisos']];
+  var ICON = { song: '♪', hymn: 'H', bible: '✝', media: '▣', pdf: '📄', ppt: 'P', text: 'T' };
 
   function toast(text, bad) { var t = $('toast'); t.textContent = text; t.className = bad ? 'err' : ''; t.style.display = 'block'; clearTimeout(toast.timer); toast.timer = setTimeout(function () { t.style.display = 'none'; }, bad ? 5000 : 2200); }
+  /** Confirmação de que salvou: faixa verde no alto, por cima de tudo. */
+  function saved(text) { toast('✔ ' + text); $('toast').className = 'ok'; clearTimeout(toast.timer); toast.timer = setTimeout(function () { $('toast').style.display = 'none'; }, 3200); }
   DS.onError = function (text) { toast(text, true); };
   function opt(value, label, current) { return '<option value="' + esc(value) + '"' + (String(value) === String(current) ? ' selected' : '') + '>' + esc(label) + '</option>'; }
   function typing() { var a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
@@ -72,13 +74,29 @@
     else if (tab === 'hymns') h = '<div class="tools"><input id="q" placeholder="Número, título ou um trecho do hino" value="' + esc(query.hymns) + '"></div><div class="tools"><button class="p" data-a="hymn-import">Importar Harpa (TXT / JSON)</button><button data-a="hymn-new">+ Hino</button></div><div class="tools"><select id="hsplit" title="Como dividir os hinos em slides">' + opt(0, 'Dividir: por estrofe', db.themes.hymn.maxLines) + opt(2, 'Dividir: 2 linhas por slide', db.themes.hymn.maxLines) + opt(4, 'Dividir: 4 linhas por slide', db.themes.hymn.maxLines) + '</select></div><div class="list" id="list"></div>';
     else if (tab === 'bible') h = '<div class="tools"><select id="ver">' + db.versions.map(function (v) { return opt(v.k, v.a + ' · ' + v.n, s.bible); }).join('') + '</select><button class="g" data-a="bible-import" title="Importar outra versão em JSON">＋</button>' + (db.versions.some(function (v) { return v.k === s.bible && !v.builtin; }) ? '<button class="g" data-a="bible-remove" title="Remover esta versão importada">✕</button>' : '') + '</div><div class="tools"><select id="ver2" title="Mostrar uma segunda versão ao lado da primeira">' + opt('', '2ª versão ao lado: nenhuma', s.bible2) + db.versions.filter(function (v) { return v.k !== s.bible; }).map(function (v) { return opt(v.k, '2ª versão: ' + v.a, s.bible2); }).join('') + '</select></div><div class="tools"><input id="q" placeholder="jo 3 16  ·  jo 3 16-18  ·  ou palavras" value="' + esc(query.bible) + '"><button class="p" data-a="bible-go">Projetar</button></div><div class="mu">Enter projeta a referência. “jo 3 16-18” junta os versículos num slide; nos versículos, Shift+clique faz o mesmo. Palavras soltas fazem uma busca.</div><div class="list" id="list"></div>';
     else if (tab === 'media') h = '<div class="tools"><button class="p" data-a="media-add">+ Arquivos de outro lugar</button><button data-a="web-media" title="Vídeos e imagens grátis, e o Canva">🌐 Baixar da internet</button>' + (s.hasFolder ? '<button data-a="media-scan" title="Procurar de novo na pasta da igreja">⟳ Atualizar pasta</button>' : '<button data-a="dlg" data-d="config">Escolher pasta da igreja…</button>') + '</div><div class="tools"><input id="yturl" placeholder="Link do YouTube ou YouTube Music (vídeo, música ou playlist)"><button data-a="yt-add">Adicionar</button></div><div class="mu">' + (s.hasFolder ? 'Tudo o que estiver na pasta da igreja aparece aqui sozinho.' : 'Escolha a pasta da igreja para as imagens e vídeos dela aparecerem aqui sozinhos.') + ' Nada é copiado: o arquivo é usado de onde está.</div><div class="list" id="list"></div>';
-    else if (tab === 'ppt') h = '<div class="tools"><button class="p" data-a="cmd" data-c="ppt.pick">Abrir no PowerPoint…</button><button data-a="cmd" data-c="ppt.attach">Usar o PowerPoint já aberto</button></div><div class="tools"><button data-a="cmd" data-c="ppt.libre">Abrir no LibreOffice…</button><button data-a="cmd" data-c="ppt.other" title="A apresentação já está em tela cheia em outro programa">Outro programa já aberto</button></div><div class="tools"><input id="gsurl" placeholder="Link do Google Slides"><button data-a="gs-open">Abrir</button></div><div id="pptinfo"></div><label class="f"><span>Tema do versículo</span><select id="ppttheme">' + opt('', 'Padrão da Bíblia', s.pptTheme) + db.presets.map(function (p) { return opt(p.id, p.name, s.pptTheme); }).join('') + '</select></label><div class="mu" style="line-height:1.6">A apresentação roda no programa dela, na tela do projetor. Projetar um versículo ou hino cobre o slide <b>sem fechar nada</b>; <b>Voltar à apresentação</b> (Esc) mostra o slide onde parou.<br>No PowerPoint, o programa lê os slides e sugere os versículos citados em cada um.</div>';
+    else if (tab === 'ppt') h = '<h5 style="margin-top:0">PDF</h5><div class="tools"><button class="p" data-a="pdf-add">📄 Adicionar PDF…</button></div><div id="pdfs">' + pdfRows() + '</div><h5>PowerPoint e outros</h5><div class="tools"><button class="p" data-a="cmd" data-c="ppt.pick">Abrir no PowerPoint…</button><button data-a="cmd" data-c="ppt.attach">Usar o PowerPoint já aberto</button></div><div class="tools"><button data-a="cmd" data-c="ppt.libre">Abrir no LibreOffice…</button><button data-a="cmd" data-c="ppt.other" title="A apresentação já está em tela cheia em outro programa">Outro programa já aberto</button></div><div class="tools"><input id="gsurl" placeholder="Link do Google Slides"><button data-a="gs-open">Abrir</button></div><div id="pptinfo"></div><label class="f"><span>Tema do versículo</span><select id="ppttheme">' + opt('', 'Padrão da Bíblia', s.pptTheme) + db.presets.map(function (p) { return opt(p.id, p.name, s.pptTheme); }).join('') + '</select></label><div class="mu" style="line-height:1.6">A apresentação roda no programa dela, na tela do projetor. Projetar um versículo ou hino cobre o slide <b>sem fechar nada</b>; <b>Voltar à apresentação</b> (Esc) mostra o slide onde parou.<br>No PowerPoint, o programa lê os slides e sugere os versículos citados em cada um.</div>';
     else if (tab === 'raffle') { var r = db.raffle; h = '<label class="f"><span>Título na tela</span><input id="rtitle" value="' + esc(r.title || 'Sorteio') + '"></label><div class="seg"><button data-a="rsrc" data-s="names" class="' + (r.source !== 'numbers' ? 'on' : '') + '">Nomes</button><button data-a="rsrc" data-s="numbers" class="' + (r.source === 'numbers' ? 'on' : '') + '">Números</button></div>' + (r.source === 'numbers' ? '<div class="tools"><label class="f" style="flex:1"><span style="flex:0 0 auto">De</span><input id="rfrom" type="number" value="' + r.from + '"></label><label class="f" style="flex:1"><span style="flex:0 0 auto">até</span><input id="rto" type="number" value="' + r.to + '"></label></div>' : '<textarea id="rnames" rows="9" placeholder="Um nome por linha">' + esc(r.names) + '</textarea>') + '<label class="f"><input type="checkbox" id="rnorep"' + (r.norepeat ? ' checked' : '') + '> Não repetir quem já foi sorteado</label><div class="tools"><button class="p" data-a="raffle-go" style="flex:1;padding:12px">🎲 Sortear</button><button data-a="cmd" data-c="raffle.clear">Tirar da tela</button></div><h5>Já sorteados <button class="g" data-a="raffle-reset">limpar</button></h5><div class="hist list" id="rhist"></div>'; }
     else if (tab === 'notes') h = '<h5 style="margin-top:0">Aviso por cima da projeção</h5><div class="tools"><select id="altpl">' + opt('', 'Modelo: texto livre', alertTpl) + db.alerts.map(function (x) { return opt(x.id, x.name, alertTpl); }).join('') + '</select>' + (alertTpl ? '<button class="g" data-a="alert-tpl-del" title="Excluir este modelo">🗑</button>' : '') + '</div><div id="alfields"></div><textarea id="alert" rows="3" placeholder="Ex.: Veículo Gol prata, placa ABC-1234: favor procurar o diácono no estacionamento."></textarea><div class="seg" style="margin:0"><button data-a="alert-pos" data-k="top" class="' + (S && S.alertPos === 'top' ? 'on' : '') + '">Em cima</button><button data-a="alert-pos" data-k="bottom" class="' + (S && S.alertPos === 'top' ? '' : 'on') + '">No rodapé</button></div><label class="f" style="margin:0"><input type="checkbox" id="almain" checked> Na projeção <input type="checkbox" id="alstage" checked style="margin-left:14px"> No palco</label><label class="f" style="margin:0"><span style="flex:0 0 auto">Some sozinho em</span><input id="alsecs" type="number" min="0" max="3600" value="0" style="max-width:80px"><span class="mu">s (0 = fica até remover)</span></label><div class="tools"><button class="p" data-a="alert-on" style="flex:1">Mostrar aviso</button><button data-a="alert-off">Remover</button></div><div class="tools"><input id="alname" placeholder="Nome para salvar como modelo"><button data-a="alert-tpl-save">Salvar modelo</button></div><p class="mu">No modelo, o que estiver entre chaves vira um campo para preencher: {placa}, {modelo}, {nome}.</p><h5>Contagem na projeção</h5><input id="ctext" value="O culto começa em" style="width:100%"><div class="tools" style="display:flex;gap:4px;align-items:center"><input id="cmin" type="number" min="1" max="600" value="5" style="width:60px"><span class="mu">min</span><button class="p" data-a="count-go" data-k="min">Iniciar</button><input id="cuntil" type="time" value="' + esc((db.cultos.list.filter(function (x) { return x.id === db.cultos.active; })[0] || {}).time || '19:30') + '" style="width:104px"><button data-a="count-go" data-k="until">Até o horário</button><button data-a="count-stop">Parar</button></div><h5>Recado só para o palco</h5><textarea id="smsg" rows="2" placeholder="Ex.: faltam 5 minutos"></textarea><div class="tools"><button class="p" data-a="smsg-on">Enviar</button><button data-a="smsg-off">Limpar</button></div><h5>Texto livre (slide)</h5><textarea id="free" rows="4" placeholder="Escreva um texto. Linha em branco separa os slides."></textarea><div class="tools"><button class="p" data-a="free-go">Projetar</button><button data-a="free-add">+ Culto</button></div>';
     $('panel').innerHTML = h;
     if (tab === 'notes' && S) { $('alert').value = S.alert || S.alertStage || ''; $('smsg').value = S.stageMsg; if (alertTpl) alertFields(); }
     renderList(); renderLive();
   }
+  function pdfRows() {
+    return (pdfBusy ? '<p class="mu" id="pdfbusy">' + esc(pdfBusy) + '</p>' : '') + ((db.pdfs || []).map(function (x) { var spec = { type: 'pdf', id: x.id }; return '<div class="row' + (sel && specKey(sel.spec) === specKey(spec) ? ' sel' : '') + '" data-a="pick" data-spec=\'' + esc(JSON.stringify(spec)) + '\'><i>📄</i><b title="' + esc(x.name) + '">' + esc(x.name) + '</b><em>' + x.pages + (x.pages === 1 ? ' pág.' : ' págs.') + '</em><button class="g" data-a="pdf-rename" data-id="' + x.id + '" title="Renomear">✎</button><button class="g plus" data-a="add" title="Adicionar ao culto">＋</button><button class="g" data-a="pdf-del" data-id="' + x.id + '" title="Excluir do programa">✕</button></div>'; }).join('') || (pdfBusy ? '' : '<p class="mu">Escolha um PDF: cada página vira um slide, e você passa com as setas. Também dá para arrastar o arquivo para cá.</p>'));
+  }
+  /** Prepara um ou mais PDFs; o arquivo original não é alterado e nem precisa continuar no computador. */
+  var pdfBusy = '';
+  function addPdfs(files, culto) {
+    if (pdfBusy) { toast('Ainda estou preparando o outro PDF. Espere terminar.', true); return; }
+    var say = function (text) { pdfBusy = text; if ($('pdfbusy')) $('pdfbusy').textContent = text; else if ($('pdfs')) $('pdfs').innerHTML = pdfRows(); }, last = '', chain = Promise.resolve();
+    files.forEach(function (f) {
+      chain = chain.then(function () { say('Abrindo ' + f.name + '…'); toast('Preparando ' + f.name + '…'); return DSPdf.add(f, function (n, total) { say('Preparando ' + f.name + ': página ' + n + ' de ' + total); }); })
+        .then(function (r) { last = r.id; if (culto) return DS.cmd('roteiro.add', { spec: { type: 'pdf', id: r.id } }); })
+        .catch(function (e) { toast(f.name + ': ' + (e && e.message || 'não consegui abrir.'), true); });
+    });
+    chain.then(loadDb).then(function () { pdfBusy = ''; if (!last) { if ($('pdfs')) $('pdfs').innerHTML = pdfRows(); return; } if (culto && onBoard()) { renderRot(); toast('PDF adicionado ao culto'); return; } tab = 'ppt'; renderTabs(); select({ type: 'pdf', id: last }); renderPanel(); renderRot(); toast('PDF pronto. F5 projeta; as setas passam as páginas.'); });
+  }
+  function pickPdf(culto) { var i = document.createElement('input'); i.type = 'file'; i.accept = '.pdf,application/pdf'; i.multiple = true; i.onchange = function () { if (i.files.length) addPdfs(Array.prototype.slice.call(i.files), culto); }; i.click(); }
   function renderList() {
     var box = $('list'); if (!box || !db) return;
     var q, h = '';
@@ -176,7 +194,7 @@
   }
   function renderPanelMarks() {
     var key = sel ? specKey(sel.spec) : '';
-    Array.prototype.forEach.call(document.querySelectorAll('#list .row[data-spec]'), function (row) { row.classList.toggle('sel', specKey(JSON.parse(row.dataset.spec)) === key); });
+    Array.prototype.forEach.call(document.querySelectorAll('#list .row[data-spec],#pdfs .row[data-spec]'), function (row) { row.classList.toggle('sel', specKey(JSON.parse(row.dataset.spec)) === key); });
   }
   /** Partes dos painéis que mudam com o que está no ar, sem refazer os campos onde a pessoa digita. */
   function renderLive() {
@@ -227,7 +245,7 @@
   }
   /** Letra do quadro com as palavras em destaque sublinhadas. */
   function hlText(s) { return !s.hl || !s.hl.length ? esc(s.text) : '<span>' + s.text.split(/(\s+)/).map(function (w) { return s.hl.indexOf(Stage.bare(w)) >= 0 && w.trim() ? '<u class="hlw">' + esc(w) + '</u>' : esc(w); }).join('') + '</span>'; }
-  var KIND = { song: 'Música', hymn: 'Harpa Cristã', bible: 'Bíblia', ppt: 'PowerPoint', text: 'Texto' }, MKIND = { image: 'Imagem', video: 'Vídeo', audio: 'Áudio', youtube: 'YouTube' };
+  var KIND = { song: 'Música', hymn: 'Harpa Cristã', bible: 'Bíblia', ppt: 'PowerPoint', pdf: 'PDF', text: 'Texto' }, MKIND = { image: 'Imagem', video: 'Vídeo', audio: 'Áudio', youtube: 'YouTube' };
   /** Lista grande do culto no meio da tela: tudo o que vai ser projetado, na ordem, e os botões para adicionar. */
   function renderBoard(head, grid) {
     if (!db) return;
@@ -242,7 +260,7 @@
         if (t.indexOf('<i') === 0) t = '<span class="bt none">' + (ICON[item.spec.type] || '') + '</span>';
         return '<div class="bitem' + (specKey(item.spec) === liveKey ? ' live' : '') + (addedIds.indexOf(item.id) >= 0 ? ' new' : '') + '" draggable="true" data-a="rot" data-id="' + esc(item.id) + '"><span class="bn">' + (i + 1) + '</span>' + t + '<div class="bx"><b>' + esc(item.title) + '</b><small>' + (md ? MKIND[md.kind] || 'Mídia' : item.spec.type === 'media' ? 'Arquivo não encontrado' : KIND[item.spec.type] || '') + (specKey(item.spec) === liveKey ? ' · NO AR' : '') + '</small></div><button class="g" data-a="rot-move" data-d="-1" data-id="' + esc(item.id) + '" title="Subir"' + (i ? '' : ' disabled') + '>▲</button><button class="g" data-a="rot-move" data-d="1" data-id="' + esc(item.id) + '" title="Descer"' + (i < db.roteiro.length - 1 ? '' : ' disabled') + '>▼</button><button class="g" data-a="rot-del" data-id="' + esc(item.id) + '" title="Tirar da lista">✕</button><button class="p" data-a="rot-go" data-id="' + esc(item.id) + '" title="Projetar">▶</button></div>';
       }).join('') +
-      '<div class="badd"><b>' + (db.roteiro.length ? '＋ Adicionar mais' : 'A lista está vazia. O que vai ter em ' + esc(c.name) + '?') + '</b><div>' + add('board-tab', 'data-t="songs"', '♪ Música') + add('board-tab', 'data-t="hymns"', 'H Harpa') + add('board-tab', 'data-t="bible"', '✝ Bíblia') + add('board-media', 'data-k="image"', '🖼 Imagem') + add('board-media', 'data-k="video"', '🎬 Vídeo') + add('board-media', 'data-k="audio"', '♫ Áudio') + add('board-tab', 'data-t="media"', '▣ Da Mídia') + add('board-tab', 'data-t="ppt"', 'P PowerPoint') + '</div><small>Em Música, Harpa e Mídia, use o <b>＋</b> ao lado do nome na lista da esquerda: o item aparece aqui na hora.</small></div>';
+      '<div class="badd"><b>' + (db.roteiro.length ? '＋ Adicionar mais' : 'A lista está vazia. O que vai ter em ' + esc(c.name) + '?') + '</b><div>' + add('board-tab', 'data-t="songs"', '♪ Música') + add('board-tab', 'data-t="hymns"', 'H Harpa') + add('board-tab', 'data-t="bible"', '✝ Bíblia') + add('board-media', 'data-k="image"', '🖼 Imagem') + add('board-media', 'data-k="video"', '🎬 Vídeo') + add('board-media', 'data-k="audio"', '♫ Áudio') + add('board-tab', 'data-t="media"', '▣ Da Mídia') + add('board-pdf', '', '📄 PDF') + add('board-tab', 'data-t="ppt"', 'P PowerPoint') + '</div><small>Em Música, Harpa e Mídia, use o <b>＋</b> ao lado do nome na lista da esquerda: o item aparece aqui na hora.</small></div>';
     if (hh + h === renderBoard.last && grid.className === 'board') return;
     renderBoard.last = hh + h; head.innerHTML = hh; grid.className = 'board'; grid.innerHTML = h;
   }
@@ -261,7 +279,7 @@
     mediaPreview();
     var head = $('midhead'), grid = $('grid'), h = '';
     if (tab === 'bible' && bibleNav && db) { renderBibleNav(head, grid); return; }
-    if (tab === 'ppt' && S.ppt.active) {
+    if (tab === 'ppt' && S.ppt.active && !(sel && sel.type === 'pdf')) {
       head.innerHTML = '<h2>' + esc(S.ppt.file) + '<small>PowerPoint · slide ' + S.ppt.slide + ' de ' + S.ppt.total + '</small></h2>';
       for (var n = 1; n <= S.ppt.total; n++) h += '<div class="cell' + (n === S.ppt.slide && S.mode === 'hide' ? ' live' : n === S.ppt.slide ? ' mark' : '') + '" data-a="ppt-goto" data-n="' + n + '"><span class="n">' + n + (S.ppt.refs && S.ppt.refs[n] ? ' ✝ ' + esc(S.ppt.refs[n].map(function (r) { return r.label; }).join(', ')) : '') + '</span>' + (n <= S.ppt.thumbs ? '<img src="/ppt/' + n + '.png?' + encodeURIComponent(S.ppt.file) + '">' : 'Slide ' + n) + '</div>';
       grid.className = ''; grid.innerHTML = h; return;
@@ -273,7 +291,7 @@
     var styled = sel.style && !bible;
     head.innerHTML = '<h2>' + esc(sel.title) + '<small>' + esc(sel.subtitle) + '</small></h2>' + (bible ? '<button data-a="bible-books">📖 Livros</button><button data-a="chap-step" data-d="-1">◀ Cap.</button><button data-a="chap-step" data-d="1">Cap. ▶</button>' : '') + (sel.type === 'song' ? '<button data-a="song-edit" data-id="' + esc(sel.spec.id) + '">✎ Editar</button>' : sel.type === 'hymn' ? '<button data-a="hymn-edit" data-id="' + sel.spec.id + '">✎ Editar</button>' : '') + (styled ? '<select id="itemtheme" title="Tema usado em todos os slides deste item">' + opt('', 'Tema: padrão', sel.style.all) + db.presets.map(function (p) { return opt(p.id, 'Tema: ' + p.name, sel.style.all); }).join('') + '</select>' : '') + '<button class="p" data-a="add-sel" title="Pôr este item na lista do culto">＋ ' + esc(cultoName()) + '</button>';
     h = sel.slides.map(function (s, i) {
-      var body = s.media ? (s.media.kind === 'image' ? '<img src="/media/' + s.media.id + '">' : s.media.kind === 'youtube' && s.media.yt.v ? '<img src="https://i.ytimg.com/vi/' + esc(s.media.yt.v) + '/mqdefault.jpg">' : (s.media.kind === 'video' ? '🎬 ' : s.media.kind === 'youtube' ? '▶ ' : '♪ ') + esc(s.media.name)) : hlText(s);
+      var body = s.media ? (sel.type === 'pdf' ? '<img loading="lazy" src="/media/' + s.media.id + 's">' + (s.refs || []).map(function (r) { return '<button class="refb" data-a="ppt-verse" data-b="' + r.b + '" data-c="' + r.c + '" data-v="' + r.v + '" title="Projetar este versículo; depois é só voltar ao PDF">✝ ' + esc(r.label) + '</button>'; }).join('') : s.media.kind === 'image' ? '<img src="/media/' + s.media.id + '">' : s.media.kind === 'youtube' && s.media.yt.v ? '<img src="https://i.ytimg.com/vi/' + esc(s.media.yt.v) + '/mqdefault.jpg">' : (s.media.kind === 'video' ? '🎬 ' : s.media.kind === 'youtube' ? '▶ ' : '♪ ') + esc(s.media.name)) : hlText(s);
       if (styled) body += ((sel.style.voices || {})[i] ? '<span class="vtag" style="background:' + (VOICES.filter(function (v) { return v[0] === sel.style.voices[i]; })[0] || ['', '#555'])[1] + '">' + esc(sel.style.voices[i]) + '</span>' : '') + '<button class="g stb' + (sel.style.slides[i] ? ' has' : '') + '" data-a="slide-theme" data-i="' + i + '" title="Quem canta e tema deste slide">🎨</button>';
       return '<div class="cell' + (s.chorus ? ' ch' : '') + (live && i === S.index ? ' live' : '') + (i === mark ? ' mark' : '') + '" data-a="slide" data-i="' + i + '"><span class="n">' + esc(s.label) + (s.wordBg ? ' <em class="wtag" title="Fundo por palavra: ' + esc(s.wordBg.name) + '">🎞 ' + esc(s.wordBg.word) + '</em>' : '') + '</span>' + body + '</div>';
     }).join('');
@@ -285,17 +303,19 @@
     if (!S) return;
     if (document.activeElement && document.activeElement.id === 'livever') document.activeElement.blur();
     var cur = DS.current(S), ppt = S.ppt.active, video = cur && cur.media && cur.media.kind !== 'image', v = S.video;
-    $('bar').innerHTML = '<button class="p" data-a="project-now" title="Coloca no ar o item escolhido">▶ Projetar<kbd>F5</kbd></button><button class="nav" data-a="cmd" data-c="prev">◀<kbd>←</kbd></button><button class="nav" data-a="cmd" data-c="next">▶<kbd>→</kbd></button><button data-a="cmd" data-c="home" title="Tira a letra e deixa a tela padrão do culto">Tela do culto<kbd>T</kbd></button><button data-a="qt" class="' + (qt ? 'on' : '') + '" title="Mudar letra, cor e fundo com a projeção no ar">🎨 Ajustar<kbd>V</kbd></button><div class="sp"></div>' +
+    $('bar').innerHTML = '<button class="p" data-a="project-now" title="Coloca no ar o item escolhido">▶ Projetar<kbd>F5</kbd></button><button class="nav" data-a="cmd" data-c="prev">◀<kbd>←</kbd></button><button class="nav" data-a="cmd" data-c="next">▶<kbd>→</kbd></button><button data-a="cmd" data-c="home" title="Tira a letra e deixa a tela padrão do culto">Tela do culto<kbd>' + (ppt ? 'T' : 'Esc') + '</kbd></button><button data-a="qt" class="' + (qt ? 'on' : '') + '" title="Mudar letra, cor e fundo com a projeção no ar">🎨 Ajustar<kbd>V</kbd></button><div class="sp"></div>' +
       (S.deck && S.deck.type === 'bible' && db ? '<select id="livever" title="Trocar a versão do versículo que está no ar">' + db.versions.map(function (x) { return opt(x.k, x.a, S.deck.spec.v); }).join('') + '</select>' : '') +
       (S.deck && (S.deck.type === 'song' || S.deck.type === 'hymn') ? '<button data-a="live-edit" title="Corrigir a letra que está no ar; ao salvar, a projeção atualiza na hora">✎ Letra</button>' : '') +
+      (S.pdf && !(S.deck && S.deck.type === 'pdf') ? '<button class="p" data-a="cmd" data-c="pdf.back" title="Volta ao PDF na página em que estava">↩ Voltar ao PDF · pág. ' + (S.pdf.index + 1) + '<kbd>P</kbd></button><button class="g" data-a="cmd" data-c="pdf.forget" title="Terminei com o PDF: tirar este botão">✕</button>' : '') +
       (video ? '<button data-a="video" data-do="' + (v.playing ? 'pause' : 'play') + '">' + (v.playing ? '⏸ Pausar' : '▶ Tocar') + '</button><button data-a="video" data-do="restart" title="Volta ao começo">⟲ Reiniciar</button><button data-a="video" data-do="stop" title="Para e volta ao começo">⏹ Parar</button><button data-a="video-loop" class="' + (v.loop ? 'on' : '') + '" title="Repetir sem parar">🔁 Loop</button><span title="Volume">🔊</span><input type="range" id="vol" min="0" max="1" step="0.05" value="' + v.volume + '" title="Volume" style="width:90px"><div class="sp"></div>' : '') +
       (cur && cur.media && cur.media.kind !== 'youtube' && cur.media.kind !== 'audio' ? fitButtons(cur.media.id, cur.media.fit) : '') +
-      [['show', 'Mostrar', 'M'], ['clear', 'Tirar letra', 'C'], ['black', 'Tela preta', 'B'], ['hide', ppt ? 'Voltar ao PPT' : 'Esconder', 'Esc']].map(function (m) { return '<button data-a="mode" data-m="' + m[0] + '" class="' + (S.mode === m[0] ? 'on' : '') + '">' + m[1] + '<kbd>' + m[2] + '</kbd></button>'; }).join('');
+      [['show', 'Mostrar', 'M'], ['clear', 'Tirar letra', 'C'], ['black', 'Tela preta', 'B'], ['hide', ppt ? 'Voltar ao PPT' : 'Esconder', ppt ? 'Esc' : 'H']].map(function (m) { return '<button data-a="mode" data-m="' + m[0] + '" class="' + (S.mode === m[0] ? 'on' : '') + '">' + m[1] + '<kbd>' + m[2] + '</kbd></button>'; }).join('');
     $('livemode').textContent = { show: '', clear: '· sem letra', black: '· tela preta', hide: ppt ? '· PowerPoint na tela' : '· escondido' }[S.mode];
   }
   /** Miniatura do item do culto: imagem e vídeo mostram o próprio conteúdo; o resto, o ícone do tipo. */
   function rotThumb(item) {
     var m = item.spec.type === 'media' && db.media.filter(function (x) { return x.id === item.spec.id; })[0];
+    if (item.spec.type === 'pdf') return '<span class="thumb"><img loading="lazy" src="/media/pdf-' + esc(item.spec.id) + '-1s"></span>';
     if (m && m.kind === 'image') return '<span class="thumb"><img loading="lazy" src="/media/' + esc(m.id) + '"></span>';
     if (m && m.kind === 'video') return '<span class="thumb"><video muted preload="metadata" src="/media/' + esc(m.id) + '#t=1"></video><em>▶</em></span>';
     if (m && m.kind === 'youtube' && m.yt && m.yt.v) return '<span class="thumb"><img loading="lazy" src="https://i.ytimg.com/vi/' + esc(m.yt.v) + '/default.jpg"><em>▶</em></span>';
@@ -481,7 +501,7 @@
       else if (action === 'cu-bg') { bg.type = el.dataset.k; if (bg.type === 'image' || bg.type === 'video') { var m = medias(bg.type); bg.media = m.some(function (x) { return x.id === bg.media; }) ? bg.media : (m[0] ? m[0].id : ''); } draw(); }
       else if (action === 'cu-pick') { DS.cmd('media.pick', { kind: bg.type }).then(function (r) { if (r.ok && r.ids && r.ids.length) loadDb().then(function () { bg.media = r.ids[0]; draw(); }); else if (r.ok && !local) toast('Escolher arquivos só funciona no computador da projeção.', true); }); }
       else if (action === 'cu-id') { bg.id = el.dataset.k; draw(); }
-      else if (action === 'cu-save') DS.cmd('culto.save', { id: c.id, name: c.name, days: c.days, weeks: c.weeks, icon: c.icon, color: c.color, time: c.time, wall: wall, copy: $('cu-copy') ? $('cu-copy').checked : false }).then(function (r) { if (r.ok) { closeDlg(); toast('Culto salvo'); } });
+      else if (action === 'cu-save') DS.cmd('culto.save', { id: c.id, name: c.name, days: c.days, weeks: c.weeks, icon: c.icon, color: c.color, time: c.time, wall: wall, copy: $('cu-copy') ? $('cu-copy').checked : false }).then(function (r) { if (r.ok) { closeDlg(); saved('Culto “' + c.name + '” salvo'); } });
     };
     d.input = function (el) {
       if (el.dataset.cu) bg[el.dataset.cu] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value;
@@ -544,10 +564,10 @@
       else if (action === 'bg-pick') { DS.cmd('media.pick', { kind: t.bg.type }).then(function (r) { if (r.ok && r.ids && r.ids.length) loadDb().then(function () { t.bg.media = r.ids[0]; draw(); if (d.changed) d.changed(); }); else if (r.ok && !local) toast('Escolher arquivos só funciona no computador da projeção.', true); }); }
       else if (action === 'bg-web') { webDlg(); }
       else if (action === 'bg-id') { t.bg.id = el.dataset.k; draw(); }
-      else if (action === 'theme-save') (p ? DS.cmd('preset.save', { id: p.id, name: $('t-name').value, theme: t }) : DS.cmd('theme.set', { kind: target.kind, theme: t })).then(function (r) { if (r.ok) { toast('Tema salvo'); refresh().then(draw); } });
-      else if (action === 'theme-new') { var name = $('t-new').value.trim(); if (!name) { toast('Dê um nome ao tema novo.', true); $('t-new').focus(); return; } DS.cmd('preset.save', { name: name, theme: t }).then(function (r) { if (r.ok) { toast('Tema “' + name + '” criado'); target = { preset: r.id }; refresh().then(function () { load(); draw(); }); } }); }
+      else if (action === 'theme-save') (p ? DS.cmd('preset.save', { id: p.id, name: $('t-name').value, theme: t }) : DS.cmd('theme.set', { kind: target.kind, theme: t })).then(function (r) { if (r.ok) { closeDlg(); saved(p ? 'Tema “' + p.name + '” salvo' : 'Tema de ' + KINDS.filter(function (k) { return k[0] === target.kind; })[0][1] + ' salvo'); refresh(); } });
+      else if (action === 'theme-new') { var name = $('t-new').value.trim(); if (!name) { toast('Dê um nome ao tema novo.', true); $('t-new').focus(); return; } DS.cmd('preset.save', { name: name, theme: t }).then(function (r) { if (r.ok) { saved('Tema “' + name + '” criado e salvo'); target = { preset: r.id }; refresh().then(function () { load(); draw(); }); } }); }
       else if (action === 'theme-del' && p && confirm('Excluir o tema “' + p.name + '”?')) DS.cmd('preset.delete', { id: p.id }).then(function () { target = { kind: 'song' }; refresh().then(function () { load(); draw(); }); });
-      else if (action === 'theme-default') DS.cmd('theme.set', { kind: el.dataset.k, theme: t }).then(function (r) { if (r.ok) { toast('Agora é o padrão de ' + KINDS.filter(function (k) { return k[0] === el.dataset.k; })[0][1]); refresh(); } });
+      else if (action === 'theme-default') DS.cmd('theme.set', { kind: el.dataset.k, theme: t }).then(function (r) { if (r.ok) { saved('Salvo: agora é o padrão de ' + KINDS.filter(function (k) { return k[0] === el.dataset.k; })[0][1]); refresh(); } });
     };
     d.input = function (el) {
       if (el.dataset.bg) t.bg[el.dataset.bg] = el.type === 'checkbox' ? el.checked : el.type === 'range' || el.dataset.num ? Number(el.value) : el.value;
@@ -576,7 +596,7 @@
     else DS.get('/api/bible/search?v=' + encodeURIComponent(version) + '&q=' + encodeURIComponent(q)).then(function (r) { hits = r.hits ? r : { total: 0, hits: [] }; renderList(); });
   }
   var actions = {
-    tab: function (el) { tab = el.dataset.t; if (tab === 'bible' && !(sel && sel.type === 'bible')) bibleNav = 'books'; renderTabs(); renderPanel(); renderMid(); var q = $('q'); if (q) q.focus(); },
+    tab: function (el) { if (el.dataset.t === 'ppt' && tab !== 'ppt' && S.ppt.active && sel && sel.type === 'pdf' && !(S.deck && S.deck.id === sel.id)) sel = null; tab = el.dataset.t; if (tab === 'bible' && !(sel && sel.type === 'bible')) bibleNav = 'books'; renderTabs(); renderPanel(); renderMid(); var q = $('q'); if (q) q.focus(); },
     pick: function (el) { select(JSON.parse(el.dataset.spec)); },
     add: function (el) { var row = el.closest('.row'); DS.cmd('roteiro.add', { spec: JSON.parse(row.dataset.spec) }).then(function (r) { if (r.ok) toast('Adicionado: ' + cultoName()); }); },
     'add-sel': function () { if (sel) DS.cmd('roteiro.add', { spec: sel.spec, index: sel.type === 'bible' ? Math.max(0, mark >= 0 ? mark : S.deck && S.deck.id === sel.id ? S.index : 0) : 0 }).then(function (r) { if (r.ok) toast('Adicionado: ' + cultoName()); }); },
@@ -611,7 +631,7 @@
       openDlg('<h3><span>Renomear mídia</span><button class="g" data-a="close">✕</button></h3><div class="body"><label class="f"><span>Nome</span><input id="mr-name" autofocus style="flex:1" value="' + esc(m.name) + '"></label><p class="mu">O nome muda só dentro do programa (listas, culto de hoje, temas). O arquivo no computador continua como está' + (m.file ? ': <b>' + esc(m.file) + '</b>' : '') + '. Deixe vazio para voltar ao nome do arquivo.</p></div><div class="foot"><button data-a="close">Cancelar</button><button class="p" data-a="media-rename-save" data-id="' + esc(m.id) + '">Salvar</button></div>');
       var input = $('mr-name'); input.select(); input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); actions['media-rename-save']({ dataset: { id: m.id } }); } });
     },
-    'media-rename-save': function (el) { DS.cmd('media.rename', { id: el.dataset.id, name: $('mr-name').value }).then(function (r) { if (r.ok) { closeDlg(); toast('Agora se chama “' + r.name + '”'); loadDb().then(function () { renderPanel(); renderMid(); }); } }); },
+    'media-rename-save': function (el) { DS.cmd('media.rename', { id: el.dataset.id, name: $('mr-name').value }).then(function (r) { if (r.ok) { closeDlg(); saved('Salvo: agora se chama “' + r.name + '”'); loadDb().then(function () { renderPanel(); renderMid(); }); } }); },
     fonts: function () { fontsDlg(); },
     'font-google': function (el) { var name = (el.dataset.n || $('gf-name').value).trim(); if (!name) return; toast('Baixando “' + name + '”…'); DS.cmd('fonts.google', { name: name }).then(function (r) { if (r.ok) { toast('Fonte “' + r.family + '” pronta para usar'); loadDb().then(fontsDlg); } }); },
     'font-import': function () { DS.cmd('fonts.import').then(function (r) { if (r.ok && r.added && r.added.length) { toast('Fonte importada: ' + r.added.join(', ')); loadDb().then(fontsDlg); } else if (r.ok && !local) toast('Importar arquivo só funciona no computador da projeção.', true); }); },
@@ -632,6 +652,11 @@
     'backup-now': function () { DS.cmd('backup.now').then(function (r) { if (r.ok) toast('Cópia feita em ' + r.dir); }); },
     'live-edit': function () { var spec = S.deck.spec; if (S.deck.type === 'song') DS.get('/api/song?id=' + encodeURIComponent(spec.id)).then(function (x) { if (!x.error) songDlg(x); }); else DS.get('/api/hymn?n=' + spec.id).then(function (x) { if (!x.error) hymnDlg(x); }); },
     'ui-theme': function () { DS.cmd('settings.set', { uiTheme: db.settings.uiTheme === 'light' ? 'dark' : 'light' }); },
+    'pdf-add': function () { pickPdf(false); },
+    'board-pdf': function () { pickPdf(true); },
+    'pdf-del': function (el) { var p = db.pdfs.filter(function (x) { return x.id === el.dataset.id; })[0]; if (!p || !confirm('Excluir “' + p.name + '” do programa e dos cultos? O arquivo PDF original não é apagado.')) return; DS.cmd('pdf.remove', { id: p.id }).then(function (r) { if (r.ok && sel && sel.type === 'pdf' && sel.spec.id === p.id) select(null); }); },
+    'pdf-rename': function (el) { var p = db.pdfs.filter(function (x) { return x.id === el.dataset.id; })[0]; if (!p) return; openDlg('<h3><span>Renomear PDF</span><button class="g" data-a="close">✕</button></h3><div class="body"><input id="pdf-name" style="width:100%" value="' + esc(p.name) + '"></div><div class="foot"><button data-a="close">Cancelar</button><button class="p" data-a="pdf-rename-save" data-id="' + p.id + '">Salvar</button></div>', true); $('pdf-name').select(); },
+    'pdf-rename-save': function (el) { DS.cmd('pdf.rename', { id: el.dataset.id, name: $('pdf-name').value }).then(function (r) { if (r.ok) { closeDlg(); saved('Salvo: agora se chama “' + r.name + '”'); if (sel && sel.type === 'pdf') select(sel.spec, mark); } }); },
     'ppt-verse': function (el) { DS.cmd('ppt.verse', { b: +el.dataset.b, c: +el.dataset.c, v: +el.dataset.v }); },
     'gs-open': function () { var url = $('gsurl').value.trim(); if (url) DS.cmd('ppt.web', { url: url }).then(function (r) { if (r.ok) $('gsurl').value = ''; }); },
     'media-scan': function () { DS.cmd('media.scan').then(function (r) { if (r.ok) toast(r.total + ' arquivo(s) na pasta da igreja'); }); },
@@ -653,7 +678,7 @@
       DS.cmd('song.save', { title: x.title, artist: x.artist, text: x.text, split: split }).then(function (r) {
         if (!r.ok) { el.disabled = false; return; }
         x.saved = r.id; el.textContent = '✔ Salva';
-        return ($('lf-culto').checked ? DS.cmd('roteiro.add', { spec: { type: 'song', id: r.id } }) : Promise.resolve()).then(function () { toast('“' + x.title + '” salva' + ($('lf-culto') && $('lf-culto').checked ? ' e colocada em ' + cultoName() : '')); return loadDb(); }).then(function () { tab = 'songs'; renderTabs(); renderPanel(); renderRot(); });
+        return ($('lf-culto').checked ? DS.cmd('roteiro.add', { spec: { type: 'song', id: r.id } }) : Promise.resolve()).then(function () { saved('“' + x.title + '” salva' + ($('lf-culto') && $('lf-culto').checked ? ' e colocada em ' + cultoName() : '')); return loadDb(); }).then(function () { tab = 'songs'; renderTabs(); renderPanel(); renderRot(); });
       });
     },
     'lf-edit': function (el) { var x = found.list[+el.dataset.i]; closeDlg(); songDlg({ id: x.saved || '', title: x.title, artist: x.artist, text: x.text, split: found.split }); },
@@ -684,7 +709,7 @@
     'song-new': function () { songDlg(); },
     'song-split': function (el) { Array.prototype.forEach.call($('s-split').children, function (b) { b.classList.toggle('on', b === el); }); $('s-help').textContent = SPLIT_HELP[el.dataset.s]; },
     'song-edit': function (el) { DS.get('/api/song?id=' + encodeURIComponent(el.dataset.id)).then(function (s) { if (!s.error) songDlg(s); }); },
-    'song-save': function (el) { DS.cmd('song.save', { id: el.dataset.id, title: $('s-title').value, artist: $('s-artist').value, text: $('s-text').value, split: $('s-split').querySelector('.on').dataset.s }).then(function (r) { if (r.ok) { closeDlg(); loadDb().then(function () { renderList(); select({ type: 'song', id: r.id }); }); } }); },
+    'song-save': function (el) { DS.cmd('song.save', { id: el.dataset.id, title: $('s-title').value, artist: $('s-artist').value, text: $('s-text').value, split: $('s-split').querySelector('.on').dataset.s }).then(function (r) { if (r.ok) { closeDlg(); saved('Música salva'); loadDb().then(function () { renderList(); select({ type: 'song', id: r.id }); }); } }); },
     'song-del': function (el) { if (confirm('Excluir esta música?')) DS.cmd('song.delete', { id: el.dataset.id }).then(function () { closeDlg(); if (sel && sel.spec.id === el.dataset.id) select(null); }); },
     'song-import': function () { importDlg('song'); },
     'import-split': function (el) { Array.prototype.forEach.call($('i-split').children, function (b) { b.classList.toggle('on', b === el); }); },
@@ -697,6 +722,11 @@
         return DS.cmd('hymns.import', { text: text, maxLines: split === '2' ? 2 : split === '4' ? 4 : 0 }).then(function (r) { if (r.ok) { toast(r.added + ' hino(s) importado(s). Total: ' + r.total); loadDb().then(renderPanel); } });
       }, kind === 'song');
     },
+    'hymn-new': function () { hymnDlg(); },
+    'hymn-split': function (el) { Array.prototype.forEach.call($('h-split').children, function (b) { b.classList.toggle('on', b === el); }); },
+    'hymn-edit': function (el) { DS.get('/api/hymn?n=' + el.dataset.id).then(function (h) { if (!h.error) hymnDlg(h); }); },
+    'hymn-save': function (el) { var n = $('h-n').value; DS.cmd('hymn.save', { n: n, old: el.dataset.old, t: $('h-t').value, text: $('h-text').value, split: $('h-split').querySelector('.on').dataset.s }).then(function (r) { if (r.ok) { closeDlg(); saved('Hino ' + n + ' salvo'); loadDb().then(function () { renderList(); select({ type: 'hymn', id: +n }); }); } }); },
+    'hymn-del': function (el) { if (confirm('Excluir este hino?')) DS.cmd('hymn.delete', { n: el.dataset.id }).then(function () { closeDlg(); select(null); }); },
     'hymn-import': function () { importDlg('hymn'); },
     'bible-import': function () { pickFile('.json', function (text, name) { toast('Lendo a versão…'); DS.cmd('bible.import', { text: text, name: name }).then(function (r) { if (r.ok) DS.cmd('settings.set', { bible: r.k }).then(function () { toast('Versão importada'); }); }); }); },
     'bible-remove': function () { if (confirm('Remover esta versão importada?')) DS.cmd('bible.remove', { k: db.settings.bible }); },
@@ -718,7 +748,7 @@
     'raffle-reset': function () { if (confirm('Limpar a lista de sorteados?')) DS.cmd('raffle.reset'); },
     'alert-on': function () { var text = $('alert').value.trim(); if (!text) { toast('Escreva o aviso.', true); return; } if (text.indexOf('____') >= 0) { toast('Preencha os campos do aviso.', true); return; } DS.cmd('alert', { text: text, pos: $('panel').querySelector('[data-a="alert-pos"].on').dataset.k, main: $('almain').checked, stage: $('alstage').checked, secs: Number($('alsecs').value) || 0 }).then(function (r) { if (r.ok) toast('Aviso no ar'); }); },
     'alert-pos': function (el) { Array.prototype.forEach.call(el.parentNode.children, function (b) { b.classList.toggle('on', b === el); }); if (S.alert || S.alertStage) DS.cmd('alert', { text: S.alert || S.alertStage, pos: el.dataset.k, main: !!S.alert, stage: !!S.alertStage }); },
-    'alert-tpl-save': function () { var name = $('alname').value.trim(), text = $('alert').value.trim(); if (!name || !text) { toast('Escreva o aviso e dê um nome ao modelo.', true); return; } var items = db.alerts.concat([{ id: '', name: name, text: text }]); DS.cmd('alerts.set', { items: items }).then(function () { toast('Modelo salvo'); loadDb().then(function () { alertTpl = db.alerts[db.alerts.length - 1].id; alertVals = {}; renderPanel(); }); }); },
+    'alert-tpl-save': function () { var name = $('alname').value.trim(), text = $('alert').value.trim(); if (!name || !text) { toast('Escreva o aviso e dê um nome ao modelo.', true); return; } var items = db.alerts.concat([{ id: '', name: name, text: text }]); DS.cmd('alerts.set', { items: items }).then(function () { saved('Modelo de aviso salvo'); loadDb().then(function () { alertTpl = db.alerts[db.alerts.length - 1].id; alertVals = {}; renderPanel(); }); }); },
     'alert-tpl-del': function () { if (!confirm('Excluir este modelo de aviso?')) return; DS.cmd('alerts.set', { items: db.alerts.filter(function (x) { return x.id !== alertTpl; }) }).then(function () { alertTpl = ''; loadDb().then(renderPanel); }); },
     'alert-off': function () { DS.cmd('alert', { text: '' }); if (!alertTpl) $('alert').value = ''; },
     'smsg-on': function () { DS.cmd('stage.msg', { text: $('smsg').value }); },
@@ -742,7 +772,7 @@
     'board-media': function (el) { boardStay = true; DS.cmd('media.pick', { kind: el.dataset.k, culto: true }).then(function (r) { if (r.ok && r.ids && r.ids.length) quickAdded(r.ids); else { boardStay = false; if (r.ok && !local) toast('Escolher arquivos só funciona no computador da projeção.', true); } }); },
     'rot-del': function (el) { DS.cmd('roteiro.set', { items: db.roteiro.filter(function (x) { return x.id !== el.dataset.id; }) }); },
     'rot-clear': function () { if (confirm('Esvaziar o culto?')) DS.cmd('roteiro.set', { items: [] }); },
-    'config-save': function () { var num = function (v) { return v === '' ? null : Number(v); }; DS.cmd('settings.set', { hymnChorus: $('c-chorus').checked, autoStart: $('c-auto').checked, autoUpdate: $('c-update').checked, fade: Number($('c-fade').value) || 0, trans: { style: $('c-tstyle').value, time: Number($('c-ttime').value) || 0, text: $('c-xstyle').value, textTime: Number($('c-xtime').value) || 0 }, stageNext: $('c-next').checked, stageNextLines: Number($('c-nextlines').value), pin: $('c-pin').value.trim() }).then(function (r) { if (r.ok) { if (!/^\d{4,8}$/.test($('c-pin').value.trim())) toast('A senha precisa ter de 4 a 8 números; mantive a anterior.', true); else toast('Configurações salvas'); closeDlg(); } }); },
+    'config-save': function () { var num = function (v) { return v === '' ? null : Number(v); }; DS.cmd('settings.set', { hymnChorus: $('c-chorus').checked, autoStart: $('c-auto').checked, autoUpdate: $('c-update').checked, fade: Number($('c-fade').value) || 0, trans: { style: $('c-tstyle').value, time: Number($('c-ttime').value) || 0, text: $('c-xstyle').value, textTime: Number($('c-xtime').value) || 0 }, stageNext: $('c-next').checked, stageNextLines: Number($('c-nextlines').value), pin: $('c-pin').value.trim() }).then(function (r) { if (r.ok) { if (!/^\d{4,8}$/.test($('c-pin').value.trim())) toast('A senha precisa ter de 4 a 8 números; mantive a anterior.', true); else saved('Configurações salvas'); closeDlg(); } }); },
     'backup-out': function () { DS.cmd('backup.export').then(function (r) { if (!r.ok) return; var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(r.data)], { type: 'application/json' })); a.download = 'ds-projetor-copia.json'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); }); },
     'backup-in': function () { pickFile('.json', function (text) { DS.cmd('backup.import', { text: text }).then(function (r) { if (r.ok) toast('Cópia restaurada'); }); }); },
   };
@@ -798,11 +828,13 @@
     var k = e.key;
     if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ') { e.preventDefault(); DS.cmd('next'); }
     else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') { e.preventDefault(); DS.cmd('prev'); }
-    else if (k === 'Escape') setMode('hide');
+    else if (k === 'Escape') { if (S.ppt.active) setMode('hide'); else DS.cmd('home'); }
+    else if (k === 'h' || k === 'H') setMode(S.mode === 'hide' && !S.ppt.active ? 'show' : 'hide');
     else if (k === 't' || k === 'T') DS.cmd('home');
     else if (k === 'b' || k === 'B') setMode(S.mode === 'black' ? 'show' : 'black');
     else if (k === 'c' || k === 'C' || k === 'f' || k === 'F') setMode(S.mode === 'clear' ? 'show' : 'clear');
     else if (k === 'v' || k === 'V') qtToggle();
+    else if ((k === 'p' || k === 'P') && S.pdf) DS.cmd('pdf.back');
     else if (k === 'm' || k === 'M' || k === 'Enter') setMode('show');
   });
   /* arrastar para reordenar o roteiro */
@@ -947,7 +979,8 @@
   /* ---------- arrastar e soltar arquivos na janela ---------- */
   var MEDIA_EXT = /\.(png|apng|jpe?g|jfif|gif|webp|bmp|avif|svg|ico|mp4|webm|mkv|mov|m4v|avi|ogv|mp3|wav|ogg|m4a|flac|aac)$/i;
   function dropFiles(files) {
-    var paths = [], texts = [], ppt = '', fontFiles = [];
+    var paths = [], texts = [], ppt = '', fontFiles = [], pdfs = files.filter(function (f) { return /\.pdf$/i.test(f.name); });
+    if (pdfs.length) { addPdfs(pdfs, $('qculto') && $('qculto').checked); if (pdfs.length === files.length) return; }
     files.forEach(function (f) { var p = window.dsNative ? window.dsNative.pathOf(f) : ''; if (MEDIA_EXT.test(f.name)) { if (p) paths.push(p); } else if (/\.(ttf|otf|woff2?)$/i.test(f.name)) { if (p) fontFiles.push(p); } else if (/\.(txt|json)$/i.test(f.name)) texts.push(f); else if (/\.(pptx?|pps|ppsx|pptm|odp)$/i.test(f.name) && p) ppt = p; });
     if (fontFiles.length) DS.cmd('fonts.import', { paths: fontFiles }).then(function (r) { if (r.ok && r.added.length) { toast('Fonte importada: ' + r.added.join(', ')); loadDb(); } });
     if (!paths.length && !texts.length && !ppt && !fontFiles.length) { toast(window.dsNative ? 'Esse tipo de arquivo eu não sei usar.' : 'Arrastar imagens e vídeos só funciona no computador da projeção.', true); return; }
@@ -984,6 +1017,7 @@
         if (name === 'cultos') { renderRot(); return; }
         if (onBoard() && name === 'media') renderMid();
         if (name === 'alerts') return;
+        if (name === 'pdfs') { if ($('pdfs')) $('pdfs').innerHTML = pdfRows(); return; }
         if (name === 'presets' && tab === 'ppt' && !typing()) renderPanel();
         if (name === 'settings') { renderStageBox(); renderHead(); if (tab === 'bible' && !typing()) renderPanel(); }
         else if (name === 'roteiro') renderRot();

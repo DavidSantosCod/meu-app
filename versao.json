@@ -1,7 +1,7 @@
 {
- "build": 23,
+ "build": 24,
  "file": "app.zip",
- "sha256": "eb1d9f273726b64075a76e7391ab9fe93a299dbb6c9888f213f710055b3f6c07",
+ "sha256": "dd6cbffe0a9dce8b5dccd5c059260e96a9d806bc711b71ee8dce4f5bd1b912b4",
  "date": "2026-12-29",
- "notes": "Tema: a prévia fica sempre à vista e a posição da letra foi para baixo dela. Tempo da animação da letra, do destaque e do fundo, também no Ajustar ao vivo."
+ "notes": "PDF como apresentação, com volta à página certa depois de um versículo. Esc volta para a tela do culto (esconder agora é H). Cross fade em toda troca. Aviso claro ao salvar. Corrigido o Salvar dos hinos."
 }
