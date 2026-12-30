@@ -1,7 +1,7 @@
 {
- "build": 29,
+ "build": 30,
  "file": "app.zip",
- "sha256": "1b595450c1521f6519689122f238db9fb7a7255f5d713b507c0eeafbd5df3411",
+ "sha256": "18ea467e5f1f9d9272fd6eeaf7e8941b12b09f769c6c757663d5f7cc049f7ced",
  "date": "2026-12-30",
- "notes": "Backup completo num arquivo só: letras, Harpa, Bíblias, temas, cultos, imagens, vídeos, PDFs e PowerPoints, com restauração."
+ "notes": "Botão na aba Músicas: 2 frases por slide em caixa alta, com letra grande de boa leitura, para as músicas e a Harpa."
 }

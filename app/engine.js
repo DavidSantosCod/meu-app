@@ -477,7 +477,7 @@ class Engine extends EventEmitter {
       cultos: { active: this.db.cultos.active, list: this.db.cultos.list.map((c) => ({ id: c.id, name: c.name, count: c.items.length, days: c.days || [], weeks: c.weeks || [], icon: c.icon || '', color: c.color || '', time: c.time || '', wall: c.wall || null })) }, presets: this.db.presets, styles: this.db.styles, alerts: this.db.alerts,
       fonts: this.fonts.families(), pdfs: this.db.pdfs.map((p) => ({ id: p.id, name: p.name, pages: p.pages })),
       themes: this.db.themes, roteiro: this.db.roteiro, raffle: this.db.raffle, versions: this.versions(), books: Core.BK,
-      settings: { bible: s.bible, hymnChorus: s.hymnChorus, church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, streamBrowser: s.streamBrowser || 'auto', hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port, screens: s.screens || {}, wordBg: s.wordBg, hlWords: s.hlWords },
+      settings: { bible: s.bible, hymnChorus: s.hymnChorus, church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, streamBrowser: s.streamBrowser || 'auto', songSplit: s.songSplit || 'stanza', hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port, screens: s.screens || {}, wordBg: s.wordBg, hlWords: s.hlWords },
     };
   }
   /** Só para o operador (no próprio PC): senha do controle, telas e endereços. */
@@ -688,6 +688,14 @@ class Engine extends EventEmitter {
         Object.assign(song, { title, artist: str(a.artist, 200).trim(), text: str(a.text).replace(/\r/g, ''), split: ['2', '4', 'stanza', 'manual'].includes(a.split) ? a.split : song.split || 'stanza' });
         if (a.bg === null) delete song.bg; else if (a.bg && typeof a.bg === 'object') song.bg = a.bg;
         this.save('songs'); this.refreshDeck(); return { ok: true, id: song.id };
+      }
+      // Padrão de leitura: 2 frases por slide, caixa alta, letra grande com contorno. Fundo, cores do coro e animação do tema ficam como estão.
+      case 'songs.standard': {
+        const look = { upper: true, bold: true, font: 'Montserrat', size: 118, color: '#ffffff', align: 'center', valign: 'center', shadow: true, outline: 2, outlineColor: '#000000', lineHeight: 1.25, margin: 6 }; let n = 0;
+        for (const song of db.songs) if (song.split !== 'manual' && song.split !== '2') { song.split = '2'; n++; }
+        db.settings.songSplit = '2'; db.themes.song = this.fixTheme({ ...db.themes.song, ...look }, 'song');
+        if (a.hymns) { db.themes.hymn = this.fixTheme({ ...db.themes.hymn, ...look, maxLines: 2 }, 'hymn'); for (const h of db.hymns) if (h.split && h.split !== '2') delete h.split; this.save('hymns'); }
+        this.save('songs'); this.save('settings'); this.save('themes'); this.refreshDeck(); return { ok: true, songs: n };
       }
       case 'song.delete': db.songs = db.songs.filter((s) => s.id !== a.id); this.save('songs'); return { ok: true };
       case 'songs.import': {
