@@ -370,6 +370,7 @@
 
   /* ---------- janelas ---------- */
   function openDlg(html, small) { var m = $('modal'); m.innerHTML = '<div class="dlg' + (small ? ' small' : '') + '">' + html + '</div>'; m.classList.add('on'); dlg = {}; var f = m.querySelector('[autofocus]'); if (f) f.focus(); return dlg; }
+  function nudgeDlg() { var box = $('modal').querySelector('.dlg'); if (box) box.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.012)' }, { transform: 'scale(1)' }], { duration: 180 }); }
   function closeDlg() { if (dlg && dlg.close) dlg.close(); dlg = null; $('modal').classList.remove('on'); $('modal').innerHTML = ''; }
   /* ---------- buscar letra na internet: resultado aqui mesmo, um clique salva ---------- */
   var found = { list: [], split: 'stanza', q: '' };
@@ -807,7 +808,8 @@
   var lastClick = null;
   document.addEventListener('click', function (e) {
     lastClick = e;
-    if (e.target.id === 'modal') { closeDlg(); return; }
+    // Clicar fora não fecha (perderia o que está sendo editado): a janela só pisca. Fecha apenas pelos botões dela.
+    if (e.target.id === 'modal') { nudgeDlg(); return; }
     var el = e.target.closest('[data-a]'); if (!el) return;
     var action = el.dataset.a;
     if (dlg && dlg.theme && /^(theme-|bg-|cu-)/.test(action)) { dlg.theme(action, el); return; }
@@ -839,7 +841,7 @@
     else if (t.id === 'itemtheme' && sel) DS.cmd('style.set', { deck: sel.id, preset: t.value }).then(function () { select(sel.spec, mark); });
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && dlg) { closeDlg(); return; }
+    if (e.key === 'Escape' && dlg) { e.preventDefault(); nudgeDlg(); return; }
     if (e.key === 'Enter' && e.target.id === 'culto-name') { $('modal').querySelector('[data-a="culto-ok"]').click(); return; }
     if (e.key === 'Enter' && e.target.id === 'qyt') { var link = e.target.value.trim(); if (link) DS.cmd('youtube.add', { url: link }).then(function (r) { if (r.ok) { e.target.value = ''; e.target.blur(); if ($('qculto').checked) DS.cmd('roteiro.add', { spec: { type: 'media', id: r.id } }); quickAdded([r.id]); } }); return; }
     if (e.ctrlKey && !dlg && (e.key === 'o' || e.key === 'O' || e.key === 'i' || e.key === 'I')) { e.preventDefault(); actions['quick-media']({ dataset: { k: /o/i.test(e.key) ? 'video' : 'image' } }); return; }

@@ -1,7 +1,7 @@
 {
- "build": 27,
+ "build": 28,
  "file": "app.zip",
- "sha256": "655d8672686346e646465acda8e57fce63087f64af7d5beddab7673ae70e3022",
+ "sha256": "fea1bdd2a8230ae7dacecd620519a61f895be8ac324cebf5ae842170780558bf",
  "date": "2026-12-29",
- "notes": "Celular e telas: os QR codes ficam ocultos e só um aparece por vez, para não ler o errado."
+ "notes": "As janelas não fecham mais ao clicar fora: só pelos botões de fechar, cancelar ou salvar."
 }
