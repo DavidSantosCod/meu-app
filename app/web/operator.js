@@ -374,7 +374,7 @@
   function hlText(s) { return !s.hl || !s.hl.length ? esc(s.text) : '<span>' + s.text.split(/(\s+)/).map(function (w) { return s.hl.indexOf(Stage.bare(w)) >= 0 && w.trim() ? '<u class="hlw">' + esc(w) + '</u>' : esc(w); }).join('') + '</span>'; }
   var KIND = { song: 'Música', hymn: 'Harpa Cristã', bible: 'Bíblia', ppt: 'PowerPoint', gslides: 'Google Slides', pdf: 'PDF', text: 'Texto' }, MKIND = { image: 'Imagem', video: 'Vídeo', audio: 'Áudio', youtube: 'YouTube', stream: 'Link · abre no navegador' };
   /** Este item do culto é o que está na tela agora? */
-  function itemLive(item) { return !!S && (item.spec.type === 'ppt' || item.spec.type === 'gslides' ? S.ppt.active && S.ppt.item === item.id && S.mode === 'hide' : S.ppt.active && S.ppt.kind === 'stream' && S.mode === 'hide' ? item.spec.type === 'media' && item.spec.id === S.ppt.media : !!S.deck && specKey(item.spec) === specKey(S.deck.spec)); }
+  function itemLive(item) { return !!S && (item.spec.type === 'ppt' || item.spec.type === 'gslides' ? S.ppt.active && S.ppt.item === item.id && S.mode === 'hide' : S.ppt.active && S.mode === 'hide' ? S.ppt.kind === 'stream' && item.spec.type === 'media' && item.spec.id === S.ppt.media : !!S.deck && specKey(item.spec) === specKey(S.deck.spec)); }
   /** Lista grande do culto no meio da tela: tudo o que vai ser projetado, na ordem, e os botões para adicionar. */
   function renderBoard(head, grid) {
     if (!db) return;
@@ -382,16 +382,61 @@
     var m = bg && (bg.type === 'image' || bg.type === 'video') && db.media.filter(function (x) { return x.id === bg.media; })[0];
     var thumb = !bg ? '<span class="bt none">—</span>' : m ? (m.kind === 'image' ? '<span class="bt"><img src="/media/' + esc(m.id) + '"></span>' : '<span class="bt"><video muted preload="metadata" src="/media/' + esc(m.id) + '#t=1"></video></span>') : '<span class="bt" style="background:' + Stage.swatch(bg) + '"></span>';
     var hh = '<h2>' + cultoFace(c, 'span', 'bi') + esc(c.name) + '<small>' + esc(when || 'sem dia marcado') + '</small></h2>' + (db.roteiro.length ? '<button class="g" data-a="rot-clear">Esvaziar lista</button>' : '') + '<button data-a="culto-dlg" data-m="rename">⚙ Configurar culto</button>';
-    var h = '<div class="bhint">O que vai ser projetado neste culto, na ordem. <b>Clique</b> num item para ver os slides ou em <b>▶</b> para projetar.</div>' +
-      '<div class="bitem wallrow' + (!S.deck && S.mode === 'show' && bg ? ' live' : '') + '"><span class="bn">⌂</span>' + thumb + '<div class="bx"><b>Tela do culto</b><small>' + (bg ? 'Fica projetada quando não há letra no ar' + (m ? ' · ' + esc(m.name) : '') : 'Nenhum fundo escolhido: fica preto quando não há letra no ar') + '</small></div><button data-a="culto-dlg" data-m="rename">' + (bg ? 'Trocar fundo' : 'Escolher fundo') + '</button><button class="p" data-a="cmd" data-c="home" title="Voltar para a tela do culto (T)">▶</button></div>' +
+    var h = '<div class="bhint">O que vai ser projetado neste culto, na ordem. <b>Clique</b> num item para abrir os slides. <b>▷ Prévia</b> mostra só aqui; <b>▶ Projetar</b> manda para a tela. Os dois sem sair da lista.</div>' +
+      '<div class="bitem wallrow' + (!S.deck && S.mode === 'show' && bg ? ' live' : '') + '"><span class="bn">⌂</span>' + thumb + '<div class="bx"><b>Tela do culto</b><small>' + (bg ? 'Fica projetada quando não há letra no ar' + (m ? ' · ' + esc(m.name) : '') : 'Nenhum fundo escolhido: fica preto quando não há letra no ar') + '</small></div><button data-a="culto-dlg" data-m="rename">' + (bg ? 'Trocar fundo' : 'Escolher fundo') + '</button><button class="p two" data-a="cmd" data-c="home" title="Voltar para a tela do culto (T)">▶<small>Projetar</small></button></div>' +
       db.roteiro.map(function (item, i) {
         var md = item.spec.type === 'media' && db.media.filter(function (x) { return x.id === item.spec.id; })[0], t = rotThumb(item).replace('class="thumb"', 'class="bt"');
         if (t.indexOf('<i') === 0) t = '<span class="bt none">' + (ICON[item.spec.type] || '') + '</span>';
-        return '<div class="bitem' + (itemLive(item) ? ' live' : '') + (addedIds.indexOf(item.id) >= 0 ? ' new' : '') + (item.id === lastRot ? ' last' : '') + '" draggable="true" data-a="rot" data-id="' + esc(item.id) + '"><span class="bn">' + (i + 1) + '</span>' + t + '<div class="bx"><b>' + esc(itemName(item)) + '</b><small>' + (md ? MKIND[md.kind] || 'Mídia' : item.spec.type === 'media' ? 'Arquivo não encontrado' : KIND[item.spec.type] || '') + (itemLive(item) ? ' · NO AR' : '') + '</small></div><button class="g" data-a="rot-move" data-d="-1" data-id="' + esc(item.id) + '" title="Subir"' + (i ? '' : ' disabled') + '>▲</button><button class="g" data-a="rot-move" data-d="1" data-id="' + esc(item.id) + '" title="Descer"' + (i < db.roteiro.length - 1 ? '' : ' disabled') + '>▼</button><button class="g" data-a="rot-del" data-id="' + esc(item.id) + '" title="Tirar da lista">✕</button><button class="p" data-a="rot-go" data-id="' + esc(item.id) + '" title="Projetar">▶</button></div>';
+        return '<div class="bitem' + (itemLive(item) ? ' live' : '') + (addedIds.indexOf(item.id) >= 0 ? ' new' : '') + (item.id === lastRot ? ' last' : '') + '" draggable="true" data-a="rot" data-id="' + esc(item.id) + '"><span class="bn">' + (i + 1) + '</span>' + t + '<div class="bx"><b>' + esc(itemName(item)) + '</b><small>' + (md ? MKIND[md.kind] || 'Mídia' : item.spec.type === 'media' ? 'Arquivo não encontrado' : KIND[item.spec.type] || '') + (itemLive(item) ? ' · NO AR<span class="pos"></span>' : '') + '</small></div><button class="g" data-a="rot-move" data-d="-1" data-id="' + esc(item.id) + '" title="Subir"' + (i ? '' : ' disabled') + '>▲</button><button class="g" data-a="rot-move" data-d="1" data-id="' + esc(item.id) + '" title="Descer"' + (i < db.roteiro.length - 1 ? '' : ' disabled') + '>▼</button><button class="g" data-a="rot-del" data-id="' + esc(item.id) + '" title="Tirar da lista">✕</button><button class="two" data-a="rot-peek" data-id="' + esc(item.id) + '" title="Ver só aqui no painel, sem projetar">▷<small>Prévia</small></button><button class="p two" data-a="rot-go" data-id="' + esc(item.id) + '" title="Mandar para a projeção. A lista continua aberta">▶<small>Projetar</small></button></div>';
       }).join('') +
       '<div class="badd"><b>' + (db.roteiro.length ? '＋ Adicionar mais' : 'A lista está vazia. O que vai ter em ' + esc(c.name) + '?') + '</b><div>' + add('board-tab', 'data-t="songs"', '♪ Música') + add('board-tab', 'data-t="hymns"', 'H Harpa') + add('board-tab', 'data-t="bible"', '✝ Bíblia') + add('board-media', 'data-k="image"', '🖼 Imagem') + add('board-media', 'data-k="video"', '🎬 Vídeo') + add('board-media', 'data-k="audio"', '♫ Áudio') + add('board-tab', 'data-t="media"', '▣ Da Mídia') + add('attach-ppt', '', '📽 PowerPoint') + add('attach-pdf', '', '📄 PDF') + add('attach-link', '', '🔗 Link') + '</div><small>Em Música, Harpa e Mídia, use o <b>＋</b> ao lado do nome na lista da esquerda: o item aparece aqui na hora.</small></div>';
-    if (hh + h === renderBoard.last && grid.className === 'board') return;
-    renderBoard.last = hh + h; head.innerHTML = hh; grid.className = 'board'; grid.innerHTML = h;
+    if (hh + h !== renderBoard.last || grid.className !== 'board') { renderBoard.last = hh + h; head.innerHTML = hh; grid.className = 'board'; grid.innerHTML = h; }
+    boardMarks();
+  }
+  /** O que muda a toda hora na lista grande (slide atual, item em prévia), sem refazer as miniaturas. */
+  function boardMarks() {
+    var pos = $('grid').querySelector('.pos'), p = S.ppt, total = 0, now = 0;
+    if (pos) {
+      if (p.active && p.kind !== 'stream' && S.mode === 'hide') { total = p.total; now = p.slide; } else if (S.deck) { total = S.deck.slides.length; now = S.index + 1; }
+      var text = total > 1 ? now > 0 ? ' · ' + now + ' de ' + total : ' · fundo, sem letra' : ''; if (pos.textContent !== text) pos.textContent = text;
+    }
+    if (peek && !db.roteiro.some(function (x) { return x.id === peek.id; })) peekClose();
+    Array.prototype.forEach.call($('grid').querySelectorAll('[data-a="rot-peek"]'), function (b) { b.classList.toggle('on', !!peek && b.dataset.id === peek.id); });
+  }
+  /* Prévia embaixo da lista grande: mostra o item só no painel, com a lista aberta. */
+  var peek = null;
+  function peekClose() { if (!peek) return; if (peek.stage) peek.stage.destroy(); peek = null; clearInterval(ytTimer); var box = $('peek'); if (box) box.remove(); Array.prototype.forEach.call(document.querySelectorAll('[data-a="rot-peek"].on'), function (b) { b.classList.remove('on'); }); }
+  function peekOpen(item) {
+    peekClose();
+    var me = peek = { id: item.id, at: item.index || 0, deck: null, stage: null }, box = document.createElement('div'); box.id = 'peek'; $('grid').parentNode.insertBefore(box, $('grid').nextSibling);
+    box.innerHTML = '<div id="pk-view"></div><div id="pk-side"><h5>Prévia · só aqui</h5><b>' + esc(itemName(item)) + '</b><p class="mu" id="pk-note"></p><div class="tools" id="pk-nav"></div><div class="tools"><button class="p" data-a="rot-go" data-id="' + esc(item.id) + '">▶ Projetar</button><button data-a="peek-close">Fechar prévia</button></div></div>';
+    boardMarks();
+    var row = $('grid').querySelector('[data-a="rot-peek"].on'); if (row) row.closest('.bitem').scrollIntoView({ block: 'nearest' });
+    if (item.spec.type === 'ppt' || item.spec.type === 'gslides') { peekDraw(item); return; }
+    DS.get('/api/deck?spec=' + encodeURIComponent(JSON.stringify(item.spec))).then(function (deck) {
+      if (peek !== me) return;
+      if (deck.error) { $('pk-note').textContent = deck.error; return; }
+      me.deck = deck; peekDraw(item);
+    });
+  }
+  function peekDraw(item) {
+    var view = $('pk-view'), note = $('pk-note'), nav = $('pk-nav'), deck = peek.deck, total = 1, h = '';
+    if (!deck) {
+      if (S.ppt.active && S.ppt.item === item.id && S.ppt.thumbs) { total = S.ppt.thumbs; peek.at = Math.max(0, Math.min(total - 1, peek.at)); h = '<img src="/ppt/' + (peek.at + 1) + '.png?' + encodeURIComponent(S.ppt.file) + '">'; }
+      else { h = item.cover ? '<img src="/capa/' + esc(item.cover) + '">' : '<span>' + (ICON[item.spec.type] || '') + '</span>'; note.textContent = 'Aqui aparece só a capa. Os outros slides aparecem depois que a apresentação for aberta na tela.'; }
+      view.innerHTML = h;
+    } else {
+      total = deck.slides.length; peek.at = Math.max(0, Math.min(total - 1, peek.at));
+      var m = deck.slides[0] && deck.slides[0].media, k = m && m.kind;
+      if (k === 'video' || k === 'audio') { view.innerHTML = '<' + k + ' controls muted' + (k === 'video' ? ' autoplay loop playsinline' : '') + ' src="/media/' + esc(m.id) + '"></' + k + '>'; note.textContent = 'Começa sem som. Se ligar o alto-falante, o som sai neste computador.'; }
+      else if (k === 'youtube') { view.innerHTML = ytPreview(m); ytWatch(m, false); note.textContent = 'Toca sem som, só aqui.'; }
+      else if (k === 'stream') { view.innerHTML = '<span>🔗</span>'; note.textContent = 'Este link abre no navegador quando for projetado, por isso não tem prévia.'; }
+      else {
+        if (!peek.stage) { view.innerHTML = ''; peek.stage = Stage(view, {}); }
+        var v = Stage.view({ deck: deck, index: peek.at, mode: 'show', trans: S.trans, fade: S.fade }, 0); v.video = { playing: true, t0: DS.now(), pos: 0 }; peek.stage.update(v);
+      }
+    }
+    nav.innerHTML = total > 1 ? '<button data-a="peek-step" data-d="-1"' + (peek.at ? '' : ' disabled') + '>◀</button><span>' + (peek.at + 1) + ' de ' + total + '</span><button data-a="peek-step" data-d="1"' + (peek.at < total - 1 ? '' : ' disabled') + '>▶</button>' : '';
   }
   /** Itens que acabaram de entrar na lista piscam por alguns segundos, para dar para ver onde foram parar. */
   var addedIds = [], knownIds = null, knownCulto = '';
@@ -405,6 +450,7 @@
   }
   function renderMid() {
     if (!S) return;
+    if (peek && !onBoard()) peekClose();
     mediaPreview();
     var head = $('midhead'), grid = $('grid'), h = '';
     if (tab === 'bible' && bibleNav && db) { renderBibleNav(head, grid); return; }
@@ -1115,7 +1161,10 @@
       var q = qt, dk = q.g.deck; clearTimeout(qtSend.t);
       DS.cmd('preset.save', { name: dk.title.slice(0, 60), theme: q.t }).then(function (r) { if (!r.ok) return; return DS.cmd('style.set', { deck: dk.id, preset: r.id }).then(function () { return DS.cmd('theme.set', { kind: q.g.kind, theme: JSON.parse(q.orig) }); }).then(loadDb).then(function () { qtLoad(); if (sel) select(sel.spec, mark); toast('Este visual agora é só de “' + dk.title + '”'); }); });
     },
-    'rot-go': function (el) { lastRot = el.dataset.id; DS.cmd('roteiro.open', { id: el.dataset.id }); },
+    'rot-peek': function (el) { if (peek && peek.id === el.dataset.id) { peekClose(); return; } var item = db.roteiro.find(function (x) { return x.id === el.dataset.id; }); if (item) peekOpen(item); },
+    'peek-close': function () { peekClose(); },
+    'peek-step': function (el) { var item = peek && db.roteiro.find(function (x) { return x.id === peek.id; }); if (!item) return; peek.at += +el.dataset.d; peekDraw(item); },
+    'rot-go': function (el) { lastRot = el.dataset.id; if (onBoard() && tab === 'ppt') { tab = 'songs'; renderTabs(); renderPanel(); } if (peek && el.closest('#peek')) peekClose(); DS.cmd('roteiro.open', { id: el.dataset.id }); },
     'rot-move': function (el) { var items = db.roteiro.slice(), i = items.findIndex(function (x) { return x.id === el.dataset.id; }), to = i + (+el.dataset.d); if (i < 0 || to < 0 || to >= items.length) return; items.splice(to, 0, items.splice(i, 1)[0]); db.roteiro = items; renderRot(); DS.cmd('roteiro.set', { items: items }); },
     'culto-board': function () { fromBoard = true; bibleNav = ''; if (tab === 'ppt' || tab === 'bible') { tab = 'songs'; renderPanel(); } select(null); renderPanelMarks(); },
     'board-tab': function (el) { actions.tab(el); },
@@ -1421,9 +1470,10 @@
     renderHead(); renderQuick(); renderTabs(); renderPanel();
     if (local && db.build > db.seenBuild) setTimeout(function () { newsDlg(false); }, 900);
     DS.connect(function (s) {
-      var before = S; S = s;
+      // Projetou com a lista grande aberta: ela continua aberta; o item só fica marcado NO AR.
+      var before = S, keep = !!before && onBoard(); S = s;
       // Se o item no ar mudou por outro aparelho (celular), acompanha no meio da tela.
-      if (s.deck && (!before || !before.deck || before.deck.id !== s.deck.id) && (!sel || sel.id !== s.deck.id) && !typing()) { sel = s.deck; mark = -1; if (s.deck.type === 'bible') bibleBook = s.deck.spec.b; bibleNav = ''; renderPanelMarks(); }
+      if (!keep && s.deck && (!before || !before.deck || before.deck.id !== s.deck.id) && (!sel || sel.id !== s.deck.id) && !typing()) { sel = s.deck; mark = -1; if (s.deck.type === 'bible') bibleBook = s.deck.spec.b; bibleNav = ''; renderPanelMarks(); }
       else if (sel && s.deck && sel.id === s.deck.id) sel = s.deck;
       renderState();
     }, function (name) {

@@ -1,7 +1,7 @@
 {
- "build": 52,
+ "build": 53,
  "file": "app.zip",
- "sha256": "ee962fbe16886b510384589fcd6fa17590b966c81e928beac3f4ee72942e5b1b",
+ "sha256": "94318969e417366fd6dec0cc7a470dee81a5bcb94eb964117df6ae31614a8af1",
  "date": "2026-12-30",
- "notes": "Capa do PowerPoint na lista do culto e janela de novidades depois de cada atualização."
+ "notes": "Prévia e Projetar em cada item da lista do culto, sem sair da lista."
 }
