@@ -85,7 +85,7 @@ button.p,button.on,button.w{color:#fff}
     else if (picked) {
       h += '<div class="row"><button data-back="1">← Voltar</button><button data-addr="1">+ Culto</button></div><h3>' + esc(picked.title) + '</h3>' + slideList(picked, S.deck && S.deck.id === picked.id ? S.index : -1);
     } else if (tab === 'r') {
-      h += db.roteiro.length ? db.roteiro.map(function (item) { return '<div class="it" data-rot="' + esc(item.id) + '"><i>' + ({ song: '♪', hymn: 'H', bible: '✝', media: '▣', pdf: '📄', ppt: 'P', text: 'T' }[item.spec.type] || '') + '</i><span>' + esc(item.title) + '</span></div>'; }).join('') : '<p class="mu">O culto de hoje está vazio. Monte no computador ou adicione itens pelas outras abas.</p>';
+      h += db.roteiro.length ? db.roteiro.map(function (item) { return '<div class="it" data-rot="' + esc(item.id) + '"><i>' + ({ song: '♪', hymn: 'H', bible: '✝', media: '▣', pdf: '📄', ppt: 'P', gslides: '🔗', text: 'T' }[item.spec.type] || '') + '</i><span>' + esc(item.title) + '</span></div>'; }).join('') : '<p class="mu">O culto de hoje está vazio. Monte no computador ou adicione itens pelas outras abas.</p>';
     } else if (tab === 'm' || tab === 'h') {
       h += '<input id="q" placeholder="' + (tab === 'm' ? 'Buscar música' : 'Número ou título do hino') + '" value="' + esc(query) + '" ' + (tab === 'h' ? 'inputmode="search"' : '') + '><div id="list" style="margin-top:10px"></div>';
     } else if (tab === 'b') {

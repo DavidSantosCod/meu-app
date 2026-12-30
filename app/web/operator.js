@@ -6,7 +6,7 @@
   var tab = 'songs', sel = null, mark = -1, query = { songs: '', hymns: '', bible: '' }, bibleBook = -1, bibleNav = '', alertTpl = '', alertVals = {}, hits = null, dlg = null, dragId = null;
   var liveStage = Stage($('pvlive'), { still: false, onTube: function (x) { tubeNote(x); } }), nextStage = Stage($('pvnext'), { still: true, thumb: true });
   var TABS = [['songs', 'Músicas'], ['hymns', 'Harpa'], ['bible', 'Bíblia'], ['media', 'Mídia'], ['ppt', 'PPT e PDF'], ['raffle', 'Sorteio'], ['notes', 'Avisos']];
-  var ICON = { song: '♪', hymn: 'H', bible: '✝', media: '▣', pdf: '📄', ppt: 'P', text: 'T' };
+  var ICON = { song: '♪', hymn: 'H', bible: '✝', media: '▣', pdf: '📄', ppt: 'P', gslides: '🔗', text: 'T' };
 
   function toast(text, bad) { var t = $('toast'); t.textContent = text; t.className = bad ? 'err' : ''; t.style.display = 'block'; clearTimeout(toast.timer); toast.timer = setTimeout(function () { t.style.display = 'none'; }, bad ? 5000 : 2200); }
   /** Confirmação de que salvou: faixa verde no alto, por cima de tudo. */
@@ -94,7 +94,7 @@
   }
   /** Prepara um ou mais PDFs; o arquivo original não é alterado e nem precisa continuar no computador. */
   var pdfBusy = '';
-  function addPdfs(files, culto) {
+  function addPdfs(files, culto, stay) {
     if (pdfBusy) { toast('Ainda estou preparando o outro PDF. Espere terminar.', true); return; }
     var say = function (text) { pdfBusy = text; if ($('pdfbusy')) $('pdfbusy').textContent = text; else if ($('pdfs')) $('pdfs').innerHTML = pdfRows(); }, last = '', chain = Promise.resolve();
     files.forEach(function (f) {
@@ -102,9 +102,9 @@
         .then(function (r) { last = r.id; if (culto) return DS.cmd('roteiro.add', { spec: { type: 'pdf', id: r.id } }); })
         .catch(function (e) { toast(f.name + ': ' + (e && e.message || 'não consegui abrir.'), true); });
     });
-    chain.then(loadDb).then(function () { pdfBusy = ''; if (!last) { if ($('pdfs')) $('pdfs').innerHTML = pdfRows(); return; } if (culto && onBoard()) { renderRot(); toast('PDF adicionado ao culto'); return; } tab = 'ppt'; renderTabs(); select({ type: 'pdf', id: last }); renderPanel(); renderRot(); toast('PDF pronto. F5 projeta; as setas passam as páginas.'); });
+    chain.then(loadDb).then(function () { pdfBusy = ''; if (!last) { if ($('pdfs')) $('pdfs').innerHTML = pdfRows(); return; } if (culto && (stay || onBoard())) { renderRot(); toast('PDF adicionado ao culto'); return; } tab = 'ppt'; renderTabs(); select({ type: 'pdf', id: last }); renderPanel(); renderRot(); toast('PDF pronto. F5 projeta; as setas passam as páginas.'); });
   }
-  function pickPdf(culto) { var i = document.createElement('input'); i.type = 'file'; i.accept = '.pdf,application/pdf'; i.multiple = true; i.onchange = function () { if (i.files.length) addPdfs(Array.prototype.slice.call(i.files), culto); }; i.click(); }
+  function pickPdf(culto, stay) { var i = document.createElement('input'); i.type = 'file'; i.accept = '.pdf,application/pdf'; i.multiple = true; i.onchange = function () { if (i.files.length) addPdfs(Array.prototype.slice.call(i.files), culto, stay); }; i.click(); }
   function renderList() {
     var box = $('list'); if (!box || !db) return;
     var q, h = '';
@@ -262,11 +262,13 @@
   }
   /** Letra do quadro com as palavras em destaque sublinhadas. */
   function hlText(s) { return !s.hl || !s.hl.length ? esc(s.text) : '<span>' + s.text.split(/(\s+)/).map(function (w) { return s.hl.indexOf(Stage.bare(w)) >= 0 && w.trim() ? '<u class="hlw">' + esc(w) + '</u>' : esc(w); }).join('') + '</span>'; }
-  var KIND = { song: 'Música', hymn: 'Harpa Cristã', bible: 'Bíblia', ppt: 'PowerPoint', pdf: 'PDF', text: 'Texto' }, MKIND = { image: 'Imagem', video: 'Vídeo', audio: 'Áudio', youtube: 'YouTube', stream: 'Streaming' };
+  var KIND = { song: 'Música', hymn: 'Harpa Cristã', bible: 'Bíblia', ppt: 'PowerPoint', gslides: 'Google Slides', pdf: 'PDF', text: 'Texto' }, MKIND = { image: 'Imagem', video: 'Vídeo', audio: 'Áudio', youtube: 'YouTube', stream: 'Link · abre no navegador' };
+  /** Este item do culto é o que está na tela agora? */
+  function itemLive(item) { return !!S && (item.spec.type === 'ppt' || item.spec.type === 'gslides' ? S.ppt.active && S.ppt.item === item.id && S.mode === 'hide' : S.ppt.active && S.ppt.kind === 'stream' && S.mode === 'hide' ? item.spec.type === 'media' && item.spec.id === S.ppt.media : !!S.deck && specKey(item.spec) === specKey(S.deck.spec)); }
   /** Lista grande do culto no meio da tela: tudo o que vai ser projetado, na ordem, e os botões para adicionar. */
   function renderBoard(head, grid) {
     if (!db) return;
-    var c = cultoNow(), when = cultoWhen(c), bg = c.wall && c.wall.bg && c.wall.bg.type !== 'none' ? c.wall.bg : null, liveKey = S.deck ? specKey(S.deck.spec) : '', add = function (a, extra, label) { return '<button data-a="' + a + '" ' + extra + '>' + label + '</button>'; };
+    var c = cultoNow(), when = cultoWhen(c), bg = c.wall && c.wall.bg && c.wall.bg.type !== 'none' ? c.wall.bg : null, add = function (a, extra, label) { return '<button data-a="' + a + '" ' + extra + '>' + label + '</button>'; };
     var m = bg && (bg.type === 'image' || bg.type === 'video') && db.media.filter(function (x) { return x.id === bg.media; })[0];
     var thumb = !bg ? '<span class="bt none">—</span>' : m ? (m.kind === 'image' ? '<span class="bt"><img src="/media/' + esc(m.id) + '"></span>' : '<span class="bt"><video muted preload="metadata" src="/media/' + esc(m.id) + '#t=1"></video></span>') : '<span class="bt" style="background:' + Stage.swatch(bg) + '"></span>';
     var hh = '<h2><span class="bi" style="background:' + (c.color || '#5d6d7e') + '">' + cultoIcon(c) + '</span>' + esc(c.name) + '<small>' + esc(when || 'sem dia marcado') + '</small></h2>' + (db.roteiro.length ? '<button class="g" data-a="rot-clear">Esvaziar lista</button>' : '') + '<button data-a="culto-dlg" data-m="rename">⚙ Configurar culto</button>';
@@ -275,9 +277,9 @@
       db.roteiro.map(function (item, i) {
         var md = item.spec.type === 'media' && db.media.filter(function (x) { return x.id === item.spec.id; })[0], t = rotThumb(item).replace('class="thumb"', 'class="bt"');
         if (t.indexOf('<i') === 0) t = '<span class="bt none">' + (ICON[item.spec.type] || '') + '</span>';
-        return '<div class="bitem' + (specKey(item.spec) === liveKey ? ' live' : '') + (addedIds.indexOf(item.id) >= 0 ? ' new' : '') + (item.id === lastRot ? ' last' : '') + '" draggable="true" data-a="rot" data-id="' + esc(item.id) + '"><span class="bn">' + (i + 1) + '</span>' + t + '<div class="bx"><b>' + esc(item.title) + '</b><small>' + (md ? MKIND[md.kind] || 'Mídia' : item.spec.type === 'media' ? 'Arquivo não encontrado' : KIND[item.spec.type] || '') + (specKey(item.spec) === liveKey ? ' · NO AR' : '') + '</small></div><button class="g" data-a="rot-move" data-d="-1" data-id="' + esc(item.id) + '" title="Subir"' + (i ? '' : ' disabled') + '>▲</button><button class="g" data-a="rot-move" data-d="1" data-id="' + esc(item.id) + '" title="Descer"' + (i < db.roteiro.length - 1 ? '' : ' disabled') + '>▼</button><button class="g" data-a="rot-del" data-id="' + esc(item.id) + '" title="Tirar da lista">✕</button><button class="p" data-a="rot-go" data-id="' + esc(item.id) + '" title="Projetar">▶</button></div>';
+        return '<div class="bitem' + (itemLive(item) ? ' live' : '') + (addedIds.indexOf(item.id) >= 0 ? ' new' : '') + (item.id === lastRot ? ' last' : '') + '" draggable="true" data-a="rot" data-id="' + esc(item.id) + '"><span class="bn">' + (i + 1) + '</span>' + t + '<div class="bx"><b>' + esc(item.title) + '</b><small>' + (md ? MKIND[md.kind] || 'Mídia' : item.spec.type === 'media' ? 'Arquivo não encontrado' : KIND[item.spec.type] || '') + (itemLive(item) ? ' · NO AR' : '') + '</small></div><button class="g" data-a="rot-move" data-d="-1" data-id="' + esc(item.id) + '" title="Subir"' + (i ? '' : ' disabled') + '>▲</button><button class="g" data-a="rot-move" data-d="1" data-id="' + esc(item.id) + '" title="Descer"' + (i < db.roteiro.length - 1 ? '' : ' disabled') + '>▼</button><button class="g" data-a="rot-del" data-id="' + esc(item.id) + '" title="Tirar da lista">✕</button><button class="p" data-a="rot-go" data-id="' + esc(item.id) + '" title="Projetar">▶</button></div>';
       }).join('') +
-      '<div class="badd"><b>' + (db.roteiro.length ? '＋ Adicionar mais' : 'A lista está vazia. O que vai ter em ' + esc(c.name) + '?') + '</b><div>' + add('board-tab', 'data-t="songs"', '♪ Música') + add('board-tab', 'data-t="hymns"', 'H Harpa') + add('board-tab', 'data-t="bible"', '✝ Bíblia') + add('board-media', 'data-k="image"', '🖼 Imagem') + add('board-media', 'data-k="video"', '🎬 Vídeo') + add('board-media', 'data-k="audio"', '♫ Áudio') + add('board-tab', 'data-t="media"', '▣ Da Mídia') + add('board-pdf', '', '📄 PDF') + add('board-tab', 'data-t="ppt"', 'P PowerPoint') + '</div><small>Em Música, Harpa e Mídia, use o <b>＋</b> ao lado do nome na lista da esquerda: o item aparece aqui na hora.</small></div>';
+      '<div class="badd"><b>' + (db.roteiro.length ? '＋ Adicionar mais' : 'A lista está vazia. O que vai ter em ' + esc(c.name) + '?') + '</b><div>' + add('board-tab', 'data-t="songs"', '♪ Música') + add('board-tab', 'data-t="hymns"', 'H Harpa') + add('board-tab', 'data-t="bible"', '✝ Bíblia') + add('board-media', 'data-k="image"', '🖼 Imagem') + add('board-media', 'data-k="video"', '🎬 Vídeo') + add('board-media', 'data-k="audio"', '♫ Áudio') + add('board-tab', 'data-t="media"', '▣ Da Mídia') + add('attach-ppt', '', '📽 PowerPoint') + add('attach-pdf', '', '📄 PDF') + add('attach-link', '', '🔗 Link') + '</div><small>Em Música, Harpa e Mídia, use o <b>＋</b> ao lado do nome na lista da esquerda: o item aparece aqui na hora.</small></div>';
     if (hh + h === renderBoard.last && grid.className === 'board') return;
     renderBoard.last = hh + h; head.innerHTML = hh; grid.className = 'board'; grid.innerHTML = h;
   }
@@ -344,9 +346,8 @@
     noticeAdded(); renderTabs(); if ($('qcn') && $('qcn').textContent !== cultoName()) $('qcn').textContent = cultoName();
     var plus = document.querySelector('#midhead [data-a="add-sel"]'); if (plus) plus.textContent = '＋ ' + cultoName();
     if (S && onBoard()) renderMid();
-    var liveKey = S && S.deck ? specKey(S.deck.spec) : '';
     var c = db.cultos, hint = 'Vazio. Use o botão ＋ nas listas (músicas, harpa, mídia) para montar a lista. Arraste para mudar a ordem; clique duplo projeta.';
-    var rotHtml = '<h4><span>CULTO ESCOLHIDO</span><button class="g" data-a="culto-board">Abrir lista grande</button></h4><div class="cultos">' + c.list.map(function (x) { var on = x.id === c.active, col = x.color || '#5d6d7e', when = cultoWhen(x); return '<button data-a="culto-pick" data-id="' + esc(x.id) + '" class="' + (on ? 'on' : '') + '" style="--cc:' + col + '" title="' + esc(x.name + (when ? ' — ' + when : '')) + '"><i>' + (x.icon || esc((x.name.replace(/^culto (de |da |do )?/i, '') || x.name).trim().charAt(0).toUpperCase())) + '</i><b>' + esc(x.name) + '</b><small>' + esc(when || 'sem dia marcado') + ' · ' + x.count + (x.count === 1 ? ' item' : ' itens') + '</small></button>'; }).join('') + '</div><div class="tools" style="display:flex;gap:4px;justify-content:flex-end"><button class="g" data-a="culto-dlg" data-m="new" title="Novo culto">＋ Novo</button><button class="g" data-a="culto-dlg" data-m="rename" title="Configurar o culto escolhido: nome, dias, semanas do mês, ícone e tela padrão">⚙ Configurar</button><button class="g" data-a="culto-del" title="Excluir este culto">🗑</button></div><h4><span>O QUE VAI SER PROJETADO</span></h4>' + (db.roteiro.map(function (item) { return '<div class="row' + (addedIds.indexOf(item.id) >= 0 ? ' new' : '') + (specKey(item.spec) === liveKey ? ' sel' : '') + '" draggable="true" data-a="rot" data-id="' + esc(item.id) + '">' + rotThumb(item) + '<b title="' + esc(item.title) + '">' + esc(item.title) + '</b><button class="g" data-a="rot-del" data-id="' + esc(item.id) + '">✕</button></div>'; }).join('') || '<p class="mu">' + hint + '</p>');
+    var rotHtml = '<h4><span>CULTO ESCOLHIDO</span><button class="g" data-a="culto-board">Abrir lista grande</button></h4><div class="cultos">' + c.list.map(function (x) { var on = x.id === c.active, col = x.color || '#5d6d7e', when = cultoWhen(x); return '<button data-a="culto-pick" data-id="' + esc(x.id) + '" class="' + (on ? 'on' : '') + '" style="--cc:' + col + '" title="' + esc(x.name + (when ? ' — ' + when : '')) + '"><i>' + (x.icon || esc((x.name.replace(/^culto (de |da |do )?/i, '') || x.name).trim().charAt(0).toUpperCase())) + '</i><b>' + esc(x.name) + '</b><small>' + esc(when || 'sem dia marcado') + ' · ' + x.count + (x.count === 1 ? ' item' : ' itens') + '</small></button>'; }).join('') + '</div><div class="tools" style="display:flex;gap:4px;justify-content:flex-end"><button class="g" data-a="culto-dlg" data-m="new" title="Novo culto">＋ Novo</button><button class="g" data-a="culto-dlg" data-m="rename" title="Configurar o culto escolhido: nome, dias, semanas do mês, ícone e tela padrão">⚙ Configurar</button><button class="g" data-a="culto-del" title="Excluir este culto">🗑</button></div><h4><span>O QUE VAI SER PROJETADO</span><button class="g" data-a="attach" title="Pôr uma apresentação, um PDF ou um link nesta lista">📎 Anexar</button></h4>' + (db.roteiro.map(function (item) { return '<div class="row' + (addedIds.indexOf(item.id) >= 0 ? ' new' : '') + (itemLive(item) ? ' sel' : '') + '" draggable="true" data-a="rot" data-id="' + esc(item.id) + '">' + rotThumb(item) + '<b title="' + esc(item.title) + '">' + esc(item.title) + '</b><button class="g" data-a="rot-del" data-id="' + esc(item.id) + '">✕</button></div>'; }).join('') || '<p class="mu">' + hint + '</p>');
     // Só redesenha quando muda: as miniaturas de vídeo não ficam recarregando a cada atualização.
     if (rotHtml !== renderRot.last) { renderRot.last = rotHtml; $('rot').innerHTML = rotHtml; }
   }
@@ -372,6 +373,16 @@
   function openDlg(html, small) { var m = $('modal'); m.innerHTML = '<div class="dlg' + (small ? ' small' : '') + '">' + html + '</div>'; m.classList.add('on'); dlg = {}; var f = m.querySelector('[autofocus]'); if (f) f.focus(); return dlg; }
   function nudgeDlg() { var box = $('modal').querySelector('.dlg'); if (box) box.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.012)' }, { transform: 'scale(1)' }], { duration: 180 }); }
   function closeDlg() { if (dlg && dlg.close) dlg.close(); dlg = null; $('modal').classList.remove('on'); $('modal').innerHTML = ''; }
+  /** Anexar à lista do culto: PowerPoint, PDF ou link. */
+  function attachDlg(only) {
+    var link = only === 'link';
+    openDlg('<h3><span>' + (link ? 'Anexar link' : 'Anexar') + ' em ' + esc(cultoName()) + '</span><button class="g" data-a="close">✕</button></h3><div class="body">' +
+      (link ? '' : '<div class="att"><button data-a="attach-ppt"><i>📽</i><b>PowerPoint</b><small>.pptx, .ppt, .odp</small></button><button data-a="attach-pdf"><i>📄</i><b>PDF</b><small>cada página vira um slide</small></button></div><h5>Ou cole um link</h5>') +
+      '<label class="f"><span>Link</span><input id="at-url" autofocus placeholder="Google Slides, Canva, YouTube, Netflix…" style="flex:1"></label><label class="f"><span>Nome na lista</span><input id="at-name" placeholder="Opcional" style="flex:1"></label><p class="mu" style="line-height:1.55">O link precisa de internet na hora do culto. Google Slides e YouTube abrem no próprio programa; os outros sites abrem no navegador deste computador.</p></div><div class="foot"><button data-a="close">Cancelar</button><button class="p" data-a="attach-link-go">Anexar link</button></div>', true);
+  }
+  function attachPpt(paths) {
+    DS.cmd('ppt.pick.culto', paths ? { paths: paths } : {}).then(function (r) { if (r.ok && r.added) loadDb().then(function () { renderRot(); toast((r.added > 1 ? r.added + ' apresentações anexadas: ' : 'Apresentação anexada: ') + cultoName()); }); else if (r.ok && !local) toast('Escolher arquivos só funciona no computador da projeção.', true); });
+  }
   /* ---------- buscar letra na internet: resultado aqui mesmo, um clique salva ---------- */
   var found = { list: [], split: '', q: '' };
   /** Divisão usada em música nova: a do padrão escolhido (2 linhas) ou por estrofe. */
@@ -741,7 +752,15 @@
     'live-edit': function () { var spec = S.deck.spec; if (S.deck.type === 'song') DS.get('/api/song?id=' + encodeURIComponent(spec.id)).then(function (x) { if (!x.error) songDlg(x); }); else DS.get('/api/hymn?n=' + spec.id).then(function (x) { if (!x.error) hymnDlg(x); }); },
     'ui-theme': function () { DS.cmd('settings.set', { uiTheme: db.settings.uiTheme === 'light' ? 'dark' : 'light' }); },
     'pdf-add': function () { pickPdf(false); },
-    'board-pdf': function () { pickPdf(true); },
+    attach: attachDlg,
+    'attach-pdf': function () { closeDlg(); pickPdf(true, true); },
+    'attach-ppt': function () { closeDlg(); attachPpt(); },
+    'attach-link': function () { if ($('at-url')) $('at-url').focus(); else attachDlg('link'); },
+    'attach-link-go': function (el) {
+      var url = $('at-url').value.trim(); if (!url) { $('at-url').focus(); return; }
+      el.disabled = true; el.textContent = 'Anexando…';
+      DS.cmd('link.add', { url: url, name: $('at-name').value }).then(function (r) { if (!r.ok) { if ($('at-url')) { el.disabled = false; el.textContent = 'Anexar link'; } return; } closeDlg(); loadDb().then(function () { renderRot(); toast(r.warn || 'Link anexado: ' + cultoName()); }); });
+    },
     'pdf-del': function (el) { var p = db.pdfs.filter(function (x) { return x.id === el.dataset.id; })[0]; if (!p || !confirm('Excluir “' + p.name + '” do programa e dos cultos? O arquivo PDF original não é apagado.')) return; DS.cmd('pdf.remove', { id: p.id }).then(function (r) { if (r.ok && sel && sel.type === 'pdf' && sel.spec.id === p.id) select(null); }); },
     'pdf-rename': function (el) { var p = db.pdfs.filter(function (x) { return x.id === el.dataset.id; })[0]; if (!p) return; openDlg('<h3><span>Renomear PDF</span><button class="g" data-a="close">✕</button></h3><div class="body"><input id="pdf-name" style="width:100%" value="' + esc(p.name) + '"></div><div class="foot"><button data-a="close">Cancelar</button><button class="p" data-a="pdf-rename-save" data-id="' + p.id + '">Salvar</button></div>', true); $('pdf-name').select(); },
     'pdf-rename-save': function (el) { DS.cmd('pdf.rename', { id: el.dataset.id, name: $('pdf-name').value }).then(function (r) { if (r.ok) { closeDlg(); saved('Salvo: agora se chama “' + r.name + '”'); if (sel && sel.type === 'pdf') select(sel.spec, mark); } }); },
@@ -845,7 +864,7 @@
     'smsg-off': function () { $('smsg').value = ''; DS.cmd('stage.msg', { text: '' }); },
     'free-go': function () { var text = $('free').value.trim(); if (text) project({ type: 'text', text: text }).then(function () { select({ type: 'text', text: text }); }); },
     'free-add': function () { var text = $('free').value.trim(); if (text) DS.cmd('roteiro.add', { spec: { type: 'text', text: text } }).then(function (r) { if (r.ok) toast('Adicionado: ' + cultoName()); }); },
-    rot: function (el) { lastRot = el.dataset.id; var item = db.roteiro.find(function (x) { return x.id === el.dataset.id; }); if (!item) return; if (item.spec.type === 'ppt') { tab = 'ppt'; renderTabs(); renderPanel(); } else select(item.spec, item.spec.type === 'bible' ? item.index : -1); },
+    rot: function (el) { lastRot = el.dataset.id; var item = db.roteiro.find(function (x) { return x.id === el.dataset.id; }); if (!item) return; if (item.spec.type === 'ppt' || item.spec.type === 'gslides') { if (S.ppt.active && S.ppt.item === item.id) { tab = 'ppt'; sel = null; renderTabs(); renderPanel(); renderMid(); } else { renderRot(); toast('Clique em ▶ (ou dê dois cliques) para abrir “' + item.title + '” na tela.'); } } else select(item.spec, item.spec.type === 'bible' ? item.index : -1); },
     'qt-size': function (el) { qt.t.size = Math.max(30, Math.min(260, qt.t.size + (+el.dataset.d))); $('qtsz').textContent = qt.t.size; qtSend(); },
     'qt-set': function (el) { qt.t[el.dataset.k] = el.dataset.v; if (el.dataset.k === 'valign') qt.t.posY = 0; if (el.dataset.k === 'align') qt.t.posX = 0; qtSend(); qtDraw(); },
     'qt-flip': function (el) { qt.t[el.dataset.k] = !qt.t[el.dataset.k]; qtSend(); qtDraw(); },
@@ -907,8 +926,9 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && dlg) { e.preventDefault(); nudgeDlg(); return; }
     if (e.key === 'Enter' && e.target.id === 'culto-name') { $('modal').querySelector('[data-a="culto-ok"]').click(); return; }
-    if (e.key === 'Enter' && e.target.id === 'qyt') { var link = e.target.value.trim(); if (link) DS.cmd('youtube.add', { url: link }).then(function (r) { if (r.ok) { e.target.value = ''; e.target.blur(); if ($('qculto').checked) DS.cmd('roteiro.add', { spec: { type: 'media', id: r.id } }); quickAdded([r.id]); } }); return; }
+    if (e.key === 'Enter' && e.target.id === 'qyt') { var link = e.target.value.trim(); if (/docs\.google\.com\/.*presentation/.test(link)) { DS.cmd('link.add', { url: link }).then(function (r) { if (r.ok) { e.target.value = ''; e.target.blur(); toast('Google Slides anexado: ' + cultoName()); } }); return; } if (link) DS.cmd('youtube.add', { url: link }).then(function (r) { if (r.ok) { e.target.value = ''; e.target.blur(); if ($('qculto').checked) DS.cmd('roteiro.add', { spec: { type: 'media', id: r.id } }); quickAdded([r.id]); } }); return; }
     if (e.ctrlKey && !dlg && (e.key === 'o' || e.key === 'O' || e.key === 'i' || e.key === 'I')) { e.preventDefault(); actions['quick-media']({ dataset: { k: /o/i.test(e.key) ? 'video' : 'image' } }); return; }
+    if (e.key === 'Enter' && (e.target.id === 'at-url' || e.target.id === 'at-name')) { e.preventDefault(); actions['attach-link-go'](document.querySelector('[data-a="attach-link-go"]')); return; }
     if (e.key === 'Enter' && e.target.id === 'yturl') { actions['yt-add'](); return; }
     if (e.key === 'Enter' && e.target.id === 'webq') { e.preventDefault(); findLyrics(); return; }
     if (e.key === 'Enter' && e.target.id === 'q') {
@@ -1076,15 +1096,16 @@
   /* ---------- arrastar e soltar arquivos na janela ---------- */
   var MEDIA_EXT = /\.(png|apng|jpe?g|jfif|gif|webp|bmp|avif|svg|ico|mp4|webm|mkv|mov|m4v|avi|ogv|mp3|wav|ogg|m4a|flac|aac)$/i;
   function dropFiles(files) {
-    var paths = [], texts = [], ppt = '', fontFiles = [], pdfs = files.filter(function (f) { return /\.pdf$/i.test(f.name); });
+    var paths = [], texts = [], ppt = '', ppts = [], fontFiles = [], pdfs = files.filter(function (f) { return /\.pdf$/i.test(f.name); });
     if (pdfs.length) { addPdfs(pdfs, $('qculto') && $('qculto').checked); if (pdfs.length === files.length) return; }
-    files.forEach(function (f) { var p = window.dsNative ? window.dsNative.pathOf(f) : ''; if (MEDIA_EXT.test(f.name)) { if (p) paths.push(p); } else if (/\.(ttf|otf|woff2?)$/i.test(f.name)) { if (p) fontFiles.push(p); } else if (/\.(txt|json)$/i.test(f.name)) texts.push(f); else if (/\.(pptx?|pps|ppsx|pptm|odp)$/i.test(f.name) && p) ppt = p; });
+    files.forEach(function (f) { var p = window.dsNative ? window.dsNative.pathOf(f) : ''; if (MEDIA_EXT.test(f.name)) { if (p) paths.push(p); } else if (/\.(ttf|otf|woff2?)$/i.test(f.name)) { if (p) fontFiles.push(p); } else if (/\.(txt|json)$/i.test(f.name)) texts.push(f); else if (/\.(pptx?|pps|ppsx|pptm|odp)$/i.test(f.name) && p) { ppt = p; ppts.push(p); } });
     if (fontFiles.length) DS.cmd('fonts.import', { paths: fontFiles }).then(function (r) { if (r.ok && r.added.length) { toast('Fonte importada: ' + r.added.join(', ')); loadDb(); } });
     if (!paths.length && !texts.length && !ppt && !fontFiles.length) { toast(window.dsNative ? 'Esse tipo de arquivo eu não sei usar.' : 'Arrastar imagens e vídeos só funciona no computador da projeção.', true); return; }
     var culto = $('qculto') && $('qculto').checked;
     if (paths.length) DS.cmd('media.add', { paths: paths }).then(function (r) { if (!r.ok || !r.ids) return; var chain = Promise.resolve(); if (culto) r.ids.forEach(function (id) { chain = chain.then(function () { return DS.cmd('roteiro.add', { spec: { type: 'media', id: id } }); }); }); chain.then(function () { quickAdded(r.ids); }); });
     if (texts.length) { var total = 0, chain2 = Promise.resolve(); texts.forEach(function (f) { chain2 = chain2.then(function () { return readText(f); }).then(function (text) { return DS.cmd('songs.import', { text: text, name: f.name, split: newSplit() }); }).then(function (r) { total += r.added || 0; }); }); chain2.then(function () { toast(total ? total + ' música(s) importada(s)' : 'Nenhuma música nova nesses arquivos.', !total); if (total) { tab = 'songs'; renderTabs(); loadDb().then(renderPanel); } }); }
-    if (ppt) DS.cmd('ppt.open', { path: ppt }).then(function () { tab = 'ppt'; renderTabs(); renderPanel(); });
+    if (ppts.length && onBoard()) attachPpt(ppts);
+    else if (ppt) DS.cmd('ppt.open', { path: ppt }).then(function () { tab = 'ppt'; renderTabs(); renderPanel(); });
   }
   var dragDepth = 0;
   document.addEventListener('dragenter', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) { dragDepth++; document.documentElement.classList.add('dropping'); } });

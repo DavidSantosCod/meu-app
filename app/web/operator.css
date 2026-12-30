@@ -180,3 +180,4 @@ html.resizing,html.resizing *{cursor:col-resize!important;user-select:none!impor
 .stz{margin-top:10px}.stp{display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;margin:5px 0}.stp b{flex:0 0 46px;text-align:center}.stp span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.stp.on{border-color:var(--accent);background:var(--sel)}.stp button{padding:5px 10px;font-size:13px}
 
 .cell.wait{border:2px dashed #ff8080}.cell.wait .n{color:#ff8080}.cell.wait:after{content:"A SEGUIR →";position:absolute;right:8px;top:4px;font-size:10px;font-weight:800;color:#ff8080}
+.att{display:flex;gap:10px}.att button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 10px}.att i{font-style:normal;font-size:28px}.att b{font-size:15px}.att small{color:var(--mute);font-weight:400}

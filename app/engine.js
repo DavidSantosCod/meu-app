@@ -51,6 +51,11 @@ const findWords = (keys, words) => { for (let i = 0; i + keys.length <= words.le
 const newId = () => crypto.randomBytes(6).toString('hex');
 const str = (v, max = 200000) => String(v == null ? '' : v).slice(0, max);
 
+/** Endereço de exibição de uma apresentação do Google Slides, ou '' se o link não for de uma. */
+function googleSlides(text) {
+  const m = /docs\.google\.com\/(?:a\/[^/]+\/)?presentation\/(?:u\/\d+\/)?d\/(e\/)?([\w-]{20,})/.exec(str(text, 1500));
+  return !m ? '' : m[1] ? `https://docs.google.com/presentation/d/e/${m[2]}/pub?start=false&loop=false&delayms=3600000` : `https://docs.google.com/presentation/d/${m[2]}/present`;
+}
 /** Aceita links de vídeo, de música (music.youtube.com), curtos (youtu.be), shorts, ao vivo e playlists. */
 function parseYoutube(text) {
   let url; try { url = new URL(/^https?:/i.test(text.trim()) ? text.trim() : 'https://' + text.trim()); } catch { return null; }
@@ -600,7 +605,7 @@ class Engine extends EventEmitter {
     });
     return out;
   }
-  resetPpt() { Object.assign(this.live.ppt, { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, media: '', playing: false }); }
+  resetPpt() { Object.assign(this.live.ppt, { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, media: '', playing: false, item: '' }); }
   /* ---------- streamings no navegador do computador ---------- */
   /** Abre (ou volta para) o streaming na tela do projetor. A projeção só sai da frente depois que a janela está no lugar. */
   async streamOpen(media) {
@@ -608,10 +613,11 @@ class Engine extends EventEmitter {
     if (!this.host.stream) return { error: 'Streaming só abre no aplicativo do Windows, no computador da projeção.' };
     if (ppt.busy) return { error: 'Ainda estou abrindo. Espere um instante.' };
     if (ppt.active && ppt.kind === 'stream' && ppt.media === media.id) return this.command('ppt.back');
+    if (ppt.active && ppt.kind === 'web' && this.host.slidesClose) this.host.slidesClose();
     ppt.busy = true; ppt.error = ''; this.emit('push', { type: 'stream', text: 'Abrindo ' + media.service + ' no navegador…' }); this.changed();
     try {
       const r = await this.host.stream('open', { url: playUrl(media.url), browser: this.db.settings.streamBrowser || 'auto' });
-      Object.assign(ppt, { active: true, kind: 'stream', file: media.service, media: media.id, path: '', slide: 0, total: 0, thumbs: 0, refs: {}, playing: true });
+      Object.assign(ppt, { active: true, kind: 'stream', item: '', file: media.service, media: media.id, path: '', slide: 0, total: 0, thumbs: 0, refs: {}, playing: true });
       this.live.deck = null; this.live.index = -1; this.live.raffle = null; this.live.video.playing = false; this.live.mode = 'hide';
       if (r.wanted && !r.full) this.emit('push', { type: 'stream', bad: true, text: 'Abriu, mas não ficou em tela cheia. Clique na janela do navegador e aperte F11.' });
       return { ok: true };
@@ -644,6 +650,9 @@ class Engine extends EventEmitter {
       if (!['open', 'attach', 'soffice'].includes(action)) return action === 'status' || action === 'goto' ? { ok: true } : this.streamCall(action);
       await this.streamCall('close');
     }
+    // Abrir outra apresentação com o Google Slides na tela: fecha a janela dele primeiro.
+    if (this.live.ppt.active && this.live.ppt.kind === 'web' && ['open', 'attach', 'soffice'].includes(action)) { if (this.host.slidesClose) this.host.slidesClose(); this.resetPpt(); }
+    if (['open', 'attach', 'soffice'].includes(action)) this.live.ppt.item = '';
     const ppt = this.live.ppt, kind = ppt.kind || 'powerpoint', move = action === 'next' || action === 'prev';
     // Google Slides (janela do próprio programa) e outros programas (LibreOffice etc.) não passam pelo PowerPoint.
     if (kind === 'web' && ppt.active) {
@@ -968,7 +977,8 @@ class Engine extends EventEmitter {
       case 'roteiro.add': {
         const spec = a.spec && typeof a.spec === 'object' ? a.spec : null;
         if (!spec) return { error: 'Item inválido.' };
-        const deck = spec.type === 'ppt' ? { title: path.basename(str(spec.path, 1000)) } : this.buildDeck(spec);
+        if (spec.type === 'gslides' && !googleSlides(spec.url)) return { error: 'Link do Google Slides inválido.' };
+        const deck = spec.type === 'ppt' ? { title: path.basename(str(spec.path, 1000)) } : spec.type === 'gslides' ? { title: str(a.title, 200).trim() || 'Google Slides' } : this.buildDeck(spec);
         if (!deck) return { error: 'Item não encontrado.' };
         const index = Number.isInteger(a.index) ? a.index : 0;
         db.roteiro.push({ id: newId(), title: spec.type === 'bible' && deck.slides[index] ? deck.slides[index].footer.split('  ·')[0] : deck.title, spec, index });
@@ -977,7 +987,20 @@ class Engine extends EventEmitter {
       case 'roteiro.open': {
         const item = db.roteiro.find((x) => x.id === a.id);
         if (!item) return { error: 'Item não está mais no roteiro.' };
-        if (item.spec.type === 'ppt') return this.pptCall('open', item.spec.path);
+        if (item.spec.type === 'ppt' || item.spec.type === 'gslides') {
+          // Já está aberta (um versículo ou hino passou por cima): volta para ela no slide em que parou.
+          if (live.ppt.active && live.ppt.item === item.id) return this.command('ppt.back');
+          let result;
+          if (item.spec.type === 'gslides') result = await this.command('ppt.web', { url: item.spec.url, title: item.title });
+          else {
+            if (!fs.existsSync(String(item.spec.path))) return { error: `Não achei o arquivo “${item.title}”. Ele foi movido, apagado ou estava num pen drive. Anexe de novo.` };
+            result = await this.pptCall('open', item.spec.path);
+            // Computador sem PowerPoint: tenta o LibreOffice.
+            if (result && /PowerPoint não está instalado/.test(result.error || '')) result = await this.pptCall('soffice', item.spec.path);
+          }
+          if (live.ppt.active && !(result && result.error)) { live.ppt.item = item.id; this.changed(); }
+          return result;
+        }
         return this.command('deck.open', { spec: item.spec, index: item.index || 0 });
       }
       case 'theme.set': if (defaultThemes[a.kind]) { db.themes[a.kind] = this.fixTheme(a.theme, a.kind); this.save('themes'); this.updateWall(); this.changed(); this.refreshDeck(); } return { ok: true };
@@ -1087,14 +1110,36 @@ class Engine extends EventEmitter {
       case 'pdf.back': { if (!live.pdf) return { ok: true }; const deck = this.buildDeck({ type: 'pdf', id: live.pdf.id }); if (!deck) { live.pdf = null; this.changed(); return { error: 'Esse PDF não está mais na lista.' }; } this.setDeck(deck, live.pdf.index); this.changed(); return { ok: true }; }
       case 'pdf.forget': if (!(live.deck && live.deck.type === 'pdf')) { live.pdf = null; this.changed(); } return { ok: true };
       case 'ppt.pick': { const files = await this.host.pick('ppt'); return files[0] ? this.pptCall('open', files[0]) : { ok: true }; }
-      case 'ppt.other': Object.assign(live.ppt, { active: true, kind: 'keys', file: 'Apresentação em outro programa', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, error: '' }); live.mode = 'hide'; this.changed(); return { ok: true };
+      case 'ppt.other': Object.assign(live.ppt, { active: true, kind: 'keys', item: '', file: 'Apresentação em outro programa', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, error: '' }); live.mode = 'hide'; this.changed(); return { ok: true };
+      // Anexa apresentações à lista do culto, sem abrir. Só no computador da projeção.
+      case 'ppt.pick.culto': {
+        const files = (Array.isArray(a.paths) ? a.paths.map((p) => str(p, 1000)) : await this.host.pick('ppts')).filter((p) => /\.(pptx?|pps|ppsx|pptm|odp)$/i.test(p) && fs.existsSync(p));
+        for (const file of files) await this.command('roteiro.add', { spec: { type: 'ppt', path: file } });
+        return { ok: true, added: files.length };
+      }
+      // Qualquer link vira item do culto: Google Slides, YouTube, streaming, Canva e outros sites.
+      case 'link.add': {
+        const url = str(a.url, 1500).trim(), name = str(a.name, 200).trim();
+        if (!url) return { error: 'Cole o link.' };
+        if (googleSlides(url)) {
+          let title = name;
+          if (!title) { try { title = str(await titleOf(googleSlides(url)), 120).replace(/\s*[-–]\s*(Google Slides|Apresenta[çc][õo]es Google)\s*$/i, ''); } catch { /* sem internet: fica o nome do serviço */ } if (/sign.?in|login|error|^google|n[ãa]o encontrad/i.test(title)) title = ''; }
+          return this.command('roteiro.add', { spec: { type: 'gslides', url }, title: title || 'Google Slides' });
+        }
+        if (/^https?:\/\/[^?#]+\.pdf([?#]|$)/i.test(url)) return { error: 'Esse link é de um arquivo PDF. Baixe o arquivo e use o botão PDF: ele vira slides e funciona sem internet.' };
+        const media = await this.command('youtube.add', { url, name });
+        if (!media.ok) return media;
+        const added = await this.command('roteiro.add', { spec: { type: 'media', id: media.id } });
+        return added.ok ? { ok: true, id: media.id, warn: media.warn || '' } : added;
+      }
       case 'ppt.libre': { const files = await this.host.pick('ppt'); return files[0] ? this.pptCall('soffice', files[0]) : { ok: true }; }
       case 'ppt.web': {
         if (!this.host.slides) return { error: 'O Google Slides só abre no aplicativo do Windows.' };
-        const m = /docs\.google\.com\/presentation\/d\/(e\/)?([\w-]{20,})/.exec(str(a.url, 600));
-        if (!m) return { error: 'Cole o link da apresentação do Google Slides (docs.google.com/presentation/…).' };
-        this.host.slides(m[1] ? `https://docs.google.com/presentation/d/e/${m[2]}/pub?start=false&loop=false&delayms=3600000` : `https://docs.google.com/presentation/d/${m[2]}/present`);
-        Object.assign(live.ppt, { active: true, kind: 'web', file: 'Google Slides', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, error: '' }); live.mode = 'hide'; this.changed(); return { ok: true };
+        const play = googleSlides(a.url);
+        if (!play) return { error: 'Cole o link da apresentação do Google Slides (docs.google.com/presentation/…).' };
+        if (live.ppt.active && live.ppt.kind === 'stream') await this.streamCall('close');
+        this.host.slides(play);
+        Object.assign(live.ppt, { active: true, kind: 'web', item: '', file: str(a.title, 200).trim() || 'Google Slides', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, error: '' }); live.mode = 'hide'; this.changed(); return { ok: true };
       }
       case 'ppt.verse': {
         const deck = this.buildDeck({ type: 'bible', v: db.settings.bible, b: Number(a.b), c: Number(a.c) });

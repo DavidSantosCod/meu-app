@@ -1,7 +1,7 @@
 {
- "build": 35,
+ "build": 36,
  "file": "app.zip",
- "sha256": "5087a92c9038a081704aa31dc93095231edff5ecd516a4bcff3fc7ffc4af8606",
+ "sha256": "82a921fb0a93093696be48d0f69d187c93ab2a6b60359d10d4915bf6a00298be",
  "date": "2026-12-30",
- "notes": "Some a mensagem que ficava no canto da projeção (Toque para entrar em tela cheia / sem ligação com o computador)."
+ "notes": "Anexar PowerPoint, PDF ou link direto na lista do culto (botão 📎 Anexar)."
 }
