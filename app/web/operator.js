@@ -1440,20 +1440,38 @@
   });
   var geoState = null, CORNERS = ['↖ Cima esquerda', '↗ Cima direita', '↘ Baixo direita', '↙ Baixo esquerda'];
   function geoBlank() { return { w: 100, h: 100, x: 0, y: 0, c: [[0, 0], [0, 0], [0, 0], [0, 0]] }; }
-  function geoSend() { clearTimeout(geoSend.t); geoSend.t = setTimeout(function () { var g = geoState.geo, blank = JSON.stringify(g) === JSON.stringify(geoBlank()); DS.cmd('screens.set', { id: geoState.id, geo: blank ? null : g }); }, 40); }
+  function geoSend() { if (geoSend.t) return; geoSend.t = setTimeout(function () { geoSend.t = 0; if (!geoState) return; var g = geoState.geo, blank = JSON.stringify(g) === JSON.stringify(geoBlank()); DS.cmd('screens.set', { id: geoState.id, geo: blank ? null : g }); }, 40); }
   function geoNudge(dx, dy, step) { var g = geoState.geo, k = geoState.corner; if (k < 0) { g.x = Math.round((g.x + dx * step) * 100) / 100; g.y = Math.round((g.y + dy * step) * 100) / 100; } else { g.c[k][0] = Math.round((g.c[k][0] + dx * step) * 100) / 100; g.c[k][1] = Math.round((g.c[k][1] + dy * step) * 100) / 100; } geoSend(); geoPaint(); }
   function geoPaint() {
     var g = geoState.geo, box = $('geo'); if (!box) return;
     var num = function (id, label, v, min, max) { return '<label class="f"><span>' + label + '</span><input type="range" data-geo="' + id + '" min="' + min + '" max="' + max + '" step="0.1" value="' + v + '"><input type="number" data-geo="' + id + '" min="' + min + '" max="' + max + '" step="0.1" value="' + v + '" style="flex:0 0 76px"><span class="mu">%</span></label>'; };
     // Miniatura: a tela em cinza e, por cima, o contorno da imagem ajustada.
     var P = [[0, 0], [1, 0], [1, 1], [0, 1]].map(function (p, i) { var w = g.w / 100, h = g.h / 100; return [((1 - w) / 2 + g.x / 100 + p[0] * w + g.c[i][0] / 100) * 160 + 40, ((1 - h) / 2 + g.y / 100 + p[1] * h + g.c[i][1] / 100) * 90 + 30]; });
-    var svg = '<svg viewBox="0 0 240 150" style="width:240px;flex:none"><rect x="40" y="30" width="160" height="90" fill="#000" stroke="#777"/><polygon points="' + P.map(function (p) { return p.join(','); }).join(' ') + '" fill="rgba(80,160,255,.35)" stroke="#6ab0ff" stroke-width="1.5"/>' + P.map(function (p, i) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (geoState.corner === i ? 6 : 4) + '" fill="' + (geoState.corner === i ? '#ffd400' : '#fff') + '" data-a="geo-corner" data-c="' + i + '" style="cursor:pointer"/>'; }).join('') + '</svg>';
+    var svg = '<svg id="geo-map" viewBox="0 0 240 150"><title>Segure um canto com o mouse e arraste</title><rect x="40" y="30" width="160" height="90" fill="#000" stroke="#777"/><polygon points="' + P.map(function (p) { return p.join(','); }).join(' ') + '" fill="rgba(80,160,255,.35)" stroke="#6ab0ff" stroke-width="1.5" data-grab="-1"/>' + P.map(function (p, i) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (geoState.corner === i ? 5 : 3.5) + '" fill="' + (geoState.corner === i ? '#ffd400' : '#fff') + '"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="13" fill="transparent" data-grab="' + i + '"/>'; }).join('') + '</svg>';
     var k = geoState.corner, cur = k < 0 ? [g.x, g.y] : g.c[k];
     box.innerHTML = '<div style="display:flex;gap:14px;align-items:center">' + svg + '<div style="flex:1;min-width:0">' + num('w', 'Largura', g.w, 10, 200) + num('h', 'Altura', g.h, 10, 200) + num('x', 'Horizontal', g.x, -100, 100) + num('y', 'Vertical', g.y, -100, 100) + '</div></div>' +
       '<h5>Canto por canto</h5><div class="voices"><button data-a="geo-corner" data-c="-1" class="' + (k < 0 ? 'on' : '') + '">✥ Imagem inteira</button>' + CORNERS.map(function (name, i) { return '<button data-a="geo-corner" data-c="' + i + '" class="' + (k === i ? 'on' : '') + '">' + name + '</button>'; }).join('') + '</div>' +
-      '<div style="display:flex;gap:14px;align-items:center;margin-top:10px"><div class="pad"><button data-a="geo-nudge" data-x="0" data-y="-1" style="grid-area:u">▲</button><button data-a="geo-nudge" data-x="-1" data-y="0" style="grid-area:l">◀</button><button data-a="geo-nudge" data-x="1" data-y="0" style="grid-area:r">▶</button><button data-a="geo-nudge" data-x="0" data-y="1" style="grid-area:d">▼</button></div><div style="flex:1"><b>' + (k < 0 ? 'Imagem inteira' : CORNERS[k]) + '</b>: ' + cur[0].toFixed(1) + '% na horizontal, ' + cur[1].toFixed(1) + '% na vertical<p class="mu" style="margin:4px 0 0">Escolha um canto e mova com os botões ou com as setas do teclado. Com Shift anda de 1 em 1; sem Shift, de 0,1 em 0,1.</p></div></div>' +
+      '<div style="display:flex;gap:14px;align-items:center;margin-top:10px"><div class="pad"><button data-a="geo-nudge" data-x="0" data-y="-1" style="grid-area:u">▲</button><button data-a="geo-nudge" data-x="-1" data-y="0" style="grid-area:l">◀</button><button data-a="geo-nudge" data-x="1" data-y="0" style="grid-area:r">▶</button><button data-a="geo-nudge" data-x="0" data-y="1" style="grid-area:d">▼</button></div><div style="flex:1"><b>' + (k < 0 ? 'Imagem inteira' : CORNERS[k]) + '</b>: ' + cur[0].toFixed(1) + '% na horizontal, ' + cur[1].toFixed(1) + '% na vertical<p class="mu" style="margin:4px 0 0"><b>Mouse:</b> segure um canto no desenho e arraste; segurando no meio, move a imagem inteira. Com Shift, anda devagar para o ajuste fino.<br><b>Teclado:</b> as setas movem 0,1 por vez; com Shift, 1.</p></div></div>' +
       '<div class="tools" style="display:flex;gap:8px;margin-top:12px"><button data-a="geo-test" class="' + (geoState.test ? 'on' : '') + '">▦ Tela de teste na projeção</button><button data-a="geo-reset">Zerar ajuste</button><span style="flex:1"></span><button class="p" data-a="geo-back">Pronto</button></div>';
   }
+  /** Arrastar no desenho: um canto (0 a 3) ou a imagem inteira (-1). A projeção acompanha enquanto o mouse anda. */
+  document.addEventListener('pointerdown', function (e) {
+    var grab = geoState && e.button === 0 && e.target.dataset && e.target.dataset.grab, map = $('geo-map'); if (!grab || !map) return;
+    e.preventDefault(); if (document.activeElement) document.activeElement.blur();
+    var k = +grab, g = geoState.geo, unit = 240 / map.getBoundingClientRect().width, last = [e.clientX, e.clientY], raw = k < 0 ? [g.x, g.y] : g.c[k].slice(), max = k < 0 ? 100 : 60;
+    if (geoState.corner !== k) { geoState.corner = k; if (geoState.test) DS.cmd('screens.test', { id: geoState.id, corner: k }); geoPaint(); }
+    document.documentElement.classList.add('grabbing');
+    var move = function (ev) {
+      if (!geoState) { up(); return; }
+      var slow = ev.shiftKey ? 0.1 : 1;
+      raw[0] += (ev.clientX - last[0]) * unit / 160 * 100 * slow; raw[1] += (ev.clientY - last[1]) * unit / 90 * 100 * slow; last = [ev.clientX, ev.clientY];
+      // Perto do zero, encaixa sozinho no lugar original (menos no ajuste fino).
+      var v = raw.map(function (n) { n = Math.max(-max, Math.min(max, n)); return !ev.shiftKey && Math.abs(n) < 0.5 ? 0 : Math.round(n * 10) / 10; });
+      if (k < 0) { g.x = v[0]; g.y = v[1]; } else g.c[k] = v;
+      geoSend(); geoPaint();
+    }, up = function () { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); document.documentElement.classList.remove('grabbing'); };
+    document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  });
   function geoDlg(id, label) {
     var c = screenConf(id); geoState = { id: String(id), geo: c.geo ? JSON.parse(JSON.stringify(c.geo)) : geoBlank(), corner: -1, test: true };
     DS.cmd('screens.test', { id: geoState.id });

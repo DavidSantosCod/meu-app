@@ -1,7 +1,7 @@
 {
- "build": 58,
+ "build": 59,
  "file": "app.zip",
- "sha256": "0ea611c234ee5add76500ee3759a73b25de6de9625d806164eacfec572519090",
+ "sha256": "d07282295fe0517aa7eaebef4708916188992f4999d8390c88fe9ece971bb954",
  "date": "2026-12-30",
- "notes": "Botão direito num versículo adiciona à lista do culto aberto, de hoje ou de outro."
+ "notes": "Ajuste do monitor arrastando os cantos com o mouse."
 }
