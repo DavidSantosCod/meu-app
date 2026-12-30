@@ -1,7 +1,7 @@
 {
- "build": 24,
+ "build": 25,
  "file": "app.zip",
- "sha256": "dd6cbffe0a9dce8b5dccd5c059260e96a9d806bc711b71ee8dce4f5bd1b912b4",
+ "sha256": "8bd7b376aefe06a71df369dd613c72a8a8a3cc843bba04939333e1e7f4640f62",
  "date": "2026-12-29",
- "notes": "PDF como apresentação, com volta à página certa depois de um versículo. Esc volta para a tela do culto (esconder agora é H). Cross fade em toda troca. Aviso claro ao salvar. Corrigido o Salvar dos hinos."
+ "notes": "Ao sair da projeção com Esc, volta para a lista grande do culto, no mesmo ponto e com o último item marcado."
 }

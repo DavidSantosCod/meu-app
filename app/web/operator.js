@@ -21,6 +21,14 @@
   /* ---------- dados ---------- */
   function loadDb() { return DS.get('/api/db').then(function (d) { db = d; }); }
   function loadHost() { return DS.get('/api/host').then(function (h) { if (!h.error) host = h; }); }
+  /** Quem projetou a partir da lista grande do culto volta para ela, no mesmo ponto, ao sair da projeção. */
+  var fromBoard = true, boardTop = 0, lastRot = '';
+  function goHome() {
+    DS.cmd('home');
+    if (!fromBoard) return;
+    if (tab === 'ppt') { tab = 'songs'; renderPanel(); }
+    select(null); renderPanelMarks(); renderTabs(); $('grid').scrollTop = boardTop;
+  }
   function select(spec, markIndex) {
     mark = markIndex == null ? -1 : markIndex;
     if (spec) bibleNav = '';
@@ -258,7 +266,7 @@
       db.roteiro.map(function (item, i) {
         var md = item.spec.type === 'media' && db.media.filter(function (x) { return x.id === item.spec.id; })[0], t = rotThumb(item).replace('class="thumb"', 'class="bt"');
         if (t.indexOf('<i') === 0) t = '<span class="bt none">' + (ICON[item.spec.type] || '') + '</span>';
-        return '<div class="bitem' + (specKey(item.spec) === liveKey ? ' live' : '') + (addedIds.indexOf(item.id) >= 0 ? ' new' : '') + '" draggable="true" data-a="rot" data-id="' + esc(item.id) + '"><span class="bn">' + (i + 1) + '</span>' + t + '<div class="bx"><b>' + esc(item.title) + '</b><small>' + (md ? MKIND[md.kind] || 'Mídia' : item.spec.type === 'media' ? 'Arquivo não encontrado' : KIND[item.spec.type] || '') + (specKey(item.spec) === liveKey ? ' · NO AR' : '') + '</small></div><button class="g" data-a="rot-move" data-d="-1" data-id="' + esc(item.id) + '" title="Subir"' + (i ? '' : ' disabled') + '>▲</button><button class="g" data-a="rot-move" data-d="1" data-id="' + esc(item.id) + '" title="Descer"' + (i < db.roteiro.length - 1 ? '' : ' disabled') + '>▼</button><button class="g" data-a="rot-del" data-id="' + esc(item.id) + '" title="Tirar da lista">✕</button><button class="p" data-a="rot-go" data-id="' + esc(item.id) + '" title="Projetar">▶</button></div>';
+        return '<div class="bitem' + (specKey(item.spec) === liveKey ? ' live' : '') + (addedIds.indexOf(item.id) >= 0 ? ' new' : '') + (item.id === lastRot ? ' last' : '') + '" draggable="true" data-a="rot" data-id="' + esc(item.id) + '"><span class="bn">' + (i + 1) + '</span>' + t + '<div class="bx"><b>' + esc(item.title) + '</b><small>' + (md ? MKIND[md.kind] || 'Mídia' : item.spec.type === 'media' ? 'Arquivo não encontrado' : KIND[item.spec.type] || '') + (specKey(item.spec) === liveKey ? ' · NO AR' : '') + '</small></div><button class="g" data-a="rot-move" data-d="-1" data-id="' + esc(item.id) + '" title="Subir"' + (i ? '' : ' disabled') + '>▲</button><button class="g" data-a="rot-move" data-d="1" data-id="' + esc(item.id) + '" title="Descer"' + (i < db.roteiro.length - 1 ? '' : ' disabled') + '>▼</button><button class="g" data-a="rot-del" data-id="' + esc(item.id) + '" title="Tirar da lista">✕</button><button class="p" data-a="rot-go" data-id="' + esc(item.id) + '" title="Projetar">▶</button></div>';
       }).join('') +
       '<div class="badd"><b>' + (db.roteiro.length ? '＋ Adicionar mais' : 'A lista está vazia. O que vai ter em ' + esc(c.name) + '?') + '</b><div>' + add('board-tab', 'data-t="songs"', '♪ Música') + add('board-tab', 'data-t="hymns"', 'H Harpa') + add('board-tab', 'data-t="bible"', '✝ Bíblia') + add('board-media', 'data-k="image"', '🖼 Imagem') + add('board-media', 'data-k="video"', '🎬 Vídeo') + add('board-media', 'data-k="audio"', '♫ Áudio') + add('board-tab', 'data-t="media"', '▣ Da Mídia') + add('board-pdf', '', '📄 PDF') + add('board-tab', 'data-t="ppt"', 'P PowerPoint') + '</div><small>Em Música, Harpa e Mídia, use o <b>＋</b> ao lado do nome na lista da esquerda: o item aparece aqui na hora.</small></div>';
     if (hh + h === renderBoard.last && grid.className === 'board') return;
@@ -285,7 +293,7 @@
       grid.className = ''; grid.innerHTML = h; return;
     }
     renderTabs();
-    if (!sel) { renderBoard(head, grid); return; }
+    if (!sel) { fromBoard = true; renderBoard(head, grid); return; }
     renderBoard.last = '';
     var live = S.deck && S.deck.id === sel.id, bible = sel.type === 'bible';
     var styled = sel.style && !bible;
@@ -596,8 +604,8 @@
     else DS.get('/api/bible/search?v=' + encodeURIComponent(version) + '&q=' + encodeURIComponent(q)).then(function (r) { hits = r.hits ? r : { total: 0, hits: [] }; renderList(); });
   }
   var actions = {
-    tab: function (el) { if (el.dataset.t === 'ppt' && tab !== 'ppt' && S.ppt.active && sel && sel.type === 'pdf' && !(S.deck && S.deck.id === sel.id)) sel = null; tab = el.dataset.t; if (tab === 'bible' && !(sel && sel.type === 'bible')) bibleNav = 'books'; renderTabs(); renderPanel(); renderMid(); var q = $('q'); if (q) q.focus(); },
-    pick: function (el) { select(JSON.parse(el.dataset.spec)); },
+    tab: function (el) { fromBoard = false; if (el.dataset.t === 'ppt' && tab !== 'ppt' && S.ppt.active && sel && sel.type === 'pdf' && !(S.deck && S.deck.id === sel.id)) sel = null; tab = el.dataset.t; if (tab === 'bible' && !(sel && sel.type === 'bible')) bibleNav = 'books'; renderTabs(); renderPanel(); renderMid(); var q = $('q'); if (q) q.focus(); },
+    pick: function (el) { fromBoard = false; select(JSON.parse(el.dataset.spec)); },
     add: function (el) { var row = el.closest('.row'); DS.cmd('roteiro.add', { spec: JSON.parse(row.dataset.spec) }).then(function (r) { if (r.ok) toast('Adicionado: ' + cultoName()); }); },
     'add-sel': function () { if (sel) DS.cmd('roteiro.add', { spec: sel.spec, index: sel.type === 'bible' ? Math.max(0, mark >= 0 ? mark : S.deck && S.deck.id === sel.id ? S.index : 0) : 0 }).then(function (r) { if (r.ok) toast('Adicionado: ' + cultoName()); }); },
     slide: function (el) {
@@ -609,7 +617,7 @@
       }
       mark = -1; if (liveHere) DS.cmd('goto', { index: i }); else project(sel.spec, i);
     },
-    cmd: function (el) { DS.cmd(el.dataset.c); },
+    cmd: function (el) { if (el.dataset.c === 'home') goHome(); else DS.cmd(el.dataset.c); },
     mode: function (el) { setMode(el.dataset.m); },
     toggle: function (el) { var k = el.dataset.k, o = {}; o[k] = { on: !db.settings[k].on, display: db.settings[k].display }; DS.cmd('settings.set', o); },
     dlg: function (el) { ({ phone: phoneDlg, theme: function () { themeDlg(); }, config: configDlg })[el.dataset.d](); },
@@ -755,7 +763,7 @@
     'smsg-off': function () { $('smsg').value = ''; DS.cmd('stage.msg', { text: '' }); },
     'free-go': function () { var text = $('free').value.trim(); if (text) project({ type: 'text', text: text }).then(function () { select({ type: 'text', text: text }); }); },
     'free-add': function () { var text = $('free').value.trim(); if (text) DS.cmd('roteiro.add', { spec: { type: 'text', text: text } }).then(function (r) { if (r.ok) toast('Adicionado: ' + cultoName()); }); },
-    rot: function (el) { var item = db.roteiro.find(function (x) { return x.id === el.dataset.id; }); if (!item) return; if (item.spec.type === 'ppt') { tab = 'ppt'; renderTabs(); renderPanel(); } else select(item.spec, item.spec.type === 'bible' ? item.index : -1); },
+    rot: function (el) { lastRot = el.dataset.id; var item = db.roteiro.find(function (x) { return x.id === el.dataset.id; }); if (!item) return; if (item.spec.type === 'ppt') { tab = 'ppt'; renderTabs(); renderPanel(); } else select(item.spec, item.spec.type === 'bible' ? item.index : -1); },
     'qt-size': function (el) { qt.t.size = Math.max(30, Math.min(260, qt.t.size + (+el.dataset.d))); $('qtsz').textContent = qt.t.size; qtSend(); },
     'qt-set': function (el) { qt.t[el.dataset.k] = el.dataset.v; if (el.dataset.k === 'valign') qt.t.posY = 0; if (el.dataset.k === 'align') qt.t.posX = 0; qtSend(); qtDraw(); },
     'qt-flip': function (el) { qt.t[el.dataset.k] = !qt.t[el.dataset.k]; qtSend(); qtDraw(); },
@@ -765,9 +773,9 @@
       var q = qt, dk = q.g.deck; clearTimeout(qtSend.t);
       DS.cmd('preset.save', { name: dk.title.slice(0, 60), theme: q.t }).then(function (r) { if (!r.ok) return; return DS.cmd('style.set', { deck: dk.id, preset: r.id }).then(function () { return DS.cmd('theme.set', { kind: q.g.kind, theme: JSON.parse(q.orig) }); }).then(loadDb).then(function () { qtLoad(); if (sel) select(sel.spec, mark); toast('Este visual agora é só de “' + dk.title + '”'); }); });
     },
-    'rot-go': function (el) { DS.cmd('roteiro.open', { id: el.dataset.id }); },
+    'rot-go': function (el) { lastRot = el.dataset.id; DS.cmd('roteiro.open', { id: el.dataset.id }); },
     'rot-move': function (el) { var items = db.roteiro.slice(), i = items.findIndex(function (x) { return x.id === el.dataset.id; }), to = i + (+el.dataset.d); if (i < 0 || to < 0 || to >= items.length) return; items.splice(to, 0, items.splice(i, 1)[0]); db.roteiro = items; renderRot(); DS.cmd('roteiro.set', { items: items }); },
-    'culto-board': function () { bibleNav = ''; if (tab === 'ppt' || tab === 'bible') { tab = 'songs'; renderPanel(); } select(null); renderPanelMarks(); },
+    'culto-board': function () { fromBoard = true; bibleNav = ''; if (tab === 'ppt' || tab === 'bible') { tab = 'songs'; renderPanel(); } select(null); renderPanelMarks(); },
     'board-tab': function (el) { actions.tab(el); },
     'board-media': function (el) { boardStay = true; DS.cmd('media.pick', { kind: el.dataset.k, culto: true }).then(function (r) { if (r.ok && r.ids && r.ids.length) quickAdded(r.ids); else { boardStay = false; if (r.ok && !local) toast('Escolher arquivos só funciona no computador da projeção.', true); } }); },
     'rot-del': function (el) { DS.cmd('roteiro.set', { items: db.roteiro.filter(function (x) { return x.id !== el.dataset.id; }) }); },
@@ -828,15 +836,16 @@
     var k = e.key;
     if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ') { e.preventDefault(); DS.cmd('next'); }
     else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') { e.preventDefault(); DS.cmd('prev'); }
-    else if (k === 'Escape') { if (S.ppt.active) setMode('hide'); else DS.cmd('home'); }
+    else if (k === 'Escape') { if (S.ppt.active) setMode('hide'); else goHome(); }
     else if (k === 'h' || k === 'H') setMode(S.mode === 'hide' && !S.ppt.active ? 'show' : 'hide');
-    else if (k === 't' || k === 'T') DS.cmd('home');
+    else if (k === 't' || k === 'T') goHome();
     else if (k === 'b' || k === 'B') setMode(S.mode === 'black' ? 'show' : 'black');
     else if (k === 'c' || k === 'C' || k === 'f' || k === 'F') setMode(S.mode === 'clear' ? 'show' : 'clear');
     else if (k === 'v' || k === 'V') qtToggle();
     else if ((k === 'p' || k === 'P') && S.pdf) DS.cmd('pdf.back');
     else if (k === 'm' || k === 'M' || k === 'Enter') setMode('show');
   });
+  $('grid').addEventListener('scroll', function () { if ($('grid').className === 'board') boardTop = $('grid').scrollTop; });
   /* arrastar para reordenar o roteiro */
   ['rot', 'grid'].forEach(function (boxId) {
   $(boxId).addEventListener('dragstart', function (e) { var row = e.target.closest('[data-a="rot"]'); if (row) { dragId = row.dataset.id; row.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; } });
