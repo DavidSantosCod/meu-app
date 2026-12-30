@@ -14,14 +14,17 @@
   /** Lê o arquivo, guarda as páginas e devolve {id, pages}. `progress(n, total)` avisa a cada página. */
   window.DSPdf = {
     add: async function (file, progress) {
-      var pdfjs = await load(), doc, id = '';
-      try { doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), cMapUrl: '/pdfjs/cmaps/', cMapPacked: true, standardFontDataUrl: '/pdfjs/standard_fonts/', isEvalSupported: false }).promise; } catch (e) {
+      var pdfjs = await load(), doc, id = '', bytes = await file.arrayBuffer(), print = '', made;
+      // O mesmo PDF já guardado: usa o que está lá, sem preparar de novo.
+      try { print = Array.prototype.map.call(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); } catch (e) { print = ''; }
+      if (print) { made = await DS.cmd('pdf.new', { print: print }); if (made.same) return { id: made.id, pages: made.pages, same: true }; }
+      try { doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), cMapUrl: '/pdfjs/cmaps/', cMapPacked: true, standardFontDataUrl: '/pdfjs/standard_fonts/', isEvalSupported: false }).promise; } catch (e) {
         throw new Error(e && e.name === 'PasswordException' ? 'Este PDF tem senha. Salve uma cópia sem senha e tente de novo.' : 'Não consegui ler este PDF. O arquivo pode estar com defeito.');
       }
       try {
         var total = doc.numPages, texts = [];
         if (total > 600) throw new Error('Este PDF tem ' + total + ' páginas; o limite é 600.');
-        var made = await DS.cmd('pdf.new'); if (!made.id) throw new Error(made.error || 'Não consegui guardar o PDF.'); id = made.id;
+        made = made || await DS.cmd('pdf.new'); if (!made.id) throw new Error(made.error || 'Não consegui guardar o PDF.'); id = made.id;
         for (var n = 1; n <= total; n++) {
           progress(n, total);
           var page = await doc.getPage(n), base = page.getViewport({ scale: 1 });
@@ -36,7 +39,7 @@
           var text = ''; try { text = (await page.getTextContent()).items.map(function (x) { return (x.str || '') + (x.hasEOL ? '\n' : ''); }).join(''); } catch (e) { text = ''; }
           texts.push(text.slice(0, 4000)); page.cleanup(); c.width = t.width = 0;
         }
-        var done = await DS.cmd('pdf.done', { id: id, name: file.name.replace(/\.pdf$/i, ''), pages: total, texts: texts });
+        var done = await DS.cmd('pdf.done', { id: id, print: print, name: file.name.replace(/\.pdf$/i, ''), pages: total, texts: texts });
         if (!done.ok) throw new Error(done.error || 'Não consegui guardar o PDF.');
         return { id: id, pages: total };
       } catch (e) { if (id) DS.cmd('pdf.remove', { id: id }); throw e; } finally { doc.destroy(); }

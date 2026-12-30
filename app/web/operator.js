@@ -24,7 +24,7 @@
   /** Quem projetou a partir da lista grande do culto volta para ela, no mesmo ponto, ao sair da projeção. */
   var fromBoard = true, boardTop = 0, lastRot = '';
   /** Um versículo, hino ou música por cima da apresentação? */
-  function overShow() { return S.ppt.active && S.ppt.kind !== 'stream' && S.mode !== 'hide' && !!S.deck && /^(bible|song|hymn|text)$/.test(S.deck.type); }
+  function overShow() { return S.ppt.active && S.ppt.kind !== 'stream' && S.mode !== 'hide' && !!S.deck && /^(bible|song|hymn|text|media)$/.test(S.deck.type); }
   /** Esc: com um versículo por cima da apresentação, volta para ela; com a própria apresentação na tela, encerra. Nos dois casos sai sempre algo certo na projeção. */
   function escape() {
     if (overShow()) { setMode('hide'); return; }
@@ -73,13 +73,40 @@
   /** Barra de adicionar rápido: música, imagem, vídeo, áudio e link do YouTube, sem precisar trocar de aba. */
   function renderQuick() {
     if ($('quick').firstChild) return;
-    $('quick').innerHTML = '<b>ADICIONAR</b><button data-a="song-new" title="Escrever ou colar uma letra">♪ Música</button><button data-a="song-web" title="Buscar a letra na internet">🌐 Letra da internet</button><button data-a="quick-media" data-k="image" title="Ctrl+I">🖼 Imagem</button><button data-a="quick-media" data-k="video" title="Ctrl+O">🎬 Vídeo</button><button data-a="quick-media" data-k="audio">♫ Áudio</button><button data-a="web-media" title="Vídeos e imagens grátis (Pexels, Pixabay…) e o Canva">🌐 Baixar</button><input type="text" id="qyt" placeholder="Cole um link (YouTube, Netflix, Globoplay…) e aperte Enter"><div class="sp"></div><label title="O que for adicionado por esta barra já entra na lista do culto escolhido"><input type="checkbox" id="qculto" checked> já colocar em: <b id="qcn"></b></label>';
+    $('quick').innerHTML = '<b>ADICIONAR</b><button data-a="song-new" title="Escrever ou colar uma letra">♪ Música</button><button data-a="song-web" title="Buscar a letra na internet">🌐 Letra da internet</button><button data-a="quick-media" data-k="image" title="Ctrl+I">🖼 Imagem</button><button data-a="quick-media" data-k="video" title="Ctrl+O">🎬 Vídeo</button><button data-a="quick-media" data-k="audio">♫ Áudio</button><button data-a="web-media" title="Vídeos e imagens grátis (Pexels, Pixabay…) e o Canva">🌐 Baixar</button><input type="text" id="qyt" placeholder="Cole um link (YouTube, Netflix, Globoplay…) e aperte Enter"><div id="cuts"></div><label title="O que for adicionado por esta barra já entra na lista do culto escolhido"><input type="checkbox" id="qculto" checked> já colocar em: <b id="qcn"></b></label>';
   }
+  /* ---------- atalhos: mídias sempre à mão, um clique projeta ---------- */
+  function renderCuts() {
+    var box = $('cuts'); if (!box || !db) return;
+    var list = (db.settings.cuts || []).map(function (id) { return db.media.filter(function (m) { return m.id === id; })[0]; }).filter(Boolean), over = S && S.mode === 'show' && S.deck ? S.deck.id : '';
+    var h = '<span class="cutl">ATALHOS</span>' + list.map(function (m, i) {
+      var pic = m.kind === 'youtube' && m.yt && m.yt.v ? 'background-image:url(https://i.ytimg.com/vi/' + esc(m.yt.v) + '/default.jpg)' : m.kind === 'image' || m.kind === 'video' ? shotOf(m.id, m.kind) : '';
+      return '<button class="cut' + (over === 'media:' + m.id ? ' live' : '') + (m.missing ? ' miss' : '') + '" draggable="true" data-a="cut" data-id="' + esc(m.id) + '" style="' + pic + '" title="' + esc(m.name + (i < 9 ? ' · Ctrl+' + (i + 1) : '')) + '">' + (pic ? '' : { image: '🖼', video: '🎬', audio: '♪', youtube: '▶', stream: '📺' }[m.kind]) + (i < 9 ? '<i>' + (i + 1) + '</i>' : '') + '<u data-a="cut-del" data-id="' + esc(m.id) + '" title="Tirar dos atalhos">✕</u></button>';
+    }).join('') + (list.length < 12 ? '<button class="cutadd" data-a="cut-add" title="Escolher imagens e vídeos para ficarem sempre aqui. Também dá para arrastar o arquivo.">＋' + (list.length ? '' : ' Imagem ou vídeo') + '</button>' : '');
+    document.documentElement.classList.toggle('hascuts', !!list.length);
+    if (h !== renderCuts.last) { renderCuts.last = h; box.innerHTML = h; }
+  }
+  function shotOf(id, kind) {
+    if (thumbs[id] === undefined && !cardAsked[id]) { cardAsked[id] = 1; cardWait.push([id, kind]); nextCard(); }
+    return thumbs[id] ? 'background-image:url(' + thumbs[id] + ')' : '';
+  }
+  function cutsSave(ids, text) { return DS.cmd('cuts.set', { ids: ids }).then(function (r) { return loadDb().then(function () { renderCuts(); if (r.ok && text) toast(text); }); }); }
+  function cutUse(id) {
+    // Clicar no atalho que já está no ar tira ele: volta para a apresentação, se houver uma por baixo, ou para a tela do culto.
+    if (S.mode === 'show' && S.deck && S.deck.id === 'media:' + id) { if (overShow()) setMode('hide'); else DS.cmd('home'); return; }
+    DS.cmd('deck.open', { spec: { type: 'media', id: id }, index: 0 });
+  }
+  function cutDlg() {
+    var list = db.media.filter(function (m) { return !m.missing && m.kind !== 'audio'; });
+    openDlg('<h3><span>Atalhos</span><button class="g" data-a="close">✕</button></h3><div class="body"><p class="mu" style="line-height:1.55">Clique nas mídias que devem ficar sempre na barra de cima (até 12). Um clique no atalho projeta; outro clique tira.</p><div class="cutgrid">' + list.map(function (m) { return '<button data-a="cut-pick" data-id="' + esc(m.id) + '" class="' + ((db.settings.cuts || []).indexOf(m.id) >= 0 ? 'on' : '') + '">' + mediaThumb(m) + '<b>' + esc(m.name) + '</b></button>'; }).join('') + '</div>' + (list.length ? '' : '<p class="mu">A Mídia ainda está vazia. Escolha um arquivo do computador.</p>') + '</div><div class="foot"><button data-a="cut-file">＋ Do computador…</button><span style="flex:1"></span><button class="p" data-a="close">Pronto</button></div>');
+    watchThumbs($('modal'));
+  }
+  function added(r) { return (r.added ? r.added + (r.added === 1 ? ' arquivo guardado' : ' arquivos guardados') : '') + (r.added && r.repeated ? ' · ' : '') + (r.repeated ? r.repeated + (r.repeated === 1 ? ' já estava no programa' : ' já estavam no programa') : ''); }
   var boardStay = false;
   function quickAdded(ids) {
     if (!ids || !ids.length) return;
     if (boardStay) { boardStay = false; loadDb().then(function () { renderRot(); toast('Adicionado: ' + cultoName()); }); return; }
-    loadDb().then(function () { tab = 'media'; renderTabs(); renderPanel(); renderRot(); select({ type: 'media', id: ids[0] }); toast(ids.length + ' item(ns) adicionado(s). F5 projeta.'); });
+    loadDb().then(function () { renderCuts(); tab = 'media'; renderTabs(); renderPanel(); renderRot(); select({ type: 'media', id: ids[0] }); toast(ids.length + ' item(ns) adicionado(s). F5 projeta.'); });
   }
 
   /* ---------- biblioteca (esquerda) ---------- */
@@ -97,7 +124,7 @@
     if (tab === 'songs') h = '<div class="tools"><input id="q" placeholder="Título, artista ou um trecho da letra" value="' + esc(query.songs) + '"></div><div class="tools"><button class="p" data-a="song-new">+ Nova música</button><button data-a="song-web">🌐 Buscar na internet</button><button data-a="song-import">Importar TXT / JSON</button><button data-a="std" title="Deixa todas as letras com 2 linhas por slide, em caixa alta e com boa leitura">🔠 2 linhas em CAIXA ALTA</button></div><div class="list" id="list"></div>';
     else if (tab === 'hymns') h = '<div class="tools"><input id="q" placeholder="Número, título ou um trecho do hino" value="' + esc(query.hymns) + '"></div><div class="tools"><button class="p" data-a="hymn-import">Importar Harpa (TXT / JSON)</button><button data-a="hymn-new">+ Hino</button></div><div class="tools"><select id="hsplit" title="Como dividir os hinos em slides">' + opt(0, 'Dividir: por estrofe', db.themes.hymn.maxLines) + opt(2, 'Dividir: 2 linhas por slide', db.themes.hymn.maxLines) + opt(4, 'Dividir: 4 linhas por slide', db.themes.hymn.maxLines) + '</select></div><div class="list" id="list"></div>';
     else if (tab === 'bible') h = '<div class="tools"><select id="ver">' + (db.versions.length ? '' : '<option>Nenhuma Bíblia instalada</option>') + db.versions.map(function (v) { return opt(v.k, v.a + ' · ' + v.n, s.bible); }).join('') + '</select><button class="g" data-a="bible-import" title="Importar outra versão em JSON">＋</button><button class="g" data-a="bible-manage" title="Renomear ou remover versões">⚙</button></div><div class="tools"><input id="q" autocomplete="off" spellcheck="false" placeholder="jo  ·  jo 3 16  ·  ou palavras" value="' + esc(query.bible) + '"><button class="p" data-a="bible-go">Projetar</button></div><div class="mu">Vá digitando: livro, referência ou palavras. <b>↑ ↓</b> escolhe, <b>Enter</b> projeta. “jo 3 16-18” junta os versículos num slide; Shift+clique faz o mesmo. <b>Ctrl+B</b> traz para cá.</div><div class="list" id="list"></div>';
-    else if (tab === 'media') h = '<div class="tools"><button class="p" data-a="media-add">+ Arquivos de outro lugar</button><button data-a="web-media" title="Vídeos e imagens grátis, e o Canva">🌐 Baixar da internet</button>' + (s.hasFolder ? '<button data-a="media-scan" title="Procurar de novo na pasta da igreja">⟳ Atualizar pasta</button>' : '<button data-a="dlg" data-d="config">Escolher pasta da igreja…</button>') + '</div><div class="tools"><input id="yturl" placeholder="Link do YouTube, Netflix, Prime, Globoplay…"><button data-a="yt-add">Adicionar</button></div><div class="mu">' + (s.hasFolder ? 'Tudo o que estiver na pasta da igreja aparece aqui sozinho.' : 'Escolha a pasta da igreja para as imagens e vídeos dela aparecerem aqui sozinhos.') + ' Nada é copiado: o arquivo é usado de onde está.</div><div class="list" id="list"></div>';
+    else if (tab === 'media') h = '<div class="tools"><button class="p" data-a="media-add">+ Adicionar arquivos</button><button data-a="web-media" title="Vídeos e imagens grátis, e o Canva">🌐 Baixar da internet</button>' + (s.hasFolder ? '<button data-a="media-scan" title="Procurar de novo na pasta da igreja">⟳ Atualizar pasta</button>' : '<button data-a="dlg" data-d="config">Escolher pasta da igreja…</button>') + '</div><div class="tools"><input id="yturl" placeholder="Link do YouTube, Netflix, Prime, Globoplay…"><button data-a="yt-add">Adicionar</button></div><div class="mu">' + (s.hasFolder ? 'Tudo o que estiver na pasta da igreja aparece aqui sozinho.' : 'Escolha a pasta da igreja para as imagens e vídeos dela aparecerem aqui sozinhos.') + ' O que você adicionar é copiado para o programa: pode tirar o pen drive.</div><div class="list" id="list"></div>';
     else if (tab === 'ppt') h = '<h5 style="margin-top:0">PDF</h5><div class="tools"><button class="p" data-a="pdf-add">📄 Adicionar PDF…</button></div><div id="pdfs">' + pdfRows() + '</div><h5>PowerPoint e outros</h5><div class="tools"><button class="p" data-a="cmd" data-c="ppt.pick">Abrir no PowerPoint…</button><button data-a="cmd" data-c="ppt.attach">Usar o PowerPoint já aberto</button></div><div class="tools"><button data-a="cmd" data-c="ppt.libre">Abrir no LibreOffice…</button><button data-a="cmd" data-c="ppt.other" title="A apresentação já está em tela cheia em outro programa">Outro programa já aberto</button></div><div class="tools"><input id="gsurl" placeholder="Link do Google Slides"><button data-a="gs-open">Abrir</button></div><div id="pptinfo"></div><label class="f"><span>Tema do versículo</span><select id="ppttheme">' + opt('', 'Padrão da Bíblia', s.pptTheme) + db.presets.map(function (p) { return opt(p.id, p.name, s.pptTheme); }).join('') + '</select></label><div class="mu" style="line-height:1.6">A apresentação roda no programa dela, na tela do projetor. Projetar um versículo ou hino cobre o slide <b>sem fechar nada</b>; <b>Voltar à apresentação</b> (Esc) mostra o slide onde parou.<br>No PowerPoint, o programa lê os slides e sugere os versículos citados em cada um.</div>';
     else if (tab === 'raffle') { var r = db.raffle; h = '<label class="f"><span>Título na tela</span><input id="rtitle" value="' + esc(r.title || 'Sorteio') + '"></label><div class="seg"><button data-a="rsrc" data-s="names" class="' + (r.source !== 'numbers' ? 'on' : '') + '">Nomes</button><button data-a="rsrc" data-s="numbers" class="' + (r.source === 'numbers' ? 'on' : '') + '">Números</button></div>' + (r.source === 'numbers' ? '<div class="tools"><label class="f" style="flex:1"><span style="flex:0 0 auto">De</span><input id="rfrom" type="number" value="' + r.from + '"></label><label class="f" style="flex:1"><span style="flex:0 0 auto">até</span><input id="rto" type="number" value="' + r.to + '"></label></div>' : '<textarea id="rnames" rows="9" placeholder="Um nome por linha">' + esc(r.names) + '</textarea>') + '<label class="f"><input type="checkbox" id="rnorep"' + (r.norepeat ? ' checked' : '') + '> Não repetir quem já foi sorteado</label><h5>Animação</h5><div class="rfan">' + Stage.RAFFLES.map(function (x) { return '<button data-a="raffle-anim" data-k="' + x[0] + '" class="' + ((r.anim || 'roll') === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><label class="f"><span>Duração</span><input type="range" id="rdur" min="2" max="30" step="1" value="' + (r.dur || 5) + '"><b id="rdurv" style="flex:0 0 40px;text-align:right">' + (r.dur || 5) + ' s</b></label><div class="tools"><button data-a="raffle-try" title="Mostra só aqui, com um resultado de mentira">👁 Ver sem projetar</button></div><div class="tools"><button class="p" data-a="raffle-go" style="flex:1;padding:12px">🎲 Sortear</button><button data-a="cmd" data-c="raffle.clear">Tirar da tela</button></div><h5>Já sorteados <button class="g" data-a="raffle-reset">limpar</button></h5><div class="hist list" id="rhist"></div>'; }
     else if (tab === 'notes') h = '<h5 style="margin-top:0">Aviso por cima da projeção</h5><div class="tools"><select id="altpl">' + opt('', 'Modelo: texto livre', alertTpl) + db.alerts.map(function (x) { return opt(x.id, x.name, alertTpl); }).join('') + '</select>' + (alertTpl ? '<button class="g" data-a="alert-tpl-del" title="Excluir este modelo">🗑</button>' : '') + '</div><div id="alfields"></div><textarea id="alert" rows="3" placeholder="Ex.: Veículo Gol prata, placa ABC-1234: favor procurar o diácono no estacionamento."></textarea><div class="seg" style="margin:0"><button data-a="alert-pos" data-k="top" class="' + (S && S.alertPos === 'top' ? 'on' : '') + '">Em cima</button><button data-a="alert-pos" data-k="bottom" class="' + (S && S.alertPos === 'top' ? '' : 'on') + '">No rodapé</button></div><label class="f" style="margin:0"><input type="checkbox" id="almain" checked> Na projeção <input type="checkbox" id="alstage" checked style="margin-left:14px"> No palco</label><label class="f" style="margin:0"><span style="flex:0 0 auto">Some sozinho em</span><input id="alsecs" type="number" min="0" max="3600" value="0" style="max-width:80px"><span class="mu">s (0 = fica até remover)</span></label><div class="tools"><button class="p" data-a="alert-on" style="flex:1">Mostrar aviso</button><button data-a="alert-off">Remover</button></div><div class="tools"><input id="alname" placeholder="Nome para salvar como modelo"><button data-a="alert-tpl-save">Salvar modelo</button></div><p class="mu">No modelo, o que estiver entre chaves vira um campo para preencher: {placa}, {modelo}, {nome}.</p><h5>Contagem na projeção</h5><input id="ctext" value="O culto começa em" style="width:100%"><div class="tools" style="display:flex;gap:4px;align-items:center"><input id="cmin" type="number" min="1" max="600" value="5" style="width:60px"><span class="mu">min</span><button class="p" data-a="count-go" data-k="min">Iniciar</button><input id="cuntil" type="time" value="' + esc((db.cultos.list.filter(function (x) { return x.id === db.cultos.active; })[0] || {}).time || '19:30') + '" style="width:104px"><button data-a="count-go" data-k="until">Até o horário</button><button data-a="count-stop">Parar</button></div><h5>Recado só para o palco</h5><textarea id="smsg" rows="2" placeholder="Ex.: faltam 5 minutos"></textarea><div class="tools"><button class="p" data-a="smsg-on">Enviar</button><button data-a="smsg-off">Limpar</button></div><h5>Texto livre (slide)</h5><textarea id="free" rows="4" placeholder="Escreva um texto. Linha em branco separa os slides."></textarea><div class="tools"><button class="p" data-a="free-go">Projetar</button><button data-a="free-add">+ Culto</button></div>';
@@ -431,7 +458,7 @@
   }
   function nextCard() {
     if (cardBusy || !cardWait.length) return; var x = cardWait.shift(); cardBusy = true;
-    makeThumb(x[0], x[1], function (id, shot) { cardBusy = false; thumbs[id] = shot; if (shot) renderRot(); nextCard(); });
+    makeThumb(x[0], x[1], function (id, shot) { cardBusy = false; thumbs[id] = shot; if (shot) { renderRot(); renderCuts(); } nextCard(); });
   }
   function renderRot() {
     if (!db) return;
@@ -463,7 +490,7 @@
     var act = document.activeElement; if (act && (act.id === 'tmin' || act.id === 'tlabel' || act.id === 'stidle')) return;
     $('stagebox').innerHTML = '<h4>PALCO · QUEM CANTA</h4><div class="voices">' + VOICES.map(function (v) { return '<button data-a="voice" data-v="' + v[0] + '" class="' + (S.voice === v[0] ? 'on' : '') + '" style="' + (S.voice === v[0] ? 'background:' + v[1] : '') + '">' + v[0] + '</button>'; }).join('') + '</div><div class="tools" style="display:flex;gap:4px;margin-top:6px;align-items:center"><input id="tmin" type="number" min="1" max="600" value="' + (renderStageBox.minutes || 40) + '" style="width:64px" title="Minutos"><span class="mu">min</span><input id="tlabel" placeholder="Rótulo (ex.: Palavra)" value="' + esc(renderStageBox.label || '') + '" style="flex:1;min-width:0"><button data-a="timer-go" class="' + (S.timer ? 'on' : '') + '" id="tbtn">' + (S.timer ? '⏱ …' : '⏱ Iniciar') + '</button>' + (S.timer ? '<button data-a="timer-stop">Parar</button>' : '') + '</div><label class="f" style="margin:6px 0 0"><input type="checkbox" id="stnext"' + (db.settings.stageNext !== false ? ' checked' : '') + '> Mostrar no palco a prévia da próxima letra</label><label class="f" style="margin:6px 0 0"><span style="flex:0 0 auto">Palco sem nada no ar</span><select id="stidle" title="O que aparece na tela do palco quando não há letra, leitura nem apresentação no ar">' + idleOptions() + '</select></label>';
   }
-  function renderState() { renderStageBox(); renderMid(); renderBar(); qtSync(); renderPreviews(); renderRot(); renderLive(); renderAudio(); if (dlg && dlg.onState) dlg.onState(); }
+  function renderState() { renderCuts(); renderStageBox(); renderMid(); renderBar(); qtSync(); renderPreviews(); renderRot(); renderLive(); renderAudio(); if (dlg && dlg.onState) dlg.onState(); }
 
   /* ---------- janelas ---------- */
   function openDlg(html, small) { var m = $('modal'); m.innerHTML = '<div class="dlg' + (small ? ' small' : '') + '">' + html + '</div>'; m.classList.add('on'); dlg = {}; var f = m.querySelector('[autofocus]'); if (f) f.focus(); return dlg; }
@@ -476,8 +503,8 @@
       (link ? '' : '<div class="att"><button data-a="attach-ppt"><i>📽</i><b>PowerPoint</b><small>.pptx, .ppt, .odp</small></button><button data-a="attach-pdf"><i>📄</i><b>PDF</b><small>cada página vira um slide</small></button></div><h5>Ou cole um link</h5>') +
       '<label class="f"><span>Link</span><input id="at-url" autofocus placeholder="Google Slides, Canva, YouTube, Netflix…" style="flex:1"></label><label class="f"><span>Nome na lista</span><input id="at-name" placeholder="Opcional" style="flex:1"></label><p class="mu" style="line-height:1.55">O link precisa de internet na hora do culto. Google Slides e YouTube abrem no próprio programa; os outros sites abrem no navegador deste computador.</p></div><div class="foot"><button data-a="close">Cancelar</button><button class="p" data-a="attach-link-go">Anexar link</button></div>', true);
   }
-  function attachPpt(paths) {
-    DS.cmd('ppt.pick.culto', paths ? { paths: paths } : {}).then(function (r) { if (r.ok && r.added) loadDb().then(function () { renderRot(); toast((r.added > 1 ? r.added + ' apresentações anexadas: ' : 'Apresentação anexada: ') + cultoName()); }); else if (r.ok && !local) toast('Escolher arquivos só funciona no computador da projeção.', true); });
+  function attachPpt(paths, at) {
+    DS.cmd('ppt.pick.culto', paths ? { paths: paths, at: at == null ? -1 : at } : {}).then(function (r) { if (r.ok && r.added) loadDb().then(function () { renderRot(); toast((r.added > 1 ? r.added + ' apresentações anexadas: ' : 'Apresentação anexada: ') + cultoName()); }); else if (r.ok && !local) toast('Escolher arquivos só funciona no computador da projeção.', true); });
   }
   /* ---------- buscar letra na internet: resultado aqui mesmo, um clique salva ---------- */
   var found = { list: [], split: '', q: '' };
@@ -897,6 +924,11 @@
     dlg: function (el) { ({ phone: phoneDlg, theme: function () { themeDlg(); }, config: configDlg })[el.dataset.d](); },
     close: closeDlg,
     'project-now': projectNow,
+    cut: function (el) { cutUse(el.dataset.id); },
+    'cut-del': function (el) { cutsSave(db.settings.cuts.filter(function (id) { return id !== el.dataset.id; }), 'Tirado dos atalhos (continua na Mídia)'); },
+    'cut-add': cutDlg,
+    'cut-pick': function (el) { var ids = (db.settings.cuts || []).slice(), at = ids.indexOf(el.dataset.id); if (at >= 0) ids.splice(at, 1); else if (ids.length >= 12) { toast('Já são 12 atalhos. Tire um para pôr outro.', true); return; } else ids.push(el.dataset.id); el.classList.toggle('on', at < 0); cutsSave(ids); },
+    'cut-file': function () { DS.cmd('media.pick').then(function (r) { if (r.ok && r.ids && r.ids.length) cutsSave((db.settings.cuts || []).concat(r.ids), 'Atalho criado').then(function () { if ($('modal').querySelector('.cutgrid')) cutDlg(); }); else if (r.ok && !local) toast('Escolher arquivos só funciona no computador da projeção.', true); }); },
     'show-exit': function () { DS.cmd('ppt.exit'); goHome(); },
     'loop-see': function () { if (dlg && dlg.stage) dlg.stage.seam(); },
     'update-check': function (el) { el.disabled = true; el.textContent = 'Procurando…'; DS.cmd('update.check').then(function (r) { el.disabled = false; el.textContent = 'Procurar atualização agora'; if (r.message) toast(r.message); loadHost().then(renderHead); }); },
@@ -1042,8 +1074,8 @@
     'bible-back': function () { bibleNav = ''; renderMid(); },
     chap: function (el) { bibleNav = ''; select({ type: 'bible', v: db.settings.bible, b: bibleBook, c: +el.dataset.c }).then(function () { if ($('chaps')) chapters(); }); },
     'chap-step': function (el) { var spec = sel.spec, c = spec.c + (+el.dataset.d); if (c >= 0 && c < CHAPTERS[spec.b]) select({ type: 'bible', v: spec.v, b: spec.b, c: c }).then(function () { if ($('chaps')) chapters(); }); },
-    'media-add': function () { DS.cmd('media.pick').then(function (r) { if (r.ok && r.added) toast(r.added + ' arquivo(s) adicionado(s)'); else if (r.ok && !host.displays.length) toast('Escolher arquivos só funciona no aplicativo do Windows.', true); }); },
-    'media-del': function (el) { DS.cmd('media.remove', { id: el.dataset.id }); if (sel && sel.spec.id === el.dataset.id) select(null); },
+    'media-add': function () { DS.cmd('media.pick').then(function (r) { if (r.ok && r.warn) toast(r.warn, true); else if (r.ok && r.ids && r.ids.length) toast(added(r)); else if (r.ok && !host.displays.length) toast('Escolher arquivos só funciona no aplicativo do Windows.', true); }); },
+    'media-del': function (el) { var gone = db.media.filter(function (m) { return m.id === el.dataset.id; })[0]; if (gone && gone.own && !confirm('Tirar “' + gone.name + '” do programa?\n\nA cópia guardada aqui será apagada. O arquivo original, se ainda existir, não muda.')) return; DS.cmd('media.remove', { id: el.dataset.id }); if (sel && sel.spec.id === el.dataset.id) select(null); },
     'ppt-goto': function (el) { DS.cmd('ppt.goto', { slide: +el.dataset.n }); },
     'ppt-add': function () { DS.cmd('roteiro.add', { spec: { type: 'ppt', path: S.ppt.path } }).then(function (r) { if (r.ok) toast('Adicionado: ' + cultoName()); }); },
     rsrc: function (el) { db.raffle.source = el.dataset.s; saveRaffle().then(function () { loadDb().then(renderPanel); }); },
@@ -1137,6 +1169,7 @@
     if (e.key === 'Enter' && e.target.id === 'webq') { e.preventDefault(); findLyrics(); return; }
     if (e.target.id === 'q' && tab === 'bible' && lv && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); liveMove(e.key === 'ArrowDown' ? 1 : -1); return; }
     if (e.target.id === 'q' && tab === 'bible' && e.key === 'Escape' && query.bible) { e.preventDefault(); e.target.value = query.bible = ''; liveSearch(); return; }
+    if (e.ctrlKey && !dlg && /^[1-9]$/.test(e.key)) { var cutId = (db.settings.cuts || [])[e.key - 1]; if (cutId) { e.preventDefault(); cutUse(cutId); } return; }
     if (e.ctrlKey && !dlg && /^b$/i.test(e.key)) { e.preventDefault(); actions.tab({ dataset: { t: 'bible' } }); var bq = $('q'); if (bq) bq.select(); return; }
     if (e.key === 'Enter' && e.target.id === 'q') {
       if (tab === 'bible') bibleGo(!e.shiftKey);
@@ -1161,12 +1194,38 @@
     else if (k === 'm' || k === 'M' || k === 'Enter') setMode('show');
   });
   $('grid').addEventListener('scroll', function () { if ($('grid').className === 'board') boardTop = $('grid').scrollTop; });
+  /* arrastar músicas, hinos, mídias, PDFs e versículos das listas para o culto (ou para os atalhos) */
+  var dragSpec = null, dragCut = '';
+  /** Onde o que está sendo arrastado vai cair: atalhos, lista do culto (e em que posição) ou nenhum dos dois. */
+  function dropPlace(e) {
+    if (e.target.closest && e.target.closest('#cuts')) { var c = e.target.closest('.cut'), k = c ? (db.settings.cuts || []).indexOf(c.dataset.id) : -1; return { cuts: true, at: k }; }
+    if (!e.target.closest || !e.target.closest('#rot,#grid.board')) return null;
+    var row = e.target.closest('[data-a="rot"]'); if (!row) return { culto: true, at: -1 };
+    var i = db.roteiro.findIndex(function (x) { return x.id === row.dataset.id; }), box = row.getBoundingClientRect(); return { culto: true, at: i < 0 ? -1 : e.clientY > box.top + box.height / 2 ? i + 1 : i };
+  }
+  document.addEventListener('mousedown', function (e) { var row = e.target.closest && e.target.closest('#list .row[data-spec],#pdfs .row[data-spec],.lvr'); if (row && !e.target.closest('button')) row.draggable = true; });
+  document.addEventListener('dragstart', function (e) {
+    var cut = e.target.closest && e.target.closest('.cut'), row = e.target.closest && e.target.closest('#list .row[data-spec],#pdfs .row[data-spec],.lvr');
+    if (cut) { dragCut = cut.dataset.id; dragSpec = { spec: { type: 'media', id: dragCut }, index: 0 }; }
+    else if (row && row.classList.contains('lvr')) { var x = lv && lv.rows[+row.dataset.i]; if (!x) return; dragSpec = { spec: { type: 'bible', v: lv.v, b: x.b, c: x.c }, index: Math.max(0, x.v) }; if (x.e > x.v) { dragSpec.spec.from = x.v; dragSpec.spec.to = x.e; } }
+    else if (row) dragSpec = { spec: JSON.parse(row.dataset.spec), index: 0 };
+    else return;
+    e.dataTransfer.effectAllowed = 'copyMove'; e.dataTransfer.setData('text/plain', row ? row.textContent.trim().slice(0, 80) : 'atalho'); document.documentElement.classList.add('dragitem');
+  });
+  document.addEventListener('dragend', function () { dragSpec = null; dragCut = ''; document.documentElement.classList.remove('dragitem'); });
+  $('quick').addEventListener('dragover', function (e) { if (dragSpec && dragSpec.spec.type === 'media' && e.target.closest('#cuts')) e.preventDefault(); });
+  $('quick').addEventListener('drop', function (e) {
+    if (!dragSpec || dragSpec.spec.type !== 'media' || !e.target.closest('#cuts')) return; e.preventDefault();
+    var id = dragSpec.spec.id, place = dropPlace(e), ids = (db.settings.cuts || []).filter(function (x) { return x !== id; }); if (ids.length >= 12) { toast('Já são 12 atalhos. Tire um para pôr outro.', true); return; }
+    ids.splice(place.at < 0 ? ids.length : place.at, 0, id); cutsSave(ids, dragCut ? '' : 'Atalho criado');
+  });
   /* arrastar para reordenar o roteiro */
   ['rot', 'grid'].forEach(function (boxId) {
   $(boxId).addEventListener('dragstart', function (e) { var row = e.target.closest('[data-a="rot"]'); if (row) { dragId = row.dataset.id; row.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; } });
-  $(boxId).addEventListener('dragover', function (e) { if (dragId) e.preventDefault(); });
+  $(boxId).addEventListener('dragover', function (e) { if (dragId || (dragSpec && dropPlace(e))) e.preventDefault(); });
   $(boxId).addEventListener('dragend', function () { dragId = null; renderRot.last = ''; renderBoard.last = ''; renderRot(); });
   $(boxId).addEventListener('drop', function (e) {
+    if (dragSpec && !dragId) { var place = dropPlace(e); if (place) { e.preventDefault(); DS.cmd('roteiro.add', { spec: dragSpec.spec, index: dragSpec.index, at: place.at }).then(function (r) { if (r.ok) toast('Adicionado: ' + cultoName()); }); } return; }
     if (!dragId) return; e.preventDefault();
     var row = e.target.closest('[data-a="rot"]'), items = db.roteiro.slice(), from = items.findIndex(function (x) { return x.id === dragId; });
     if (from < 0) return;
@@ -1303,7 +1362,22 @@
 
   /* ---------- arrastar e soltar arquivos na janela ---------- */
   var MEDIA_EXT = /\.(png|apng|jpe?g|jfif|gif|webp|bmp|avif|svg|ico|mp4|webm|mkv|mov|m4v|avi|ogv|mp3|wav|ogg|m4a|flac|aac)$/i;
-  function dropFiles(files) {
+  function dropFiles(files, place) {
+    // Soltou em cima da lista do culto ou dos atalhos: guarda no programa e já coloca ali.
+    if (place) {
+      var of = function (re) { return files.filter(function (f) { return re.test(f.name); }); }, where = function (f) { return window.dsNative ? window.dsNative.pathOf(f) : ''; }, med = of(MEDIA_EXT).map(where).filter(Boolean), pd = of(/\.pdf$/i), pp = of(/\.(pptx?|pps|ppsx|pptm|odp)$/i).map(where).filter(Boolean), at = place.at;
+      if (of(MEDIA_EXT).length && !med.length) { toast('Arrastar imagens e vídeos só funciona no computador da projeção.', true); return; }
+      if (med.length || (place.culto && (pd.length || pp.length))) {
+        if (med.length) toast('Guardando no programa…');
+        (med.length ? DS.cmd('media.add', { paths: med }) : Promise.resolve({ ok: true, ids: [] })).then(function (r) {
+          if (!r.ok) return; if (r.warn) toast(r.warn, true);
+          if (place.cuts) { var ids = (db.settings.cuts || []).slice(); r.ids = r.ids.filter(function (id) { return ids.indexOf(id) < 0; }); ids.splice.apply(ids, [at < 0 ? ids.length : at, 0].concat(r.ids)); return cutsSave(ids, ids.length > 12 ? 'Cabem 12 atalhos; os que sobraram ficaram na Mídia.' : 'Atalho criado'); }
+          var chain = Promise.resolve(); r.ids.forEach(function (id) { chain = chain.then(function () { return DS.cmd('roteiro.add', { spec: { type: 'media', id: id }, at: at }); }).then(function () { if (at >= 0) at++; }); });
+          return chain.then(function () { if (pp.length) attachPpt(pp, at); if (pd.length) addPdfs(pd, true, true); return loadDb(); }).then(function () { renderRot(); if (r.ids.length && !r.warn) toast(added(r) + ' · em ' + cultoName()); });
+        });
+        files = files.filter(function (f) { return !MEDIA_EXT.test(f.name) && !(place.culto && /\.(pdf|pptx?|pps|ppsx|pptm|odp)$/i.test(f.name)); }); if (!files.length) return;
+      }
+    }
     var paths = [], texts = [], ppt = '', ppts = [], fontFiles = [], pdfs = files.filter(function (f) { return /\.pdf$/i.test(f.name); });
     if (pdfs.length) { addPdfs(pdfs, $('qculto') && $('qculto').checked); if (pdfs.length === files.length) return; }
     files.forEach(function (f) { var p = window.dsNative ? window.dsNative.pathOf(f) : ''; if (MEDIA_EXT.test(f.name)) { if (p) paths.push(p); } else if (/\.(ttf|otf|woff2?)$/i.test(f.name)) { if (p) fontFiles.push(p); } else if (/\.(txt|json)$/i.test(f.name)) texts.push(f); else if (/\.(pptx?|pps|ppsx|pptm|odp)$/i.test(f.name) && p) { ppt = p; ppts.push(p); } });
@@ -1319,7 +1393,7 @@
   document.addEventListener('dragenter', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) { dragDepth++; document.documentElement.classList.add('dropping'); } });
   document.addEventListener('dragleave', function () { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.documentElement.classList.remove('dropping'); });
   document.addEventListener('dragover', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) e.preventDefault(); });
-  document.addEventListener('drop', function (e) { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); dragDepth = 0; document.documentElement.classList.remove('dropping'); dropFiles(Array.prototype.slice.call(e.dataTransfer.files)); });
+  document.addEventListener('drop', function (e) { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); dragDepth = 0; document.documentElement.classList.remove('dropping'); dropFiles(Array.prototype.slice.call(e.dataTransfer.files), dropPlace(e)); });
 
   /* ---------- início ---------- */
   function auth() {
@@ -1345,6 +1419,7 @@
         if (name === 'alerts') return;
         if (name === 'pdfs') { if ($('pdfs')) $('pdfs').innerHTML = pdfRows(); return; }
         if (name === 'presets' && tab === 'ppt' && !typing()) renderPanel();
+        if (name === 'settings' || name === 'media') renderCuts();
         if (name === 'settings') { renderStageBox(); renderHead(); if (tab === 'bible' && !typing()) renderPanel(); }
         else if (name === 'roteiro') renderRot();
         else if (name === 'media') { if (tab === 'media') renderList(); }
@@ -1358,7 +1433,7 @@
     }, function (data) {
       if (data.type === 'safe' && local) { toast('Da última vez o programa travou ao abrir. Abri com a projeção desligada; ligue no botão “Projeção” quando quiser.', true); return; }
       if (data.type === 'backup') { if ($('bk-text')) { $('bk-text').textContent = data.text + '… ' + data.pct + '%'; $('bk-bar').style.width = data.pct + '%'; } return; }
-      if (data.type === 'stream') { toast(data.text, data.bad); return; }
+      if (data.type === 'stream' || data.type === 'note') { toast(data.text, data.bad); return; }
       if (data.type === 'downloading' && local) { toast('Baixando ' + data.name + '…'); return; }
       if (data.type === 'download' && local) {
         if (data.refused) { toast('“' + data.refused + '” não é imagem, vídeo nem áudio; não baixei.', true); return; }

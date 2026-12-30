@@ -1,7 +1,7 @@
 {
- "build": 50,
+ "build": 51,
  "file": "app.zip",
- "sha256": "f7bc260c6acd153b4c0460e543a9a69e380aee4fb81f3fc0c01f215762ffe47f",
+ "sha256": "1bc12bc3e01df4993732328d72a6b9385c6ff630177e7d3b762f816319ef47a7",
  "date": "2026-12-30",
- "notes": "PowerPoint: Esc encerra e volta para a tela do culto, o teclado volta para o painel, e não pergunta mais se quer guardar."
+ "notes": "Atalhos na barra de cima (um clique projeta). Arraste arquivos ou itens para a lista do culto; o arquivo é copiado para o programa e repetido não duplica."
 }

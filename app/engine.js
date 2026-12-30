@@ -59,6 +59,8 @@ function raffleShow(raffle, pool, winner) {
   const cast = [...picked]; cast.splice(crypto.randomInt(cast.length + 1), 0, winner);
   return { anim, cast };
 }
+/** Nome de arquivo que qualquer Windows aceita. */
+const safeName = (file) => path.basename(String(file).replace(/\\/g, '/')).replace(/[<>:"|?*\x00-\x1f]/g, '_').replace(/[. ]+$/, '').slice(-120) || 'arquivo';
 const between = (value, min, max, fallback) => { const n = Number(value); return value === '' || value == null || !Number.isFinite(n) ? fallback : Math.min(max, Math.max(min, n)); };
 /** Emenda do vídeo que se repete: corte, cross fade (o fim dissolve no começo) ou fade (apaga e acende). */
 const loopOf = (bg) => ({ loopStyle: ['cross', 'fade'].includes(bg.loopStyle) ? bg.loopStyle : 'cut', loopTime: between(bg.loopTime, 0.2, 5, 1) });
@@ -475,6 +477,30 @@ class Engine extends EventEmitter {
       slide.wordBg = { word: hit.word, name: hit.m.name };
     }
   }
+  /** Impressão digital do arquivo: tamanho e três pedaços dele. Rápida até em vídeo grande. */
+  async printOf(file, size) {
+    const part = 1 << 20, handle = await fs.promises.open(file, 'r'), hash = crypto.createHash('sha1').update(String(size));
+    try { for (const at of size > part * 3 ? [0, Math.floor(size / 2), size - part] : [0, part, part * 2]) { if (at >= size && size) break; const buffer = Buffer.alloc(Math.min(part, Math.max(0, size - at))); const { bytesRead } = await handle.read(buffer, 0, buffer.length, at); hash.update(buffer.subarray(0, bytesRead)); } } finally { await handle.close(); }
+    return hash.digest('hex').slice(0, 20);
+  }
+  /** O mesmo arquivo já guardado (mesmo com outro nome), na lista ou na pasta da igreja. */
+  async twinOf(file, size, kind) {
+    let mine = '';
+    for (const m of [...this.db.media, ...this.scanned]) {
+      if (m.kind !== kind || !m.path) continue;
+      try { if (fs.statSync(m.path).size !== size) continue; mine = mine || await this.printOf(file, size); if ((m.print && m.size === size ? m.print : await this.printOf(m.path, size)) === mine) return m; } catch { /* arquivo sumiu */ }
+    }
+    return null;
+  }
+  /** Apresentação anexada: cópia guardada no programa, uma só por arquivo. */
+  async keepShow(file) {
+    const root = path.join(this.dataDir, 'apresentacoes'); if (path.dirname(path.dirname(file)) === root) return file;
+    try {
+      const size = fs.statSync(file).size, dir = path.join(root, (await this.printOf(file, size)).slice(0, 10)), old = fs.existsSync(dir) && fs.readdirSync(dir).find((n) => fs.statSync(path.join(dir, n)).size === size);
+      if (old) return path.join(dir, old);
+      const target = path.join(dir, safeName(file)); await fs.promises.mkdir(dir, { recursive: true }); await fs.promises.copyFile(file, target); return target;
+    } catch (error) { console.error('Não consegui copiar a apresentação', error.message); return file; }
+  }
   mediaChanged() { if ((this.db.settings.wordBg || {}).on) this.refreshDeck(); }
   styledDeck(spec) {
     const deck = this.rawDeck(spec);
@@ -573,11 +599,11 @@ class Engine extends EventEmitter {
     const s = this.db.settings;
     return {
       songs: this.db.songs.map((x) => ({ id: x.id, title: x.title, artist: x.artist || '' })).sort((a, b) => a.title.localeCompare(b.title, 'pt')),
-      hymns: this.db.hymns.map((h) => ({ n: h.n, t: h.t })), media: this.mediaList().map((m) => ({ id: m.id, name: m.name, file: m.file || '', kind: m.kind, yt: m.yt, service: m.service, dir: m.dir || '', auto: !!m.auto, missing: !m.auto && m.kind !== 'youtube' && m.kind !== 'stream' && !fs.existsSync(m.path) })),
+      hymns: this.db.hymns.map((h) => ({ n: h.n, t: h.t })), media: this.mediaList().map((m) => ({ id: m.id, name: m.name, file: m.file || '', kind: m.kind, yt: m.yt, service: m.service, dir: m.dir || '', auto: !!m.auto, own: !!m.local, missing: !m.auto && m.kind !== 'youtube' && m.kind !== 'stream' && !fs.existsSync(m.path) })),
       cultos: { active: this.db.cultos.active, list: this.db.cultos.list.map((c) => ({ id: c.id, name: c.name, count: c.items.length, days: c.days || [], weeks: c.weeks || [], icon: c.icon || '', color: c.color || '', time: c.time || '', wall: c.wall || null })) }, presets: this.db.presets, styles: this.db.styles, alerts: this.db.alerts,
       fonts: this.fonts.families(), pdfs: this.db.pdfs.map((p) => ({ id: p.id, name: p.name, pages: p.pages })),
       themes: this.db.themes, roteiro: this.db.roteiro, raffle: this.db.raffle, versions: this.versions(), biblesHidden: BIBLES.length - this.versions().filter((v) => v.builtin).length, books: Core.BK,
-      settings: { bible: s.bible, hymnChorus: s.hymnChorus, introBlank: s.introBlank !== false, stageIdle: s.stageIdle || 'wall', church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, streamBrowser: s.streamBrowser || 'auto', songSplit: s.songSplit || 'stanza', hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port, screens: s.screens || {}, wordBg: s.wordBg, hlWords: s.hlWords },
+      settings: { bible: s.bible, hymnChorus: s.hymnChorus, introBlank: s.introBlank !== false, stageIdle: s.stageIdle || 'wall', cuts: (s.cuts || []).filter((id) => this.mediaById(id)), church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, streamBrowser: s.streamBrowser || 'auto', songSplit: s.songSplit || 'stanza', hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port, screens: s.screens || {}, wordBg: s.wordBg, hlWords: s.hlWords },
     };
   }
   /** Só para o operador (no próprio PC): senha do controle, telas e endereços. */
@@ -914,18 +940,25 @@ class Engine extends EventEmitter {
         return result;
       }
       case 'media.add': {
-        let added = 0;
+        // Cada arquivo é copiado para o banco de dados do programa (pode vir de um pen drive). Repetido não copia de novo: usa o que já está lá.
+        let added = 0, repeated = 0, warn = '';
         const ids = [];
-        for (const file of Array.isArray(a.paths) ? a.paths : []) {
+        for (const file of Array.isArray(a.paths) ? a.paths.map(String) : []) {
           const kind = IMG.test(file) ? 'image' : VID.test(file) ? 'video' : AUD.test(file) ? 'audio' : null;
           if (!kind || !fs.existsSync(file)) continue;
-          const known = this.scanned.find((m) => m.path === file) || db.media.find((m) => m.path === file);
-          if (known) { ids.push(known.id); continue; }
-          const media = { id: newId(), name: path.basename(file), path: file, kind };
-          db.media.push(media); ids.push(media.id); added++;
+          const scanned = this.scanned.find((m) => m.path === file); if (scanned) { ids.push(scanned.id); repeated++; continue; }
+          let media = db.media.find((m) => m.path === file), size = 0; try { size = fs.statSync(file).size; } catch { continue; }
+          if (media && media.local) { ids.push(media.id); repeated++; continue; }
+          if (!media) { const twin = await this.twinOf(file, size, kind); if (twin) { ids.push(twin.id); repeated++; continue; } }
+          const fresh = !media; if (fresh) media = { id: newId(), name: path.basename(file), path: file, kind }; else repeated++;
+          if (size > 40e6) this.emit('push', { type: 'note', text: `Copiando “${path.basename(file)}” (${Math.round(size / 1e6)} MB) para o programa…` });
+          const local = 'midias/' + media.id + '/' + safeName(file), target = path.join(this.libDir, ...local.split('/'));
+          try { await fs.promises.mkdir(path.dirname(target), { recursive: true }); await fs.promises.copyFile(file, target); media.path = target; media.local = local; media.size = size; media.print = await this.printOf(target, size); } catch (error) { warn = `Não consegui copiar “${path.basename(file)}” (${error.code === 'ENOSPC' ? 'disco cheio' : error.message}). Vou usar o arquivo de onde ele está.`; fs.rm(path.dirname(target), { recursive: true, force: true }, () => {}); }
+          if (fresh) { db.media.push(media); added++; }
+          ids.push(media.id); this.save('media');
         }
-        if (added) { this.save('media'); this.mediaChanged(); }
-        return { ok: true, added, ids };
+        if (added) this.mediaChanged();
+        return { ok: true, added, repeated, ids: [...new Set(ids)], warn };
       }
       case 'youtube.add': {
         const yt = parseYoutube(str(a.url, 500));
@@ -1063,7 +1096,14 @@ class Engine extends EventEmitter {
         if (touched) { this.save('cultos'); this.emit('db', 'roteiro'); }
         this.emit('db', 'media'); this.refreshDeck(); this.changed(); return { ok: true, name: title };
       }
-      case 'media.remove': db.media = db.media.filter((m) => m.id !== a.id); this.save('media'); return { ok: true };
+      case 'media.remove': {
+        const gone = db.media.find((m) => m.id === a.id); db.media = db.media.filter((m) => m.id !== a.id); this.save('media');
+        if (gone && gone.local === 'midias/' + gone.id + '/' + path.basename(gone.path)) fs.rm(path.join(this.libDir, 'midias', gone.id), { recursive: true, force: true, maxRetries: 5, retryDelay: 400 }, () => {});
+        if ((db.settings.cuts || []).includes(a.id)) { db.settings.cuts = db.settings.cuts.filter((id) => id !== a.id); this.save('settings'); }
+        return { ok: true };
+      }
+      // Atalhos da barra de cima: até 12 mídias que ficam sempre à mão.
+      case 'cuts.set': db.settings.cuts = [...new Set((Array.isArray(a.ids) ? a.ids : []).map((id) => str(id, 60)))].filter((id) => this.mediaById(id)).slice(0, 12); this.save('settings'); return { ok: true, count: db.settings.cuts.length };
       case 'roteiro.set': if (Array.isArray(a.items)) { db.roteiro = a.items.slice(0, 300).map((item) => ({ id: str(item.id, 20) || newId(), title: str(item.title, 200), spec: item.spec, index: Number.isInteger(item.index) ? item.index : 0 })).filter((item) => item.spec && typeof item.spec === 'object'); this.save('roteiro'); } return { ok: true };
       case 'roteiro.add': {
         const spec = a.spec && typeof a.spec === 'object' ? a.spec : null;
@@ -1072,7 +1112,9 @@ class Engine extends EventEmitter {
         const deck = spec.type === 'ppt' ? { title: path.basename(str(spec.path, 1000)) } : spec.type === 'gslides' ? { title: str(a.title, 200).trim() || 'Google Slides' } : this.buildDeck(spec);
         if (!deck) return { error: 'Item não encontrado.' };
         const index = Number.isInteger(a.index) ? a.index : 0;
-        db.roteiro.push({ id: newId(), title: spec.type === 'bible' && deck.slides[index] ? deck.slides[index].footer.split('  ·')[0] : deck.title, spec, index });
+        const item = { id: newId(), title: spec.type === 'bible' && deck.slides[index] ? deck.slides[index].footer.split('  ·')[0] : deck.title, spec, index };
+        // `at`: lugar da lista onde a pessoa soltou o item.
+        if (Number.isInteger(a.at) && a.at >= 0 && a.at < db.roteiro.length) db.roteiro.splice(a.at, 0, item); else db.roteiro.push(item);
         this.save('roteiro'); return { ok: true };
       }
       case 'roteiro.open': {
@@ -1166,6 +1208,7 @@ class Engine extends EventEmitter {
 
       /* PowerPoint */
       case 'pdf.new': {
+        const print = /^[0-9a-f]{64}$/.test(a.print) ? a.print : '', same = print && db.pdfs.find((p) => p.print === print); if (same) return { ok: true, id: same.id, same: true, pages: same.pages };
         const root = path.join(this.libDir, 'pdf'), id = newId();
         try {
           fs.mkdirSync(path.join(root, id), { recursive: true });
@@ -1178,7 +1221,7 @@ class Engine extends EventEmitter {
         const id = str(a.id, 20), pages = parseInt(a.pages, 10), texts = Array.isArray(a.texts) ? a.texts.map((t) => str(t, 4000)) : [];
         if (!/^[0-9a-f]{12}$/.test(id) || !(pages >= 1 && pages <= 600) || db.pdfs.some((p) => p.id === id)) return { error: 'PDF inválido.' };
         for (let n = 1; n <= pages; n++) if (!fs.existsSync(this.pdfFile(id, n))) return { error: 'Faltou guardar a página ' + n + '.' };
-        db.pdfs.unshift({ id, name: str(a.name, 120).trim() || 'PDF', pages, refs: this.findRefs(texts), heads: texts.map((t) => ((t.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).find((l) => /[\p{L}]{2}/u.test(l))) || '').slice(0, 60)) });
+        db.pdfs.unshift({ id, ...(/^[0-9a-f]{64}$/.test(a.print) ? { print: a.print } : {}), name: str(a.name, 120).trim() || 'PDF', pages, refs: this.findRefs(texts), heads: texts.map((t) => ((t.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).find((l) => /[\p{L}]{2}/u.test(l))) || '').slice(0, 60)) });
         this.save('pdfs'); return { ok: true, id };
       }
       case 'pdf.rename': {
@@ -1206,7 +1249,8 @@ class Engine extends EventEmitter {
       // Anexa apresentações à lista do culto, sem abrir. Só no computador da projeção.
       case 'ppt.pick.culto': {
         const files = (Array.isArray(a.paths) ? a.paths.map((p) => str(p, 1000)) : await this.host.pick('ppts')).filter((p) => /\.(pptx?|pps|ppsx|pptm|odp)$/i.test(p) && fs.existsSync(p));
-        for (const file of files) await this.command('roteiro.add', { spec: { type: 'ppt', path: file } });
+        let at = Number.isInteger(a.at) ? a.at : -1;
+        for (const file of files) { await this.command('roteiro.add', { spec: { type: 'ppt', path: await this.keepShow(file) }, at }); if (at >= 0) at++; }
         return { ok: true, added: files.length };
       }
       // Qualquer link vira item do culto: Google Slides, YouTube, streaming, Canva e outros sites.
