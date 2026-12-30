@@ -1,7 +1,7 @@
 {
- "build": 45,
+ "build": 46,
  "file": "app.zip",
- "sha256": "8a1c985b49d0b7e233951bb63248ca8153d403de8b5d226e689bedfa74dcfe4f",
+ "sha256": "715d11e42367df15cc85cb0d921e10089d0a6cc458cb3765e4102fc309646a45",
  "date": "2026-12-30",
- "notes": "Cartões dos cultos mostram a imagem, o vídeo ou o fundo de cada um."
+ "notes": "A imagem do culto aparece no lugar do ícone: nos cartões, no culto do dia e no título da lista."
 }
