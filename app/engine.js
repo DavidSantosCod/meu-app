@@ -6,6 +6,7 @@ const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
 const Core = require('./web/core.js');
 const { Fonts } = require('./fonts');
+const { Backup } = require('./backup.js');
 const { parseStream, playUrl, titleOf } = require('./stream.js');
 
 const BIBLES = [
@@ -113,7 +114,7 @@ class Engine extends EventEmitter {
     if (!fs.existsSync(this.file('settings'))) this.flush('settings'); // guarda a senha do controle sorteada na primeira vez
     this.live = { seq: 0, mode: 'show', deck: null, index: -1, alert: '', alertStage: '', voice: '', timer: null, countdown: null, alertPos: this.db.settings.alertPos === 'top' ? 'top' : 'bottom', stageMsg: '', raffle: null, audio: null, pdf: null, video: { playing: false, t0: 0, pos: 0, loop: false, volume: 1 }, ppt: { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, error: '', busy: false } };
     this.host = { pick: async () => [], displays: () => [], addresses: () => [], lyrics: null };
-    this.fonts = new Fonts(() => this.libDir);
+    this.fonts = new Fonts(() => this.libDir); this.backup = new Backup(this);
     this.ppt = null; this.bibleCache = new Map(); this.indexCache = new Map();
     this.openToday(); this.updateWall();
     setTimeout(() => this.autoBackup(), 5000).unref(); setInterval(() => this.autoBackup(), 3600 * 1000).unref();
@@ -163,6 +164,8 @@ class Engine extends EventEmitter {
       cultos: { active: '', list: [], ...this.read('cultos', {}) }, alerts: this.read('alerts', null) || DEFAULT_ALERTS.map((x) => ({ ...x })), names: this.read('names', {}), fits: this.read('fits', {}), pdfs: this.read('pdfs', []),
     });
     for (const kind of Object.keys(defaultThemes)) db.themes[kind] = this.fixTheme(db.themes[kind], kind);
+    // Mídia guardada dentro da própria biblioteca (veio de um backup): o caminho acompanha a pasta, mesmo que ela mude de lugar ou de letra.
+    for (const m of db.media) if (m && typeof m.local === 'string') m.path = path.join(this.libDir, ...m.local.split('/'));
     if (!Array.isArray(db.cultos.list)) db.cultos.list = [];
     if (!db.cultos.list.length) { const first = { id: newId(), name: 'Culto de hoje', items: db.roteiro }; db.cultos.list.push(first); db.cultos.active = first.id; }
     const active = db.cultos.list.find((c) => c.id === db.cultos.active) || db.cultos.list[0];
@@ -204,7 +207,7 @@ class Engine extends EventEmitter {
   }
   /** Nome dado pelo usuário dentro do programa (o arquivo no disco continua com o nome dele). */
   named(m) { const alias = m && this.db.names && this.db.names[m.id]; return alias ? { ...m, name: alias, file: m.name } : m; }
-  mediaList() { const inside = new Set(this.scanned.map((m) => m.path)); return [...this.scanned, ...this.db.media.filter((m) => !inside.has(m.path))].map((m) => this.named(m)); }
+  mediaList() { const inside = new Set(this.scanned.flatMap((m) => [m.path, m.id])); return [...this.scanned, ...this.db.media.filter((m) => !inside.has(m.path) && !inside.has(m.id))].map((m) => this.named(m)); }
   /** PDFs: cada página é uma imagem em <biblioteca>/pdf/<id>/<n>.jpg (e <n>s.jpg, a miniatura). O id da página é "pdf-<id>-<n>". */
   pdfFile(id, n, small) { return path.join(this.libDir, 'pdf', id, n + (small ? 's' : '') + '.jpg'); }
   savePdfPage(id, n, small, data) {
@@ -225,6 +228,10 @@ class Engine extends EventEmitter {
       // Muda os arquivos de lugar em vez de copiar, para não ficar com duas bibliotecas.
       const move = (name) => { const a = path.join(from, name), b = path.join(to, name); if (!fs.existsSync(a) || fs.existsSync(b)) return; fs.mkdirSync(path.dirname(b), { recursive: true }); try { fs.renameSync(a, b); } catch { fs.copyFileSync(a, b); fs.unlinkSync(a); } moved++; };
       for (const name of LIBRARY) move(name + '.json');
+      for (const name of ['pdf', 'fontes', 'midias']) {
+        const a = path.join(from, name), b = path.join(to, name); if (!fs.existsSync(a) || fs.existsSync(b)) continue;
+        try { fs.renameSync(a, b); } catch { try { fs.cpSync(a, b, { recursive: true }); fs.rmSync(a, { recursive: true, force: true }); } catch (error) { console.error('Não consegui levar', name, error.message); } }
+      }
       try { for (const name of fs.readdirSync(path.join(from, 'bibles'))) move(path.join('bibles', name)); } catch { /* sem versões importadas */ }
     }
     this.db.settings.folder = folder; this.flush('settings');
@@ -1027,19 +1034,12 @@ class Engine extends EventEmitter {
 
       case 'backup.export': return { ok: true, data: this.backupData() };
       case 'backup.now': { const d = new Date(), name = `copia-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`; try { fs.unlinkSync(path.join(this.libDir, 'copias', name)); } catch { /* ainda não havia */ } this.autoBackup(); return { ok: true, dir: path.join(this.libDir, 'copias') }; }
-      case 'backup.import': {
-        let data; try { data = JSON.parse(str(a.text, 60e6)); } catch { return { error: 'Arquivo de backup inválido.' }; }
-        if (!data || data.app !== 'DS-Projetor') return { error: 'Esse arquivo não é um backup do DS-Projetor.' };
-        if (Array.isArray(data.songs)) { const ids = new Set(db.songs.map((s) => s.id)); data.songs.forEach((s) => { if (s && s.title && !ids.has(s.id)) db.songs.push({ id: str(s.id, 20) || newId(), title: str(s.title, 200), artist: str(s.artist, 200), text: str(s.text) }); }); this.save('songs'); }
-        if (Array.isArray(data.hymns) && data.hymns.length) { const byNumber = new Map(db.hymns.map((h) => [h.n, h])); data.hymns.forEach((h) => { if (h && h.n > 0 && Array.isArray(h.s)) byNumber.set(h.n, { n: h.n, t: str(h.t, 200), s: h.s.map((s) => ({ c: s.c ? 1 : 0, x: str(s.x, 5000) })) }); }); db.hymns = [...byNumber.values()].sort((x, y) => x.n - y.n); this.save('hymns'); }
-        if (data.themes && typeof data.themes === 'object') { for (const kind of Object.keys(defaultThemes)) if (data.themes[kind]) db.themes[kind] = this.fixTheme(data.themes[kind], kind); this.save('themes'); }
-        if (Array.isArray(data.presets)) { const ids = new Set(db.presets.map((p) => p.id)); data.presets.forEach((p) => { if (p && p.id && !ids.has(p.id)) db.presets.push({ id: str(p.id, 20), name: str(p.name, 60), theme: this.fixTheme(p.theme, 'song') }); }); this.save('presets'); }
-        if (data.styles && typeof data.styles === 'object') { for (const [key, value] of Object.entries(data.styles)) if (!db.styles[key] && value && typeof value === 'object') db.styles[key] = value; this.save('styles'); }
-        if (Array.isArray(data.alerts) && data.alerts.length) { const ids = new Set(db.alerts.map((x) => x.id)); data.alerts.forEach((x) => { if (x && x.text && !ids.has(x.id)) db.alerts.push({ id: str(x.id, 20) || newId(), name: str(x.name, 60), text: str(x.text, 400) }); }); this.save('alerts'); }
-        if (data.cultos && Array.isArray(data.cultos.list)) { const ids = new Set(db.cultos.list.map((c) => c.id)); data.cultos.list.forEach((c) => { if (c && c.id && !ids.has(c.id) && Array.isArray(c.items)) db.cultos.list.push({ id: str(c.id, 20), name: str(c.name, 80), items: c.items, days: Array.isArray(c.days) ? c.days : [], weeks: Array.isArray(c.weeks) ? c.weeks : [], icon: str(c.icon, 8), color: str(c.color, 7), time: str(c.time, 5), wall: c.wall ? this.fixWall(c.wall) : null }); }); this.save('cultos'); this.emit('db', 'roteiro'); }
-        this.refreshDeck();
-        return { ok: true };
-      }
+      // Backup completo (arquivo .zip): ver backup.js. O caminho do arquivo vem sempre da janela do Windows, nunca da página.
+      case 'backup.info': return this.backup.info();
+      case 'backup.save': { const d = new Date(), name = `Backup DS-Projetor ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.zip`, to = await this.host.pick('backup-save', name); return to[0] ? this.backup.save(to[0], a) : { ok: true, canceled: true }; }
+      case 'backup.look': { const from = await this.host.pick('backup-open'); return from[0] ? this.backup.look(from[0]) : { ok: true, canceled: true }; }
+      case 'backup.restore': return this.backup.restore(a.want && typeof a.want === 'object' ? a.want : {}, a.over === true);
+      case 'backup.cancel': this.backup.stop = true; return { ok: true };
       default: return { error: 'Comando desconhecido: ' + name };
     }
   }
@@ -1095,4 +1095,5 @@ class Engine extends EventEmitter {
     } catch (error) { console.error('Cópia automática falhou:', error.message); }
   }
 }
+Object.assign(Engine, { IMG, VID, AUD });
 module.exports = { Engine, IMG, VID, AUD };

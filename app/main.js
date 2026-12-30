@@ -275,7 +275,9 @@ app.whenReady().then(async () => {
     restart: () => { quitting = true; engine.flushAll(); app.relaunch(); app.quit(); },
     slides: openSlides, slidesKey, slidesClose: () => { if (slidesWin && !slidesWin.isDestroyed()) { const old = slidesWin; slidesWin = null; old.destroy(); } },
     addresses: () => addresses(port),
-    pick: async (kind) => {
+    pick: async (kind, name) => {
+      if (kind === 'backup-save') { const chosen = await dialog.showSaveDialog(operator, { title: 'Salvar backup completo', defaultPath: path.join(app.getPath('documents'), name), filters: [{ name: 'Backup do DS-Projetor', extensions: ['zip'] }] }); return chosen.canceled || !chosen.filePath ? [] : [chosen.filePath]; }
+      if (kind === 'backup-open') { const chosen = await dialog.showOpenDialog(operator, { title: 'Escolha o arquivo de backup', properties: ['openFile'], filters: [{ name: 'Backup do DS-Projetor', extensions: ['zip', 'json'] }] }); return chosen.canceled ? [] : chosen.filePaths; }
       const IMAGES = ['png', 'apng', 'jpg', 'jpeg', 'jfif', 'gif', 'webp', 'bmp', 'avif', 'svg', 'ico'], VIDEOS = ['mp4', 'webm', 'mkv', 'mov', 'm4v', 'avi', 'ogv'], AUDIOS = ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac'];
       const filters = kind === 'ppt' ? [{ name: 'Apresentações', extensions: ['pptx', 'ppt', 'pps', 'ppsx', 'pptm', 'odp'] }]
         : kind === 'image' ? [{ name: 'Imagens', extensions: IMAGES }] : kind === 'video' ? [{ name: 'Vídeos', extensions: VIDEOS }] : kind === 'audio' ? [{ name: 'Áudios', extensions: AUDIOS }]
