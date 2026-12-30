@@ -1,5 +1,5 @@
 // Anfitriao da partida: monstros, bau, loot e acertos. Roda igual sozinho ou em dupla.
-import { sorteiaLinha, gradeDoNivel, nivelMinimo, DIFS, forcaMonstro, areaDe, REGIOES, MONSTROS, CLASSES, FORMAS, HAB, TEMAS, rolarItem, pecaDeSet, matBase, visual, sortearReceita, eTorre } from './dados.js'
+import { forcaEsp, lutaEsp, habDe, RAIO_CEU, danoCeu, sorteiaLinha, gradeDoNivel, nivelMinimo, DIFS, forcaMonstro, areaDe, REGIOES, MONSTROS, CLASSES, FORMAS, HAB, TEMAS, rolarItem, pecaDeSet, matBase, visual, sortearReceita, eTorre } from './dados.js'
 import { mover, cacheMapas } from './mapa.js'
 
 import { Acontece } from './acontece.js'
@@ -41,9 +41,10 @@ export class Sala {
     if (m.t === 'ficha') { p.h.nivel = Math.max(1, m.nv | 0); p.h.pv = m.pv | 0; return } // nivel e missao de agora: a sala usa para a forca dos monstros
     if (m.t === 'p') { // estado do jogador
       if (m.zona !== p.zona) this.zona(m.zona)
-      Object.assign(p, { x: +m.x || 0, z: +m.z || 0, r: +m.r || 0, v: +m.v || 0, vida: m.vida, max: m.max, zona: m.zona | 0, morto: m.morto, fl: m.fl | 0 }); if (m.vis) p.h.vis = m.vis; if (m.nivel) p.h.nivel = m.nivel
+      Object.assign(p, { x: +m.x || 0, z: +m.z || 0, r: +m.r || 0, v: +m.v || 0, vida: m.vida, max: m.max, zona: m.zona | 0, morto: m.morto, fl: m.fl | 0 }); if (m.vis) { p.h.vis = m.vis; p.ceuD = Math.min(+m.ceu || 0, 99999) } if (m.nivel) p.h.nivel = m.nivel
     } else if (m.t === 'troca') this.troca(id, p, m)
     else if (m.t === 'atq') { if (!m.ss && +m.dano) for (const q of this.zona(p.zona).ali || []) if (q.dono === id && q.f) { q.D = Math.min(+m.dano, 99999) * (m.hab >= 54 ? 1 : 1.1) * q.f; q.crit = Math.min(80, +m.crit || 8) / 100; q.cd = Math.min(4, +m.cd || 1.8) } this.ataque(p, m) } // o espirito acompanha a sua forca de agora
+    else if (m.t === 'espn') this.evolui(p, m)
     else if (m.t === 'dispensa') this.dispensar(p)
     else if (m.t === 'pegar') {
       const Z = this.zona(p.zona), i = Z.loot.findIndex(l => l.id === m.id); if (i < 0) return
@@ -164,10 +165,18 @@ export class Sala {
   // ---------------- espiritos do evocador: seguem o dono, atacam sozinhos e podem apanhar no lugar dele
   // um por vez. O dragao (com tempo) guarda o atual e devolve quando vai embora
   invocar(p, Z, i, s, n, m) {
-    const u = s.u, L = Z.ali ||= [], meus = L.filter(q => q.dono === p.id), fx = u.t === 'fatuo' || u.t === 'dragao' ? '#ffb04a' : '#7dffb0'; Z.ali = L.filter(q => q.dono !== p.id); for (const q of meus) this.sumiu(Z, q); p.guarda = s.t ? meus.filter(q => q.ate === Infinity && q.vida > 0) : null
-    const f = s.m[0] + s.m[1] * n, iv = 1 + Math.min(120, +m.iv || 0) / 100, v = Math.max(60, p.max || 100) * u.vida * iv * (1 + Math.min(80, +m.it || 0) / 100) * (n >= 5 && !s.t ? 1.3 : 1)
+    const nv = Math.max(1, Math.min(100, m.en | 0)), fe = forcaEsp(nv), u = lutaEsp(s.u, nv), L = Z.ali ||= [], meus = L.filter(q => q.dono === p.id), fx = u.t === 'fatuo' || u.t === 'dragao' ? '#ffb04a' : '#7dffb0'; Z.ali = L.filter(q => q.dono !== p.id); for (const q of meus) this.sumiu(Z, q); p.guarda = s.t ? meus.filter(q => q.ate === Infinity && q.vida > 0) : null
+    const f = (s.m[0] + s.m[1] * n) * fe, iv = 1 + Math.min(120, +m.iv || 0) / 100, v = Math.max(60, p.max || 100) * u.vida * fe * iv * (1 + Math.min(80, +m.it || 0) / 100) * (n >= 5 && !s.t ? 1.3 : 1)
     for (let k = 0; k < u.q; k++) { const w = m.r + (k - (u.q - 1) / 2) * 1.1 + (u.q > 1 ? 0 : .8), [x, z] = mover(Z.m, p.x, p.z, Math.sin(w) * 1.9, Math.cos(w) * 1.9, .35)
-      Z.ali.push({ id: 'a' + this.prox++, ali: 1, hab: i, t: u.t, u, dono: p.id, x, z, r: m.r, vida: v, max: v, ate: s.t ? this.t + s.t * (n >= 5 ? 1.3 : 1) : Infinity, f: f * iv, D: Math.min(+m.dano || 1, 99999) * f * iv, crit: Math.min(80, +m.crit || 8) / 100, cd: Math.min(4, +m.cd || 1.8), esp: .5 + k * .2, lugar: w - m.r, k }); Z.ev.push(['surge', +x.toFixed(1), +z.toFixed(1), fx]) }
+      Z.ali.push({ id: 'a' + this.prox++, ali: 1, hab: i, t: u.t, u, nv, dono: p.id, x, z, r: m.r, vida: v, max: v, ate: s.t ? this.t + s.t * (n >= 5 ? 1.3 : 1) : Infinity, f: f * iv, D: Math.min(+m.dano || 1, 99999) * f * iv, crit: Math.min(80, +m.crit || 8) / 100, cd: Math.min(4, +m.cd || 1.8), esp: .5 + k * .2, lugar: w - m.r, k }); Z.ev.push(['surge', +x.toFixed(1), +z.toFixed(1), fx]) }
+  }
+  // o espirito subiu de nivel em campo: fica mais forte na hora, sem sumir
+  evolui(p, m) { const nv = Math.max(1, Math.min(100, m.nv | 0)); for (const q of [...(this.zona(p.zona).ali || []), ...(p.guarda || [])]) { if (q.dono !== p.id || q.hab !== m.hab || nv <= q.nv) continue; const k = forcaEsp(nv) / forcaEsp(q.nv); q.f *= k; q.D *= k; q.max *= k; q.vida *= k; q.u = lutaEsp(habDe(q.hab).u, nv); q.nv = nv } }
+  // campo celestial: a cada segundo, um pulso fere quem esta colado no heroi
+  campoCeu(Z, p, dt) {
+    const n = p.h.vis?.a | 0; if (n < 16 || !(p.ceuD > 0) || p.morto) return; if ((p.ceuT = (p.ceuT ?? .5) - dt) > 0) return; p.ceuT = 1
+    const l = Z.mon.filter(e => { const b = MONSTROS[e.tipo]; return e.vida > 0 && !b.obj && !(e.esc && !(e.exp > 0)) && Math.hypot(e.x - p.x, e.z - p.z) < RAIO_CEU + b.tam * .45 }); if (!l.length) return
+    Z.ev.push(['ceu', p.id]); for (const e of l) this.ferir(Z, e, p.ceuD * danoCeu(Math.min(20, n)), { x: p.x, z: p.z, dono: p.id, mudo: 1, inv: 1, crit: 0, el: p.h.vis.l?.[0] })
   }
   sumiu(Z, q) { Z.ev.push(['surge', +q.x.toFixed(1), +q.z.toFixed(1), '#9ad8c0']) }
   dispensar(p) { const Z = this.zona(p.zona); if (!Z.ali) return; const era = Z.ali.some(q => q.dono === p.id && q.ate < Infinity); Z.ali = Z.ali.filter(q => { if (q.dono === p.id) this.sumiu(Z, q); return q.dono !== p.id }); if (era) this.devolver(p, Z); else p.guarda = null }
@@ -186,7 +195,7 @@ export class Sala {
       { const f = u.t === 'dragao' ? 3.4 : 1.5, a = q.x - p.x, b = q.z - p.z, d = Math.hypot(a, b) || .1; if (d < f) { const w = d < .3 ? p.r + Math.PI : Math.atan2(a, b); vx += Math.sin(w) * (f - d) * 5; vz += Math.cos(w) * (f - d) * 5 } }
       ;[q.x, q.z] = mover(Z.m, q.x, q.z, vx * dt, vz * dt, .35)
       if (e && L <= para && q.esp <= 0) {
-        q.esp = u.ritmo; const D = q.D * (q.uivo > this.t ? 1 + q.uv : 1), o = { x: q.x, z: q.z, emp: u.prov ? .5 : .15, dono: q.dono, crit: q.crit, cd: q.cd, inv: 1, el: u.t === 'fatuo' || u.t === 'dragao' ? 'fogo' : 'natureza', alv: u.r ? new Map() : null, fogo: u.st?.fogo || (u.tiro ? 1 : 0), fraco: u.st?.fraco }, tx = e.x, tz = e.z, t = u.tiro ? L / 20 + .12 : .22
+        q.esp = u.ritmo; const D = q.D * (q.uivo > this.t ? 1 + q.uv : 1), o = { x: q.x, z: q.z, emp: u.prov ? .5 : .15, dono: q.dono, crit: q.crit + (u.crit || 0), cd: q.cd, inv: 1, el: u.t === 'fatuo' || u.t === 'dragao' ? 'fogo' : 'natureza', alv: u.r ? new Map() : null, fogo: u.st?.fogo || (u.tiro ? 1 : 0), fraco: u.st?.fraco, tonto: u.st?.tonto, lento: u.st?.lento }, tx = e.x, tz = e.z, t = u.tiro ? L / 20 + .12 : .22
         Z.ev.push(['alig', q.id, +tx.toFixed(1), +tz.toFixed(1), +t.toFixed(2)]); this.depois(Z, t, () => u.r ? this.area(Z, tx, tz, u.r, D, o) : this.ferir(Z, e, D, o))
       }
     }
@@ -354,7 +363,7 @@ export class Sala {
         vx += e.kx; vz += e.kz; const q = Math.exp(-9 * dt); e.kx *= q; e.kz *= q
         ;[e.x, e.z] = mover(Z.m, e.x, e.z, vx * dt, vz * dt, .4 * Math.min(1.6, b.tam)); this.barra(Z, e, b, x0, z0)
       }
-      this.aliados(Z, dt)
+      this.aliados(Z, dt); for (const p of vivos) this.campoCeu(Z, p, dt)
       if (Z.campos?.length) Z.campos = Z.campos.filter(c => c.ate > this.t)
     }
     this.acum += dt; if (this.acum < .075) return; this.acum = 0
@@ -362,7 +371,7 @@ export class Sala {
     const jj = ps.map(p => [p.id, p.h, F(p.x), F(p.z), F(p.r), F(p.v), p.vida, p.max, p.zona, p.morto ? 1 : 0, p.fl | 0])
     for (const p of ps) {
       const Z = this.zona(p.zona)
-      p.enviar({ t: 's', zona: p.zona, j: jj, m: Z.mon.filter(e => MONSTROS[e.tipo].chefe || MONSTROS[e.tipo].obj || Math.hypot(e.x - p.x, e.z - p.z) < 30).map(e => [e.id, e.tipo, F(e.x), F(e.z), F(e.r), e.vida, e.max, e.anda, e.n.nivel, e.n.tita ? 2 : e.n.gig ? 3 : e.n.elite ? 1 : 0, (e.gelo > 0 ? 1 : 0) | (e.tonto > 0 ? 2 : 0) | (e.fogo > 0 ? 4 : 0) | (e.esc ? 8 : 0) | (e.exp > 0 ? 16 : 0) | (e.aceso > 0 ? 32 : 0) | (e.venen > 0 ? 64 : 0) | (e.volta ? 128 : 0) | (e.fraco > 0 ? 256 : 0) | (e.marca > 0 ? 512 : 0) | (e.lento > 0 ? 1024 : 0)]), a: (Z.ali || []).map(q => [q.id, q.t, F(q.x), F(q.z), F(q.r), F(Math.max(0, q.vida / q.max)), q.anda, q.dono === p.id ? 1 : 0, q.ate === Infinity ? 0 : Math.ceil(q.ate - this.t), q.hab, q.uivo > this.t ? 1 : 0]), l: Z.loot.map(l => ({ id: l.id, x: F(l.x), z: F(l.z), ouro: l.ouro, pocao: l.pocao, item: l.item, mat: l.mat, n: l.n, rec: l.rec })), b: Z.baus, e: Z.ev, pt: Z.porta, lp: Z.limpo, q: Z.m.torre ? Z.mon.filter(e => !e.n.temp).length : 0, dp: Math.round(this.dupla), ...(!p.zona && this.evt ? { ev: this.estadoEvento(), pr: (Z.prot || []).map(q => [q.id, q.t, F(q.x), F(q.z), F(q.r), F(Math.max(0, q.vida / q.max)), q.anda || 0]) } : {}), rl: Z.relogio != null ? Math.ceil(Z.relogio) : undefined, on: Z.m.desafio ? [Z.onda || 0, Z.m.ondas.length] : undefined })
+      p.enviar({ t: 's', zona: p.zona, j: jj, m: Z.mon.filter(e => MONSTROS[e.tipo].chefe || MONSTROS[e.tipo].obj || Math.hypot(e.x - p.x, e.z - p.z) < 30).map(e => [e.id, e.tipo, F(e.x), F(e.z), F(e.r), e.vida, e.max, e.anda, e.n.nivel, e.n.tita ? 2 : e.n.gig ? 3 : e.n.elite ? 1 : 0, (e.gelo > 0 ? 1 : 0) | (e.tonto > 0 ? 2 : 0) | (e.fogo > 0 ? 4 : 0) | (e.esc ? 8 : 0) | (e.exp > 0 ? 16 : 0) | (e.aceso > 0 ? 32 : 0) | (e.venen > 0 ? 64 : 0) | (e.volta ? 128 : 0) | (e.fraco > 0 ? 256 : 0) | (e.marca > 0 ? 512 : 0) | (e.lento > 0 ? 1024 : 0)]), a: (Z.ali || []).map(q => [q.id, q.t, F(q.x), F(q.z), F(q.r), F(Math.max(0, q.vida / q.max)), q.anda, q.dono === p.id ? 1 : 0, q.ate === Infinity ? 0 : Math.ceil(q.ate - this.t), q.hab, q.uivo > this.t ? 1 : 0, q.nv]), l: Z.loot.map(l => ({ id: l.id, x: F(l.x), z: F(l.z), ouro: l.ouro, pocao: l.pocao, item: l.item, mat: l.mat, n: l.n, rec: l.rec })), b: Z.baus, e: Z.ev, pt: Z.porta, lp: Z.limpo, q: Z.m.torre ? Z.mon.filter(e => !e.n.temp).length : 0, dp: Math.round(this.dupla), ...(!p.zona && this.evt ? { ev: this.estadoEvento(), pr: (Z.prot || []).map(q => [q.id, q.t, F(q.x), F(q.z), F(q.r), F(Math.max(0, q.vida / q.max)), q.anda || 0]) } : {}), rl: Z.relogio != null ? Math.ceil(Z.relogio) : undefined, on: Z.m.desafio ? [Z.onda || 0, Z.m.ondas.length] : undefined })
     }
     for (const Z of this.zonas.values()) Z.ev = []
   }

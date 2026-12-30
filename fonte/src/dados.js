@@ -306,6 +306,7 @@ export function atualizar(h) {
   h.pt ??= Math.max(h.nivel, gastos(h)); if (h.custo30 !== 1) { h.custo30 = 1; if (gastos(h) > h.pt) { refazer(h); h.mudou30 = 1 } } // habilidades ficaram mais caras: quem passou da conta recebe tudo de volta
   if (h.provaV !== 1) { h.provaV = 1; if (h.prova && !h.prova.sub) delete h.prova; for (const c in h.esp) if (h.esp[c].length > 1) { h.esp[c] = [h.esp[c].slice().sort((x, y) => naArvore(h, c, y) - naArvore(h, c, x))[0]]; h.mudou31 = 1 } } // missoes novas: arvores extras pedem a missao; o que ja foi aprendido continua valendo
   h.aut = { ...autPadrao(h.ss === 0 ? 0 : 1), ...h.aut }; h.ss ||= 1; arrumaBarras(h) // carga desligada antes vira "manual"
+  if (!h.espN) { h.espN = {}; for (const i in h.hab) if (h.hab[i] && habDe(+i)?.k === 'summon') h.espN[i] = { n: Math.max(1, Math.floor(tetoEsp(h) / 2)), x: 0 } } // quem ja invocava comeca com o espirito na metade do seu nivel
   if (!h.barras44) { h.barras44 = 1; for (const b of h.barras) b.forEach((i, k) => { if (eBuff(i)) b[k] = null }) } return h
 }
 // ---- habilidades: numero unico = classe * 27 + arvore * 9 + posicao
@@ -371,6 +372,8 @@ export const setInteiro = h => { const s = h.equip.elmo?.set; return s && PECAS_
 export const linhaInteira = h => { const e = h.equip.elmo?.est; return e && SETS[e] && PECAS_SET.every(p => h.equip[p]?.est === e) ? e : null }
 // menor encanto das 5 roupas, quando todas passaram de +16: acende o campo celestial em volta do heroi
 export const setCeu = h => { const m = Math.min(...PECAS_SET.map(p => h.equip[p]?.mais || 0)); return m >= MAX_MAIS ? m : 0 }
+// campo celestial em combate: por pulso (1 s), parte do seu dano em quem encosta. A dupla ganha o laco celestial perto um do outro
+export const RAIO_CEU = 3.2, danoCeu = n => .2 + (n - MAX_MAIS) * .05, lacoCeu = (eu, par) => { const n = (eu ? 1 : 0) + (par ? 1 : 0); return n > 1 ? { danoP: .15, dureza: .1 } : n ? { danoP: .08, dureza: .06 } : null }
 export const visual = h => { const a = h.equip.arma; return { k: h.classe === 3 ? 3 : 0, p: h.pet || 0, f: formaDe(a || { classe: h.classe }), e: a?.est || 'base', q: a?.q || 0, m: a?.mais || 0, a: setCeu(h), l: a?.el ? [a.el.t, a.el.n] : 0, s: h.semSkin ? 0 : linhaInteira(h) || 0, c: h.equip.capa ? SETS[h.equip.capa.est]?.capa || h.equip.capa.est || 'base' : 0 } }
 export function atributos(h, bs = []) {
   const c = CLASSES[h.classe], nb = h.nivel - 1 + (h.leg || 0) * LEGADO, s = { vida: c.vida + c.porNivel * nb, dano: c.dano + c.danoNivel * nb, defesa: 0, crit: 8 + (c.crit || 0), critD: 1.8 + (c.critD || 0), vel: 0, velAtq: 0, recarga: 0, roubo: 0, evasao: 0, queima: 0, perfura: 0, dureza: 0, regen: 0, area: 0, folego: 0, congela: 0, elem: 0, danoP: 0, vidaP: 0, esqP: 0, inv: 0, invT: 0, benT: 0 }
@@ -408,6 +411,22 @@ const TX_ST = o => [o.fogo && 'queima', o.gelo && `congela por ${S(o.gelo)}`, o.
 const DESC = {
   giro: 'em volta', area: 'em área no alvo', cone: 'na frente', linha: 'e atravessa tudo', leque: 'em cada disparo', cadeia: 'saltando entre monstros', alvos: 'em vários alvos', zona: 'a cada golpe, por', recuo: 'em cada disparo', inv: 'em tudo no caminho', tele: 'onde você surge',
 }
+// ---- Espiritos que evoluem: cada um tem nivel proprio (h.espN[hab] = { n, x }), ganha a experiencia dos monstros que caem com ele em campo e nunca passa do nivel do heroi
+export const NIV_FORMA = [1, 10, 30, 60], formaEsp = n => NIV_FORMA.findLastIndex(k => n >= k), forcaEsp = n => (1 + .003 * (n - 1)) * (1 + .08 * formaEsp(n))
+export const ESPIRITOS = {
+  lobo: { f: ['Lobo espectral', 'Lobo da Névoa', 'Lobo Alfa', 'Lobo da Aurora'], dom: 'as mordidas acertam muito mais críticos' },
+  fatuo: { f: ['Fogo-fátuo', 'Chama Errante', 'Chama Rubra', 'Pequeno Sol'], dom: 'cada tiro explode e atinge quem está perto' },
+  golem: { f: ['Golem guardião', 'Golem de Safira', 'Golem de Ametista', 'Golem Ancestral'], dom: 'as pancadas atordoam por um instante' },
+  ave: { f: ['Bando de espíritos', 'Falcões do Vento', 'Águias Reais', 'Fênix da Alvorada'], dom: 'as bicadas deixam o alvo lento' },
+  dragao: { f: ['Dragão ancestral', 'Dragão da Tormenta', 'Dragão Imperial', 'Dragão Celeste'], dom: 'o sopro alcança uma área 25% maior' },
+}
+export const tetoEsp = h => Math.min(NIVEL_MAX, h.nivel + (h.leg || 0) * LEGADO), espDe = (h, i) => h.espN?.[i] || { n: 1, x: 0 }
+export const donsEsp = (t, n) => [[30, ESPIRITOS[t].dom], [60, 'ataca 25% mais rápido']].map(([k, d]) => [k, d, n >= k])
+export function ganhaEsp(h, i, v) { // devolve quantos niveis subiu
+  const e = (h.espN ||= {})[i] ||= { n: 1, x: 0 }, T = tetoEsp(h); let up = 0; if (e.n >= T) { e.x = 0; return 0 } e.x += v; while (e.n < T && e.x >= xpPara(e.n)) { e.x -= xpPara(e.n); e.n++; up++ } if (e.n >= T) e.x = 0; return up
+}
+// corpo de luta do espirito no nivel n: os dons mudam alcance, efeito e ritmo
+export function lutaEsp(u, n) { const f = formaEsp(n), o = { ...u, st: { ...u.st } }; if (f > 1) { if (u.t === 'lobo') o.crit = .2; if (u.t === 'fatuo') o.r = 1.9; if (u.t === 'golem') o.st.tonto = .6; if (u.t === 'ave') o.st.lento = 1.5; if (u.t === 'dragao') o.r = u.r * 1.25 } if (f > 2) o.ritmo = u.ritmo * .8; return o }
 // Habilidade ativa: o nivel 1 ja bate bem mais que o ataque comum e cada ponto pesa. mm = [base, por nivel] ja reequilibrado.
 const A = (nome, k, el, espera, m, o = {}) => { const mm = [m[0] * .9, m[0] * .28]; m = mm; return { nome, a: true, k, el, espera, m, ...o, d: n => o.txt ? o.txt(n, pc(m[0] + m[1] * n)) : `Causa ${pc(m[0] + m[1] * n)} do dano ${DESC[k]}${k === 'zona' ? ' ' + S(o.t) : ''}.${TX_ST(o.st || {}) ? ' ' + TX_ST(o.st).replace(/^./, c => c.toUpperCase()) + '.' : ''}` } }
 const P = (nome, p, txt) => ({ nome, p, d: n => txt(n) })

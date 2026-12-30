@@ -1,0 +1,15 @@
+// dupla: laco celestial e espirito que evolui, visto nos dois aparelhos
+import { b, novo } from './base.mjs'; const A = await novo('A', { viewport: { width: 760, height: 460 } }, ''), B = await novo('B', { viewport: { width: 760, height: 460 } }, ''), ok = (n, v, x = '') => console.log(v ? 'ok   ' : 'FALHA', n, x), sim = (p, f, a) => p.waitForFunction(f, a, { timeout: 60000 }).then(() => 1).catch(() => 0)
+for (const [p, n, c] of [[A, 'Merlin', 0], [B, 'Nara', 3]]) { await p.fill('.pm input', n); await p.locator('.classes button').nth(c).click(); await p.click('.pm .ok') }
+await A.click('.pm .j'); await A.waitForFunction(() => __jogo.J?.codigo, null, { timeout: 60000 }); const cod = await A.evaluate(() => __jogo.J.codigo); await B.click('.pm .e'); await B.fill('.cod', cod); await B.click('.pm .ok'); await B.waitForFunction(() => __jogo.J?.hv, null, { timeout: 60000 }); await B.waitForTimeout(2500)
+await B.evaluate(() => { const J = __jogo.J, h = J.h; h.nivel = 70; h.hab[81] = 3; h.esp = { 3: [0] }; h.atalhos = [81, null]; __jogo.vestir(); J.visN = 1; __jogo.usar(0) })
+ok('lobo nivel 1 nos dois', await sim(B, () => [...(__jogo.J.ali?.values() || [])].some(o => o.meu && o.F === 0)) && await sim(A, () => [...(__jogo.J.ali?.values() || [])].some(o => o.F === 0)))
+const v0 = await A.evaluate(() => { const q = __jogo.J.sala.zona(0).ali[0]; return [q.max, q.D, q.nv] })
+for (const [n, F] of [[12, 1], [34, 2], [64, 3]]) { await B.evaluate(n => { const e = (__jogo.J.h.espN[81] ||= { n: 1, x: 0 }); e.n = n - 1; __jogo.xpEsp(40 + (n - 1) * 32 + (n - 1) ** 2 * 3.2 + 1) }, n); ok('forma ' + F + ' nos dois', await sim(B, F => [...__jogo.J.ali.values()].some(o => o.F === F), F) && await sim(A, F => [...__jogo.J.ali.values()].some(o => o.F === F), F)); await A.waitForTimeout(800) }
+const v1 = await A.evaluate(() => { const q = __jogo.J.sala.zona(0).ali[0]; return [q.max, q.D, q.nv, q.u.crit, q.u.ritmo] }); ok('mais forte', v1[0] > v0[0] * 1.3 && v1[1] > v0[1] * 1.3, JSON.stringify([v0, v1]))
+await B.evaluate(() => { __jogo.J.h.nivel = 65; __jogo.xpEsp(9e6) }); ok('nao passa do heroi', await B.evaluate(() => __jogo.J.h.espN[81].n) === 65)
+await B.evaluate(() => { __jogo.J.h.nivel = 70; const h = __jogo.J.h; for (const t of ['elmo', 'armadura', 'luvas', 'botas', 'capa']) h.equip[t] = { id: t, tipo: t, classe: 2, q: 3, nv: 1, nivel: 1, est: 'solar', mais: 16, extra: [] }; __jogo.vestir(); __jogo.J.visN = 1 })
+ok('laco nos dois (so um tem)', await sim(B, () => __jogo.J.b.laco?.s.danoP === .08) && await sim(A, () => __jogo.J.b.laco?.s.danoP === .08)); await A.waitForTimeout(1500); await A.screenshot({ path: '/tmp/f0.png' }); await B.screenshot({ path: '/tmp/f1.png' })
+await A.evaluate(() => { __jogo.J.x += 14; __jogo.J.z += 3 }); ok('longe, acaba', await sim(A, () => !(__jogo.J.b.laco?.ate > __jogo.J.t)))
+await B.evaluate(() => { __jogo.J.h.espN[84] = { n: 12, x: 200 }; __jogo.J.h.hab[84] = 1; __jogo.abrirArvore() }); await B.waitForTimeout(800); await B.setViewportSize({ width: 1200, height: 720 }); await B.waitForTimeout(1500); await B.screenshot({ path: '/tmp/f2.png' })
+await b.close(); process.exit()

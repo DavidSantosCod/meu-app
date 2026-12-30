@@ -1,6 +1,13 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 53, data: '30/12/2026', titulo: 'Caça, laço celestial e espíritos que evoluem', itens: [
+    'Clique em um monstro e o herói vai até ele e bate até cair, desviando de paredes, pedras e água. No celular, é só tocar no monstro. Andar cancela, e dá para desligar em Ajustes.',
+    'A área de luz das 5 roupas +16 agora luta: a cada segundo fere os monstros em volta, com mais força até o +20.',
+    'Laço celestial: com um dos dois usando a área, a dupla causa 8% mais dano e recebe 6% menos quando está perto. Com os dois usando, sobe para 15% e 10%.',
+    'Os espíritos do Evocador têm nível próprio e mudam de forma nos níveis 10, 30 e 60. Eles aprendem com os monstros que caem enquanto estão em campo.',
+    'Dons novos: no nível 30 cada espírito ganha um efeito só dele e, no 60, ataca 25% mais rápido. Veja as formas em Habilidades, na árvore de Invocação.',
+    'Quem já tinha espíritos começa com eles na metade do nível do herói.'] },
   { v: 52, data: '30/12/2026', titulo: 'Pontes firmes e mira automática no mouse', itens: [
     'As pontes agora são sólidas: o herói, os monstros e os pets sobem no arco das tábuas em vez de afundar, e o corrimão segura dos dois lados. Ainda dá para pular por cima.',
     'Atacar com o mouse mira sozinho no monstro mais próximo. Se o ponteiro estiver em cima de um monstro ao alcance, ele tem a preferência. As habilidades seguem a mesma regra.',

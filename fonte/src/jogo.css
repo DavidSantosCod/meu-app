@@ -323,3 +323,15 @@ body:has(#evento:not([hidden])):not(:has(.destaque)) #avisos{top:19%}body.toque:
 .pq{display:flex;align-items:center;justify-content:flex-end;gap:.4rem;font-size:.82rem;font-weight:700}.pq button{display:flex;align-items:center;gap:.2rem;padding:.08rem .5rem;border-radius:.9rem;background:#f7c64a;border:.1rem solid #8a4a1c;font-weight:800;line-height:1}.pq button .spr{width:1.6rem;height:1.6rem}.pq i{font-style:normal}.pq button:disabled{background:#e4d5b4;border-color:#c9b48a;opacity:.65}.toque .pq button{padding:.2rem .6rem}
 #a-elix .f-itens2{background-position:100% 50%}#a-elix.apaga .spr{filter:grayscale(1) brightness(.75)}#acoes #a-elix.uso{box-shadow:0 0 0 .14rem #ffb84a,0 0 .7rem #ffb84a}.bfs button span{text-align:left;line-height:1.1}.bfs button small{display:block;font-weight:500;font-size:.74rem}.bfs .sem .spr{filter:grayscale(1)}.tenho{font-style:normal;font-size:.78rem;font-weight:700;color:#2f7a22;margin-left:.3rem}
 .toque #a-elix{border-radius:50%}
+
+/* evolucao do espirito, na janela de habilidades */
+.evo { background: #fff8e2; border: .13rem solid #e0b56c; border-radius: .9rem; padding: .4rem .6rem; display: grid; gap: .3rem }
+.evt { display: flex; justify-content: space-between; font-weight: 700; line-height: 1.1 }
+.evb { height: .6rem; border-radius: 1rem; border: .1rem solid #3a2212; background: linear-gradient(90deg, #58ae46 var(--p), #5b3820 0) }
+.evf { display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem; text-align: center }
+.evf div { border-radius: .6rem; background: #e9cc93; padding: .1rem; line-height: 1 }
+.evf .on { background: #cfe8a8; box-shadow: 0 0 0 .14rem #58ae46 }
+.evf i { display: block; width: 100%; aspect-ratio: 1; background: url(ui/espiritos.webp) 0 0/500% 400% no-repeat }
+.evf .nao i { filter: brightness(0) opacity(.35) }
+.evf small { font-size: .7rem; font-weight: 700; display: block; padding-bottom: .15rem }
+#rotulos .es { font-size: .8rem; color: #c8ffe6; opacity: .9 }
