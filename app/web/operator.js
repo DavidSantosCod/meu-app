@@ -164,7 +164,7 @@
       thumbBusy++; makeThumb(el.dataset.th, el.dataset.k, function (id, shot) {
         thumbBusy--; thumbs[id] = shot;
         // A lista pode ter sido refeita enquanto a miniatura era criada: procura a linha de novo.
-        if (shot) Array.prototype.forEach.call(document.querySelectorAll('#list [data-th="' + id + '"]'), function (node) { node.removeAttribute('data-th'); node.querySelector('i').outerHTML = '<img src="' + shot + '">'; });
+        if (shot) Array.prototype.forEach.call(document.querySelectorAll('[data-th="' + id + '"]'), function (node) { node.removeAttribute('data-th'); node.querySelector('i').outerHTML = '<img src="' + shot + '">'; });
         nextThumb();
       });
     }
@@ -1102,8 +1102,9 @@
     openDlg('<h3><span>Fundo por palavra</span><button class="g" data-a="close">✕</button></h3><div class="body"><p class="mu" style="line-height:1.55">Se a letra do slide tem a palavra <b>mar</b> e existe um vídeo ou imagem chamado <b>mar</b> na Mídia, ele vira o fundo desse slide. Acento, maiúscula e número no nome não contam (“Mar 2.mp4” também serve).</p>' +
       ck('on', '<b>Ligado</b>') + ck('hold', 'Manter o último fundo até aparecer outra palavra (desmarcado: volta para o fundo do tema)') + ck('bible', 'Usar também na Bíblia') +
       '<h5>Nomes na sua Mídia</h5><p class="mu">Use o ✎ para dar o nome da palavra. Para várias palavras no mesmo arquivo, separe por vírgula: <b>mar, oceano, águas</b>. Com vários arquivos da mesma palavra, eles se revezam entre as letras.</p>' +
-      (list.length ? list.slice(0, 200).map(function (m) { return '<div class="row" style="cursor:default"><b>' + (m.kind === 'video' ? '🎬 ' : '🖼 ') + esc(m.name) + '</b><button class="g" data-a="media-rename" data-id="' + esc(m.id) + '" title="Renomear" style="opacity:1;visibility:visible">✎</button></div>'; }).join('') : '<p class="mu">Ainda não há vídeos nem imagens na Mídia.</p>') +
+      (list.length ? list.slice(0, 200).map(function (m) { return '<div class="row med" style="cursor:default">' + mediaThumb(m) + '<b>' + esc(m.name) + '</b><button class="g" data-a="media-rename" data-id="' + esc(m.id) + '" title="Renomear" style="opacity:1;visibility:visible">✎</button></div>'; }).join('') : '<p class="mu">Ainda não há vídeos nem imagens na Mídia.</p>') +
       '<p class="mu">Slide com tema próprio (escolhido no 🎨) não muda.</p></div>');
+    watchThumbs($('modal'));
   }
   document.addEventListener('change', function (e) {
     var t = e.target, v = {};

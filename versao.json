@@ -1,7 +1,7 @@
 {
- "build": 46,
+ "build": 47,
  "file": "app.zip",
- "sha256": "715d11e42367df15cc85cb0d921e10089d0a6cc458cb3765e4102fc309646a45",
+ "sha256": "c4f5ca429906facc50a20e04a4c0ff1b1ef85bdd641f043f9005f0a6d45fbcd1",
  "date": "2026-12-30",
- "notes": "A imagem do culto aparece no lugar do ícone: nos cartões, no culto do dia e no título da lista."
+ "notes": "Miniaturas também na janela Fundo por palavra."
 }
