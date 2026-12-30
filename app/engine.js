@@ -209,6 +209,8 @@ class Engine extends EventEmitter {
       raffle: { names: '', from: 1, to: 100, source: 'names', norepeat: true, anim: 'roll', dur: 5, history: [], ...this.read('raffle', {}) }, bibles: this.read('bibles', []), presets: this.read('presets', []), styles: this.read('styles', {}),
       cultos: { active: '', list: [], ...this.read('cultos', {}) }, alerts: this.read('alerts', null) || DEFAULT_ALERTS.map((x) => ({ ...x })), names: this.read('names', {}), fits: this.read('fits', {}), pdfs: this.read('pdfs', []),
     });
+    // A segunda versão lado a lado saiu do painel (a troca é pelos botões): quem estava com ela ligada volta para uma só, uma única vez.
+    if (this.db.settings.oneBible !== 1) { this.db.settings.oneBible = 1; this.db.settings.bible2 = ''; this.save('settings'); }
     for (const kind of Object.keys(defaultThemes)) db.themes[kind] = this.fixTheme(db.themes[kind], kind);
     // Mídia guardada dentro da própria biblioteca (veio de um backup): o caminho acompanha a pasta, mesmo que ela mude de lugar ou de letra.
     for (const m of db.media) if (m && typeof m.local === 'string') m.path = path.join(this.libDir, ...m.local.split('/'));
