@@ -1171,6 +1171,11 @@ class Engine extends EventEmitter {
         if (!deck) return { error: 'Item não encontrado.' };
         const index = Number.isInteger(a.index) ? a.index : 0;
         const item = { id: newId(), title: spec.type === 'bible' && deck.slides[index] ? deck.slides[index].footer.split('  ·')[0] : deck.title, spec, index };
+        // `culto`: outro culto que não o aberto (menu do botão direito).
+        if (a.culto && a.culto !== db.cultos.active) {
+          const other = db.cultos.list.find((c) => c.id === a.culto); if (!other) return { error: 'Culto não encontrado.' };
+          (other.items || (other.items = [])).push(item); this.save('cultos'); return { ok: true, culto: other.name, id: item.id };
+        }
         // `at`: lugar da lista onde a pessoa soltou o item.
         if (Number.isInteger(a.at) && a.at >= 0 && a.at < db.roteiro.length) db.roteiro.splice(a.at, 0, item); else db.roteiro.push(item);
         this.save('roteiro'); return { ok: true };

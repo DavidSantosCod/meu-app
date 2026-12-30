@@ -1224,6 +1224,40 @@
     if (dlg && dlg.theme && /^(theme-|bg-|cu-)/.test(action)) { dlg.theme(action, el); return; }
     if (actions[action]) { if (el.tagName === 'BUTTON') e.stopPropagation(); actions[action](el); }
   });
+  /* ---------- botão direito: pôr na lista de um culto ---------- */
+  var menu = null;
+  function menuClose() { if (menu) { menu.box.remove(); menu = null; } }
+  /** O culto é de hoje? (dia da semana e, se marcado, a semana do mês; 5 = última) */
+  function isToday(x) {
+    var d = new Date(), n = Math.ceil(d.getDate() / 7), last = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7).getMonth() !== d.getMonth(), w = x.weeks || [];
+    return (x.days || []).indexOf(d.getDay()) >= 0 && (!w.length || w.indexOf(n) >= 0 || last && w.indexOf(5) >= 0);
+  }
+  /** O que está debaixo do mouse: versículo do capítulo, resultado da busca ou linha das listas. */
+  function menuItem(t) {
+    var cell = t.closest('#grid.verses .cell[data-i]'), row = t.closest('.lvr'), line = t.closest('#list .row[data-spec],#pdfs .row[data-spec]'), i, x;
+    if (cell && sel && sel.type === 'bible') { i = +cell.dataset.i; return { node: cell, spec: sel.spec, index: i, name: db.books[sel.spec.b].n + ' ' + (sel.spec.c + 1) + ':' + sel.slides[i].label }; }
+    if (row && lv) { x = lv.rows[+row.dataset.i]; if (!x || x.book != null) return null; var spec = { type: 'bible', v: lv.v, b: x.b, c: x.c }; if (x.e > x.v) { spec.from = x.v; spec.to = x.e; } return { node: row, spec: spec, index: Math.max(0, x.v), name: x.ref }; }
+    if (line) { var b = line.querySelector('b'); return { node: line, spec: JSON.parse(line.dataset.spec), index: 0, name: b ? b.title || b.firstChild.textContent : '' }; }
+    return null;
+  }
+  document.addEventListener('contextmenu', function (e) {
+    menuClose(); if (dlg || !db || !S || !e.target.closest) return;
+    var item = menuItem(e.target); if (!item) return; e.preventDefault();
+    var order = function (x) { return x.id === db.cultos.active ? 0 : isToday(x) ? 1 : 2; }, box = document.createElement('div');
+    var list = db.cultos.list.slice().sort(function (a, b) { return order(a) - order(b); });
+    box.id = 'ctx'; box.innerHTML = '<h6>' + esc(item.name) + '</h6><p>Adicionar à lista de:</p><div>' + list.map(function (x) { return '<button data-to="' + esc(x.id) + '" class="' + (x.id === db.cultos.active ? 'open' : '') + '"><i style="background:' + (x.color || '#5d6d7e') + '"></i><b>＋ ' + esc(x.name) + '</b><small>' + (x.id === db.cultos.active ? 'aberto' : isToday(x) ? 'hoje' : esc(cultoWhen(x))) + '</small></button>'; }).join('') + '</div><hr><button data-show="1">▶ <b>Projetar agora</b></button>';
+    document.body.appendChild(box); menu = { box: box, item: item };
+    box.style.left = Math.max(6, Math.min(e.clientX, innerWidth - box.offsetWidth - 6)) + 'px'; box.style.top = Math.max(6, Math.min(e.clientY, innerHeight - box.offsetHeight - 6)) + 'px';
+  });
+  document.addEventListener('mousedown', function (e) { if (menu && !menu.box.contains(e.target)) menuClose(); }, true);
+  document.addEventListener('wheel', function (e) { if (menu && !menu.box.contains(e.target)) menuClose(); }, { capture: true, passive: true });
+  window.addEventListener('blur', menuClose);
+  document.addEventListener('keydown', function (e) { if (!menu) return; menuClose(); if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  document.addEventListener('click', function (e) {
+    var b = menu && e.target.closest('#ctx button'); if (!b) return; e.stopImmediatePropagation(); var item = menu.item, to = b.dataset.to; menuClose();
+    if (!to) { project(item.spec, item.index); return; }
+    DS.cmd('roteiro.add', { spec: item.spec, index: item.index, culto: to }).then(function (r) { if (r.ok) toast(item.name + ' adicionado: ' + (r.culto || cultoName())); });
+  }, true);
   document.addEventListener('dblclick', function (e) {
     if (e.target.closest('button')) return;
     var row = e.target.closest('[data-a="pick"]'); if (row) { project(JSON.parse(row.dataset.spec), 0); return; }

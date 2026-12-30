@@ -1,7 +1,7 @@
 {
- "build": 57,
+ "build": 58,
  "file": "app.zip",
- "sha256": "27cf938aec923606d71c079fbebbbc5358283e7966f7212609a6e6f6f2014ab3",
+ "sha256": "0ea611c234ee5add76500ee3759a73b25de6de9625d806164eacfec572519090",
  "date": "2026-12-30",
- "notes": "Volume, mudo e loop da prévia vão para a projeção. Botão da lista grande em laranja."
+ "notes": "Botão direito num versículo adiciona à lista do culto aberto, de hoje ou de outro."
 }
