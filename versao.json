@@ -1,7 +1,7 @@
 {
- "build": 30,
+ "build": 31,
  "file": "app.zip",
- "sha256": "18ea467e5f1f9d9272fd6eeaf7e8941b12b09f769c6c757663d5f7cc049f7ced",
+ "sha256": "12fd30a8c4b0db959a6fad49f1049f279a8dec25ff3d7f21ae9dc4fa2ddf3fc9",
  "date": "2026-12-30",
- "notes": "Botão na aba Músicas: 2 frases por slide em caixa alta, com letra grande de boa leitura, para as músicas e a Harpa."
+ "notes": "2 linhas por slide agora são no máximo 2 linhas na tela: frase comprida é dividida nas duas. Botão 2 linhas em CAIXA ALTA na aba Músicas."
 }

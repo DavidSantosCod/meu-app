@@ -99,6 +99,36 @@ function splitPhrases(line) {
   return [line.slice(0, best.at - 1), line.slice(best.at)];
 }
 
+/** Quebra uma frase em linhas de até `max` letras, de tamanhos parecidos e sem deixar "de", "que", "e" pendurado no fim. */
+function breakLine(line, max) {
+  const words = line.trim().split(/\s+/), count = Math.ceil(line.trim().length / max);
+  if (count < 2 || words.length < 2) return [line.trim()];
+  const best = Array(words.length + 1).fill(null); best[words.length] = { cost: 0, next: 0 };
+  for (let i = words.length - 1; i >= 0; i--) {
+    for (let j = i + 1, size = 0; j <= words.length; j++) {
+      size += words[j - 1].length + (j > i + 1 ? 1 : 0);
+      if (size > max && j > i + 1) break;
+      const last = words[j - 1], hang = j < words.length && /^(a|o|as|os|e|é|de|da|do|das|dos|em|no|na|nos|nas|que|com|por|pra|para|ao|à|um|uma|se|teu|tua|meu|minha|seu|sua|tão|não|ou|mas)$/i.test(last), stop = j < words.length && /[,;:.!?…]$/.test(last);
+      const cost = best[j].cost + (max - size) ** 2 + 60 + (hang ? 90 : 0) - (stop ? 60 : 0);
+      if (!best[i] || cost < best[i].cost) best[i] = { cost, next: j };
+    }
+  }
+  const out = []; for (let i = 0; i < words.length; i = best[i].next) out.push(words.slice(i, best[i].next).join(' '));
+  return out;
+}
+/** "2 linhas": cada slide mostra no máximo duas linhas na tela. Frase curta faz par com a seguinte; frase comprida ocupa as duas linhas sozinha. */
+function twoLines(lines) {
+  const out = []; let single = '';
+  const flush = () => { if (single) out.push(single); single = ''; };
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    const parts = breakLine(line, 28);
+    if (parts.length === 1) { if (single) { out.push(single + '\n' + parts[0]); single = ''; } else single = parts[0]; continue; }
+    flush(); for (let at = 0; at < parts.length; at += 2) out.push(parts.slice(at, at + 2).join('\n'));
+  }
+  flush(); return out;
+}
+
 class Engine extends EventEmitter {
   constructor({ dataDir, appDir }) {
     super();
@@ -329,6 +359,7 @@ class Engine extends EventEmitter {
     for (const stanza of Core.stanzas(str(text).split(/\r?\n/))) {
       const lines = stanza.x.split('\n');
       const label = stanza.c ? 'Coro' : String(++number);
+      if (maxLines === 2) { for (const two of twoLines(lines)) out.push({ text: two, label, chorus: !!stanza.c, nowrap: true }); continue; }
       const size = maxLines > 0 ? maxLines : lines.length;
       for (let at = 0; at < lines.length; at += size) out.push({ text: lines.slice(at, at + size).join('\n'), label, chorus: !!stanza.c });
     }
@@ -417,6 +448,7 @@ class Engine extends EventEmitter {
       let number = 0;
       const push = (stanza) => {
         const max = hymn.split === '2' ? 2 : hymn.split === '4' ? 4 : hymn.split === 'stanza' ? 0 : themes.hymn.maxLines, raw = stanza.x.split('\n').map((l) => l.trim()).filter(Boolean), lines = max > 0 ? raw.flatMap(splitPhrases) : raw, size = max > 0 ? max : lines.length, label = stanza.c ? 'Coro' : String(number);
+        if (max === 2) { for (const two of twoLines(lines)) slides.push({ text: two, label, chorus: !!stanza.c, nowrap: true }); return; }
         for (let at = 0; at < lines.length; at += size) slides.push({ text: lines.slice(at, at + size).join('\n'), label, chorus: !!stanza.c });
       };
       hymn.s.forEach((stanza) => { if (stanza.c) { if (!repeat || !number) push(stanza); return; } number++; push(stanza); if (repeat) push(choruses[0]); });
@@ -689,9 +721,9 @@ class Engine extends EventEmitter {
         if (a.bg === null) delete song.bg; else if (a.bg && typeof a.bg === 'object') song.bg = a.bg;
         this.save('songs'); this.refreshDeck(); return { ok: true, id: song.id };
       }
-      // Padrão de leitura: 2 frases por slide, caixa alta, letra grande com contorno. Fundo, cores do coro e animação do tema ficam como estão.
+      // Padrão de leitura: 2 linhas por slide, caixa alta, letra grande com contorno. Fundo, cores do coro e animação do tema ficam como estão.
       case 'songs.standard': {
-        const look = { upper: true, bold: true, font: 'Montserrat', size: 118, color: '#ffffff', align: 'center', valign: 'center', shadow: true, outline: 2, outlineColor: '#000000', lineHeight: 1.25, margin: 6 }; let n = 0;
+        const look = { upper: true, bold: true, font: 'Montserrat', size: 120, color: '#ffffff', align: 'center', valign: 'center', shadow: true, outline: 2, outlineColor: '#000000', lineHeight: 1.25, margin: 6 }; let n = 0;
         for (const song of db.songs) if (song.split !== 'manual' && song.split !== '2') { song.split = '2'; n++; }
         db.settings.songSplit = '2'; db.themes.song = this.fixTheme({ ...db.themes.song, ...look }, 'song');
         if (a.hymns) { db.themes.hymn = this.fixTheme({ ...db.themes.hymn, ...look, maxLines: 2 }, 'hymn'); for (const h of db.hymns) if (h.split && h.split !== '2') delete h.split; this.save('hymns'); }
