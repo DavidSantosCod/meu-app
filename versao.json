@@ -1,7 +1,7 @@
 {
- "build": 26,
+ "build": 27,
  "file": "app.zip",
- "sha256": "79d65b1047d966ece24e248a4dacfd122bab9d8e4de853fe56cdd32b586afbc9",
+ "sha256": "655d8672686346e646465acda8e57fce63087f64af7d5beddab7673ae70e3022",
  "date": "2026-12-29",
- "notes": "Links de streaming (Netflix, Prime Video, Globoplay e outros) na Mídia: abrem no navegador do computador, com a sua conta, na tela do projetor."
+ "notes": "Celular e telas: os QR codes ficam ocultos e só um aparece por vez, para não ler o errado."
 }

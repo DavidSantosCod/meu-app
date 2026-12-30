@@ -468,14 +468,22 @@
       else {
         h += '<p class="mu">O celular ou a TV precisa estar na <b>mesma rede</b> deste computador. Na primeira vez o Windows pergunta se o programa pode usar a rede: escolha <b>Permitir</b> em redes privadas.</p>';
         h += '<h5>Controle completo em outro computador</h5><p class="mu">Abra no navegador do outro PC. Ele vê os slides, o culto e as prévias, e passa a projeção de lá. Senha do controle: <b class="u">' + esc(host.pin) + '</b></p>' + link(a + '/operador', host.pin);
-        h += '<h5>Controle remoto no celular</h5><div class="qr"><canvas data-qr="' + esc(a + '/controle?k=' + host.pin) + '"></canvas><div><p class="mu">Aponte a câmera, ou digite no navegador:</p>' + link(a + '/controle', host.pin) + '<p class="mu" style="margin-top:8px">Senha do controle: <b class="u">' + esc(host.pin) + '</b></p></div></div>';
-        h += '<h5>Projeção em outra tela (TV, notebook, tablet)</h5><div class="qr"><canvas data-qr="' + esc(a + '/tela') + '"></canvas><div><p class="mu">Mostra a mesma projeção, com letras, imagens e vídeos. O som sai só neste computador.</p>' + link(a + '/tela') + '</div></div>';
-        h += '<h5>Tela de palco (retorno)</h5><div class="qr"><canvas data-qr="' + esc(a + '/palco') + '"></canvas><div><p class="mu">Letra atual, a próxima e o relógio.</p>' + link(a + '/palco') + '</div></div>';
+        h += '<h5>Controle remoto no celular</h5><div class="qr"><button class="qrb" data-a="qr-show" data-k="controle"></button><canvas hidden data-k="controle" data-qr="' + esc(a + '/controle?k=' + host.pin) + '"></canvas><div><p class="mu">Mostre o QR code e aponte a câmera, ou digite no navegador:</p>' + link(a + '/controle', host.pin) + '<p class="mu" style="margin-top:8px">Senha do controle: <b class="u">' + esc(host.pin) + '</b></p></div></div>';
+        h += '<h5>Projeção em outra tela (TV, notebook, tablet)</h5><div class="qr"><button class="qrb" data-a="qr-show" data-k="tela"></button><canvas hidden data-k="tela" data-qr="' + esc(a + '/tela') + '"></canvas><div><p class="mu">Mostra a mesma projeção, com letras, imagens e vídeos. O som sai só neste computador.</p>' + link(a + '/tela') + '</div></div>';
+        h += '<h5>Tela de palco (retorno)</h5><div class="qr"><button class="qrb" data-a="qr-show" data-k="palco"></button><canvas hidden data-k="palco" data-qr="' + esc(a + '/palco') + '"></canvas><div><p class="mu">Letra atual, a próxima e o relógio.</p>' + link(a + '/palco') + '</div></div>';
         if (host.addresses.length > 1) h += '<p class="mu">Este PC tem mais de uma rede. Se não abrir, tente: ' + host.addresses.slice(1).map(esc).join(' · ') + '</p>';
       }
       openDlg(h + '</div>');
       Array.prototype.forEach.call($('modal').querySelectorAll('[data-qr]'), function (c) { qrDraw(c, c.dataset.qr); });
+      var last = ''; try { last = localStorage.getItem('ds-qr') || ''; } catch (e) { /* sem armazenamento */ }
+      qrOnly(last);
     });
+  }
+  /** Só um QR code aparece por vez, para a câmera não ler o da tela errada. Vazio esconde todos. */
+  function qrOnly(kind) {
+    Array.prototype.forEach.call($('modal').querySelectorAll('canvas[data-k]'), function (c) { c.hidden = c.dataset.k !== kind; });
+    Array.prototype.forEach.call($('modal').querySelectorAll('.qrb'), function (b) { var on = b.dataset.k === kind; b.classList.toggle('on', on); b.textContent = on ? 'Ocultar QR code' : 'Mostrar QR code'; });
+    try { localStorage.setItem('ds-qr', kind); } catch (e) { /* sem armazenamento */ }
   }
   function configDlg() {
     Promise.all([loadHost(), loadDb()]).then(function () {
@@ -638,6 +646,7 @@
     'update-restart': function () { if (confirm('Reiniciar o programa agora para usar a versão nova? A projeção fecha por alguns segundos.')) DS.cmd('update.restart'); },
     'quick-media': function (el) { DS.cmd('media.pick', { kind: el.dataset.k, culto: $('qculto').checked }).then(function (r) { if (r.ok && r.ids && r.ids.length) quickAdded(r.ids); else if (r.ok && !local) toast('Escolher arquivos só funciona no computador da projeção.', true); }); },
     voice: function (el) { DS.cmd('voice', { v: el.dataset.v }); },
+    'qr-show': function (el) { qrOnly(el.classList.contains('on') ? '' : el.dataset.k); },
     copy: function (el) {
       var text = el.dataset.c, done = function () { var old = el.dataset.label || el.textContent; el.dataset.label = old; el.textContent = '✔ Copiado'; setTimeout(function () { el.textContent = old; }, 1800); };
       var plain = function () { var box = document.createElement('textarea'); box.value = text; el.parentNode.appendChild(box); box.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } box.remove(); if (ok) done(); else toast('Não consegui copiar. Selecione o endereço e use Ctrl+C.', true); };
