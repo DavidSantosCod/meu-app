@@ -57,7 +57,7 @@
     $('head').innerHTML = '<div class="logo">DS<span>-Projetor</span></div>' +
       '<button data-a="toggle" data-k="output" class="' + (s.output.on ? 'live' : '') + '"><span class="dot"></span>Projeção ' + (s.output.on ? 'ligada' : 'desligada') + '</button>' +
       '<button data-a="toggle" data-k="stage" class="' + (s.stage.on ? 'live' : '') + '"><span class="dot"></span>Palco ' + (s.stage.on ? 'ligado' : 'desligado') + '</button>' +
-      '<button data-a="sim" class="' + (s.sim ? 'on' : '') + '" title="Abre a projeção e o palco em janelas, para testar sem um segundo monitor">🖥 Simulação</button>' +
+      '<button data-a="sim" class="' + (s.sim ? 'on' : '') + '" title="Abre a projeção numa janela, para testar sem um segundo monitor">🖥 Simulação</button>' +
       '<button data-a="wordbg" class="' + (s.wordBg && s.wordBg.on ? 'live' : '') + '" title="Troca o fundo sozinho quando a letra tem uma palavra com o nome de um vídeo ou imagem da Mídia"><span class="dot"></span>Fundo por palavra</button><button class="g" data-a="wordbg-dlg" title="Opções do fundo por palavra">⚙</button>' +
       (host.update && host.update.ready > host.update.build ? '<button class="p" data-a="update-restart" title="A versão nova já foi baixada">⬇ Atualização pronta · reiniciar</button>' : '') + '<div class="sp"></div><button data-a="ui-theme" title="Trocar entre tema escuro e claro">' + (s.uiTheme === 'light' ? '🌙 Escuro' : '☀ Claro') + '</button><button data-a="dlg" data-d="phone">📱 Celular e telas</button><button data-a="dlg" data-d="theme">🎨 Temas</button><button data-a="dlg" data-d="config">⚙ Configurações</button>';
   }

@@ -261,7 +261,8 @@ function applyScreens() {
   const settings = engine.db.settings, { outs, stages } = settings.sim ? { outs: [], stages: [] } : plan();
   const want = new Map();
   if (settings.output.on) { if (outs.length) outs.forEach((d) => want.set('out:' + d.id, { kind: 'out', display: d })); else want.set('out:janela', { kind: 'out', display: null }); }
-  if (settings.stage.on) { if (stages.length) stages.forEach((d) => want.set('stage:' + d.id, { kind: 'stage', display: d })); else want.set('stage:janela', { kind: 'stage', display: null }); }
+  // Sem monitor para o palco não abre janela: ele já aparece na prévia, ao lado de "A seguir".
+  if (settings.stage.on) stages.forEach((d) => want.set('stage:' + d.id, { kind: 'stage', display: d }));
   wantedKeys = [...want.keys()];
   const sig = (key, w) => key + (w.display ? JSON.stringify(w.display.bounds) : '') + (key === firstOut() ? 'som' : '');
   for (const [key, cur] of [...wins]) if (!want.has(key) || cur.sig !== sig(key, want.get(key))) { wins.delete(key); cur.win.destroy(); }

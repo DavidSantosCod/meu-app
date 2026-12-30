@@ -1,7 +1,7 @@
 {
- "build": 42,
+ "build": 43,
  "file": "app.zip",
- "sha256": "7a3993caa11136c67b238b669606af035bcef77dfbf5ef9d924715590caa79e9",
+ "sha256": "a2fef7db6c28e80917c87e02e7965bc0ea5ef4eacd833c55f069ded787a5285f",
  "date": "2026-12-30",
- "notes": "Bíblia: só uma versão na tela; os botões trocam o versículo que está no ar na hora."
+ "notes": "O palco não abre mais numa janela solta: fica só na prévia, ao lado de A seguir. Com monitor de palco, continua indo para ele."
 }
