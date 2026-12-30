@@ -125,8 +125,11 @@
     } else if (tab === 'bible') {
       if (hits) h = '<p class="mu" style="padding:4px 8px">' + (hits.total ? hits.total + ' versículo(s)' + (hits.total > hits.hits.length ? ', mostrando os primeiros ' + hits.hits.length : '') : 'Nada encontrado.') + ' <button class="g" data-a="hits-close">voltar aos livros</button></p>' + hits.hits.map(function (x) { return '<div class="hit" data-a="hit" data-b="' + x.b + '" data-c="' + x.c + '" data-v="' + x.v + '"><b>' + esc(x.ref) + '</b>' + esc(x.text) + '</div>'; }).join('');
       else {
-        h = '<div class="books">' + db.books.map(function (b, i) { return '<button data-a="book" data-b="' + i + '" class="' + (i > 38 ? 'nt ' : '') + (i === bibleBook ? 'on' : '') + '" title="' + esc(b.n) + '">' + esc(b.a) + '</button>'; }).join('') + '</div>';
-        if (bibleBook >= 0) h += '<h5>' + esc(db.books[bibleBook].n) + '</h5><div class="chaps" id="chaps"></div>';
+        // Mesmos grupos e cores da tela grande; os capítulos abrem logo abaixo do grupo do livro escolhido.
+        h = GROUPS.map(function (g) {
+          var row = ''; for (var b = g[0]; b <= g[1]; b++) row += '<button data-a="book" data-b="' + b + '" class="' + (b === bibleBook ? 'on' : '') + '" title="' + esc(db.books[b].n) + '"><b>' + esc(db.books[b].a) + '</b><span>' + esc(db.books[b].n) + '</span></button>';
+          return (g[0] === 0 ? '<h5 class="bkt">Antigo Testamento</h5>' : g[0] === 39 ? '<h5 class="bkt">Novo Testamento</h5>' : '') + '<div class="bkg" style="--g:' + g[4] + '"><h6>' + g[3] + ' ' + g[2] + '</h6><div class="books">' + row + '</div>' + (bibleBook >= g[0] && bibleBook <= g[1] ? '<h6 class="cp">' + esc(db.books[bibleBook].n) + ' · capítulo</h6><div class="chaps" id="chaps"></div>' : '') + '</div>';
+        }).join('');
       }
     } else if (tab === 'media') {
       var lastDir = null;
@@ -139,7 +142,7 @@
     box.innerHTML = h;
     if (tab === 'media') watchThumbs(box);
     if (tab === 'songs' || tab === 'hymns') lyricHits(tab === 'songs' ? 'song' : 'hymn', query[tab], Array.prototype.map.call(box.querySelectorAll('.row[data-spec]'), function (row) { return String(JSON.parse(row.dataset.spec).id); }));
-    if (tab === 'bible' && bibleBook >= 0 && !hits) chapters();
+    if (tab === 'bible' && bibleBook >= 0 && !hits) { chapters(); var bk = box.querySelector('.books .on'); if (bk) bk.scrollIntoView({ block: 'nearest' }); }
     renderPanelMarks();
   }
   /* Miniaturas da lista de mídia: feitas uma vez, em tamanho pequeno, só quando a linha aparece na tela, duas por vez. */

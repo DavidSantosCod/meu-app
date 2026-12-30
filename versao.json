@@ -1,7 +1,7 @@
 {
- "build": 43,
+ "build": 44,
  "file": "app.zip",
- "sha256": "a2fef7db6c28e80917c87e02e7965bc0ea5ef4eacd833c55f069ded787a5285f",
+ "sha256": "eb6a443af72226f33ebf54a51f61f4de366f926c797ebc281f39b2ed24d0ce0c",
  "date": "2026-12-30",
- "notes": "O palco não abre mais numa janela solta: fica só na prévia, ao lado de A seguir. Com monitor de palco, continua indo para ele."
+ "notes": "Lista de livros da Bíblia colorida, separada por grupo e com o nome completo."
 }
