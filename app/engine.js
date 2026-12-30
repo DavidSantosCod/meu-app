@@ -19,7 +19,7 @@ const BIBLES = [
 const baseTheme = {
   bg: { type: 'anim', id: 'aurora', color: '#101116', media: '', dim: 0, loop: true },
   font: 'Montserrat', bold: true, size: 100, color: '#ffffff', chorusColor: '#ffe9a8', chorusOn: false, refPos: 'bottom', refSize: 100, refBook: 'full', refVersion: true, transStyle: '', transTime: 0.6, transText: '', transTextTime: 0.3, hlAuto: false, hlStyle: 'pop', hlColor: '#ffd24a', hlSize: 160, hlTime: 1, animTime: 1, hlFont: 'Bebas Neue', align: 'center', valign: 'center',
-  upper: false, shadow: true, outline: 0, outlineColor: '#000000', anim: 'rise', lineHeight: 1.22, margin: 7,
+  upper: false, shadow: true, outline: 0, outlineColor: '#000000', anim: 'rise', lineHeight: 1.22, margin: 7, marginY: 7,
   maxLines: 0, footer: true, layout: 'full', posX: 0, posY: 0,
 };
 const defaultThemes = {
@@ -313,7 +313,9 @@ class Engine extends EventEmitter {
     for (const key of ['animTime', 'hlTime']) out[key] = Math.min(6, Math.max(0.2, out[key] || 1));
     if (out.bg.loopStyle !== undefined || out.bg.loopTime !== undefined) Object.assign(out.bg, loopOf(out.bg));
     out.bg.speed = Math.min(6, Math.max(0.2, Number(out.bg.speed) || 1));
-    out.size = Math.min(260, Math.max(30, out.size)); out.margin = Math.min(25, Math.max(0, out.margin));
+    out.size = Math.min(260, Math.max(30, out.size)); out.margin = Math.min(40, Math.max(0, out.margin));
+    // Tema de antes da margem separada: em cima e embaixo valem o mesmo que nos lados.
+    out.marginY = Math.min(40, Math.max(0, typeof source.marginY === 'number' ? source.marginY : out.margin));
     return out;
   }
 
@@ -797,7 +799,7 @@ class Engine extends EventEmitter {
       }
       // Padrão de leitura: 2 linhas por slide, caixa alta, letra grande com contorno. Fundo, cores do coro e animação do tema ficam como estão.
       case 'songs.standard': {
-        const look = { upper: true, bold: true, font: 'Montserrat', size: 120, color: '#ffffff', align: 'center', valign: 'center', shadow: true, outline: 2, outlineColor: '#000000', lineHeight: 1.25, margin: 6 }; let n = 0;
+        const look = { upper: true, bold: true, font: 'Montserrat', size: 120, color: '#ffffff', align: 'center', valign: 'center', shadow: true, outline: 2, outlineColor: '#000000', lineHeight: 1.25, margin: 6, marginY: 6 }; let n = 0;
         for (const song of db.songs) if (song.split !== 'manual' && song.split !== '2') { song.split = '2'; n++; }
         db.settings.songSplit = '2'; db.themes.song = this.fixTheme({ ...db.themes.song, ...look }, 'song');
         if (a.hymns) { db.themes.hymn = this.fixTheme({ ...db.themes.hymn, ...look, maxLines: 2 }, 'hymn'); for (const h of db.hymns) if (h.split && h.split !== '2') delete h.split; this.save('hymns'); }

@@ -334,7 +334,7 @@
         if (theme.footer && slide.footer) el('div', 'st-ref', box).textContent = slide.footer;
         txt = el('div', 'st-txt', box); boxW = W * 0.92 - 96; boxH = 250; max = Math.min(max, 62); anim = 'none';
       } else {
-        var mx = W * theme.margin / 100, my = H * theme.margin / 100, footH = theme.footer && slide.footer ? Math.max(34, Math.min(50, theme.size * 0.42)) * 1.9 * (theme.refSize || 100) / 100 : 0, footTop = theme.refPos === 'top';
+        var mx = W * theme.margin / 100, my = H * (theme.marginY == null ? theme.margin : theme.marginY) / 100, footH = theme.footer && slide.footer ? Math.max(34, Math.min(50, theme.size * 0.42)) * 1.9 * (theme.refSize || 100) / 100 : 0, footTop = theme.refPos === 'top';
         box = css(el('div', 'st-box', layer), { transform: 'translate(' + (W * (theme.posX || 0) / 100) + 'px,' + (H * (theme.posY || 0) / 100) + 'px)', left: mx + 'px', right: mx + 'px', top: (my + (footTop ? footH : 0)) + 'px', bottom: (my + (footTop ? 0 : footH)) + 'px', justifyContent: theme.valign === 'top' ? 'flex-start' : theme.valign === 'bottom' ? 'flex-end' : 'center' });
         txt = el('div', 'st-txt', box); boxW = W - mx * 2; boxH = H - my * 2 - footH;
         if (slide.text2) { box.style.flexDirection = 'row'; box.style.alignItems = theme.valign === 'top' ? 'flex-start' : theme.valign === 'bottom' ? 'flex-end' : 'center'; box.style.gap = '70px'; txt2 = el('div', 'st-txt', box); boxW = (boxW - 70) / 2; txt.style.flex = txt2.style.flex = '0 0 calc(50% - 35px)'; txt.style.minWidth = txt2.style.minWidth = '0'; anim = anim === 'none' ? 'none' : 'fade'; }
@@ -406,7 +406,7 @@
       var showText = !hidden && slide && !media;
       // Tirar e voltar a letra é um fade suave, sem refazer a animação de entrada.
       texts.style.transition = 'opacity ' + (view.fade == null ? 0.6 : view.fade) + 's ease'; texts.style.opacity = mode === 'clear' || view.countdown ? '0' : '1';
-      var textKey = showText ? JSON.stringify([view.key, slide.text, slide.text2, slide.footer, slide.chorus, slide.hl, theme && [slide.hl && theme.hlStyle, slide.hl && theme.hlColor, slide.hl && theme.hlSize, slide.hl && theme.hlFont, theme.font, theme.bold, theme.size, theme.color, theme.chorusColor, theme.chorusOn, theme.refPos, theme.refSize, theme.align, theme.valign, theme.upper, theme.shadow, theme.outline, theme.outlineColor, theme.anim, theme.lineHeight, theme.margin, theme.footer, theme.layout, theme.posX, theme.posY]]) : '';
+      var textKey = showText ? JSON.stringify([view.key, slide.text, slide.text2, slide.footer, slide.chorus, slide.hl, theme && [slide.hl && theme.hlStyle, slide.hl && theme.hlColor, slide.hl && theme.hlSize, slide.hl && theme.hlFont, theme.font, theme.bold, theme.size, theme.color, theme.chorusColor, theme.chorusOn, theme.refPos, theme.refSize, theme.align, theme.valign, theme.upper, theme.shadow, theme.outline, theme.outlineColor, theme.anim, theme.lineHeight, theme.margin, theme.marginY, theme.footer, theme.layout, theme.posX, theme.posY]]) : '';
       if (textKey !== keys.text) {
         // Mesma letra, só o visual mudou (ajuste ao vivo): troca no lugar, sem repetir a animação de entrada.
         var sameText = showText ? JSON.stringify([view.key, slide.text, slide.text2]) : '', adjust = sameText && sameText === keys.same && !opts.still && theme && theme.anim === keys.anim;

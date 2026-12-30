@@ -1,7 +1,7 @@
 {
- "build": 47,
+ "build": 48,
  "file": "app.zip",
- "sha256": "c4f5ca429906facc50a20e04a4c0ff1b1ef85bdd641f043f9005f0a6d45fbcd1",
+ "sha256": "07d84ff5f0f70e1329237d8053ab1d1615276ca5f6b8ac003faf67aee23c5802",
  "date": "2026-12-30",
- "notes": "Miniaturas também na janela Fundo por palavra."
+ "notes": "Margem dos lados separada da margem de cima e embaixo, com a área da letra desenhada na prévia; contorno e estilo mudam na hora."
 }
