@@ -8,7 +8,7 @@ const net = require('node:net');
 const crypto = require('node:crypto');
 
 const TYPES = { '.mjs': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.bmp': 'image/bmp', '.avif': 'image/avif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mkv': 'video/x-matroska', '.mov': 'video/quicktime', '.avi': 'video/x-msvideo', '.ogv': 'video/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.flac': 'audio/flac', '.aac': 'audio/aac' };
-const PAGES = { '/': 'remote.html', '/controle': 'remote.html', '/operador': 'operator.html', '/tela': 'output.html', '/palco': 'stage.html' };
+const PAGES = { '/': 'remote.html', '/controle': 'remote.html', '/operador': 'operator.html', '/tela': 'output.html', '/palco': 'stage.html', '/live': 'live.html' };
 
 function addresses(port) {
   const out = [];
@@ -72,7 +72,7 @@ function start(engine, { webDir, port, pptDir }) {
         if (!local && !same(body.k || '', engine.db.settings.pin)) return json(res, 401, { error: 'Senha do controle incorreta.' });
         // Coisas que só o operador, no próprio PC, pode fazer.
         if (!local && body.name === 'settings.set') body.args = { bible: body.args && body.args.bible };
-        if (!local && /^(media\.(pick|add)|ppt\.(pick|open)|backup\.|screens\.|fonts\.|sites\.|bible\.(import|remove|restore|rename)|hymns\.clear|lyrics\.|update\.|folder\.|history\.|report\.)/.test(body.name)) return json(res, 403, { error: 'Isso só dá para fazer no computador da projeção.' });
+        if (!local && /^(media\.(pick|add)|ppt\.(pick|open)|backup\.|screens\.|fonts\.|sites\.|bible\.(import|remove|restore|rename)|hymns\.clear|lyrics\.|update\.|folder\.|history\.|report\.|caption\.)/.test(body.name)) return json(res, 403, { error: 'Isso só dá para fazer no computador da projeção.' });
         return json(res, 200, await engine.command(String(body.name), body.args || {}) || { ok: true });
       }
       if (req.method === 'POST' && route === '/api/pdf') {

@@ -8,6 +8,7 @@ const Core = require('./web/core.js');
 const { Fonts } = require('./fonts');
 const { Backup } = require('./backup.js');
 const { History } = require('./history.js');
+const LiveCaption = require('./web/caption.js');
 const { parseStream, playUrl, titleOf } = require('./stream.js');
 
 const BIBLES = [
@@ -635,7 +636,7 @@ class Engine extends EventEmitter {
     const pick = this.db.settings.stageIdle || 'wall'; if (pick === 'black' || pick === 'wall') return pick;
     const media = this.mediaById(pick); return media && (media.kind === 'image' || media.kind === 'video') ? { type: media.kind, media: media.id } : 'black';
   }
-  state() { return { ...this.live, stageIdle: this.stageIdle(), fade: this.db.settings.fade, trans: this.db.settings.trans, screens: this.db.settings.screens || {}, fontsRev: this.fonts.rev, now: Date.now() }; }
+  state() { return { ...this.live, caption: this.captionConf(), stageIdle: this.stageIdle(), fade: this.db.settings.fade, trans: this.db.settings.trans, screens: this.db.settings.screens || {}, fontsRev: this.fonts.rev, now: Date.now() }; }
   summary() {
     const s = this.db.settings;
     return {
@@ -658,6 +659,8 @@ class Engine extends EventEmitter {
     this.startVideo();
   }
   /** Música, hino e leitura bíblica começam só com o fundo; a primeira letra entra no "próximo". */
+  /** Visual da saída para a live, sempre completo e dentro dos limites. */
+  captionConf() { const raw = this.db.settings.caption; if (!this.capFixed || this.capRaw !== raw) { this.capRaw = raw; this.capFixed = LiveCaption.fix(raw); } return this.capFixed; }
   startDeck(deck, index) {
     const live = this.live, now = live.deck, same = now && now.type === 'bible' && deck.type === 'bible' && live.index >= 0 && now.spec.b === deck.spec.b && now.spec.c === deck.spec.c;
     const at = Math.max(0, Math.min(deck.slides.length - 1, index)), blank = this.hasIntro(deck) && !same;
@@ -1161,6 +1164,11 @@ class Engine extends EventEmitter {
         if (gone && gone.local === 'midias/' + gone.id + '/' + path.basename(gone.path)) fs.rm(path.join(this.libDir, 'midias', gone.id), { recursive: true, force: true, maxRetries: 5, retryDelay: 400 }, () => {});
         if ((db.settings.cuts || []).includes(a.id)) { db.settings.cuts = db.settings.cuts.filter((id) => id !== a.id); this.save('settings'); }
         return { ok: true };
+      }
+      case 'caption.set': {
+        const now = this.captionConf(), v = a && typeof a === 'object' ? a : {};
+        db.settings.caption = LiveCaption.fix({ ...now, ...v, song: { ...now.song, ...(v.song || {}) }, bible: { ...now.bible, ...(v.bible || {}) } });
+        this.save('settings'); this.changed(); return { ok: true };
       }
       case 'history.get': return { ok: true, list: this.history.get(), report: db.settings.report || {} };
       case 'history.drop': return { ok: true, gone: this.history.drop(str(a.date, 10), str(a.culto, 40)) };

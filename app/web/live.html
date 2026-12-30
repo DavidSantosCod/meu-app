@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DS-Projetor · Letra para a live</title>
+<link rel="stylesheet" href="/fonts.css">
+<style>html,body{margin:0;height:100%;background:transparent;overflow:hidden}#host{position:absolute;inset:0;margin:auto;width:min(100vw,177.78vh);aspect-ratio:16/9}</style>
+</head>
+<body>
+<div id="host"></div>
+<script src="/client.js"></script>
+<script src="/caption.js"></script>
+<script>
+(function () { var cap = LiveCaption.Caption(document.getElementById('host')); DS.connect(function (state) { cap.update(LiveCaption.pick(state)); }); })();
+</script>
+</body>
+</html>

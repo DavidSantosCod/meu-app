@@ -121,7 +121,7 @@ function collect(engine) {
   return { parts, missing: [...new Set(missing)], media, ppt };
 }
 const total = (files) => files.reduce((sum, f) => sum + f.size, 0);
-const SETTINGS = ['bible', 'bible2', 'stageIdle', 'introBlank', 'hymnChorus', 'church', 'uiTheme', 'fade', 'pptTheme', 'alertPos', 'trans', 'wordBg', 'hlWords', 'stageNext', 'stageNextLines', 'streamBrowser', 'songSplit']; // senha, porta, pasta e monitores são deste computador e não entram
+const SETTINGS = ['bible', 'bible2', 'stageIdle', 'introBlank', 'hymnChorus', 'church', 'uiTheme', 'fade', 'pptTheme', 'alertPos', 'trans', 'wordBg', 'hlWords', 'stageNext', 'stageNextLines', 'streamBrowser', 'songSplit', 'caption']; // senha, porta, pasta e monitores são deste computador e não entram
 
 class Backup {
   constructor(engine) { this.engine = engine; this.busy = false; this.stop = false; this.source = ''; }

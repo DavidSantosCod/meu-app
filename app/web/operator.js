@@ -66,7 +66,7 @@
       '<button data-a="toggle" data-k="output" class="' + (s.output.on ? 'live' : '') + '"><span class="dot"></span>Projeção ' + (s.output.on ? 'ligada' : 'desligada') + '</button>' +
       '<button data-a="toggle" data-k="stage" class="' + (s.stage.on ? 'live' : '') + '"><span class="dot"></span>Palco ' + (s.stage.on ? 'ligado' : 'desligado') + '</button>' +
       '<button data-a="sim" class="' + (s.sim ? 'on' : '') + '" title="Abre a projeção numa janela, para testar sem um segundo monitor">🖥 Simulação</button>' +
-      '<button data-a="wordbg" class="' + (s.wordBg && s.wordBg.on ? 'live' : '') + '" title="Troca o fundo sozinho quando a letra tem uma palavra com o nome de um vídeo ou imagem da Mídia"><span class="dot"></span>Fundo por palavra</button><button class="g" data-a="wordbg-dlg" title="Opções do fundo por palavra">⚙</button>' +
+      '<button data-a="wordbg" class="' + (s.wordBg && s.wordBg.on ? 'live' : '') + '" title="Troca o fundo sozinho quando a letra tem uma palavra com o nome de um vídeo ou imagem da Mídia"><span class="dot"></span>Fundo por palavra</button><button class="g" data-a="wordbg-dlg" title="Opções do fundo por palavra">⚙</button><button data-a="live-out" class="' + (S && S.caption && S.caption.on ? 'live' : '') + '" title="Letra com fundo transparente para a transmissão ao vivo: link e visual"><span class="dot"></span>Live</button>' +
       (host.update && host.update.ready > host.update.build ? '<button class="p" data-a="update-restart" title="A versão nova já foi baixada">⬇ Atualização pronta · reiniciar</button>' : '') + '<div class="sp"></div><button data-a="ui-theme" title="Trocar entre tema escuro e claro">' + (s.uiTheme === 'light' ? '🌙 Escuro' : '☀ Claro') + '</button><button data-a="dlg" data-d="phone">📱 Celular e telas</button><button data-a="dlg" data-d="theme">🎨 Temas</button><button data-a="dlg" data-d="config">⚙ Configurações</button>';
   }
 
@@ -85,6 +85,60 @@
       DS.cmd('news.seen');
     }).catch(function () { /* sem o arquivo: abre normalmente */ });
   }
+  /* ---------- saída para a live: só a letra, com visual próprio ---------- */
+  var LIVE_LOOKS = [
+    ['Só a letra', { box: 'none', align: 'center', outline: 0, shadow: 70, v: 'bottom', my: 7, mx: 5, color: '#ffffff' }],
+    ['Contorno', { box: 'none', align: 'center', outline: 4, outlineColor: '#000000', shadow: 30, v: 'bottom', my: 7, mx: 5, color: '#ffffff' }],
+    ['Faixa inteira', { box: 'full', boxColor: '#000000', boxAlpha: 60, align: 'center', outline: 0, shadow: 20, v: 'bottom', my: 6, mx: 5, color: '#ffffff' }],
+    ['Caixa escura', { box: 'block', boxColor: '#101116', boxAlpha: 78, radius: 16, align: 'center', outline: 0, shadow: 0, v: 'bottom', my: 7, mx: 5, color: '#ffffff' }],
+    ['Caixa clara', { box: 'block', boxColor: '#ffffff', boxAlpha: 92, radius: 16, align: 'center', outline: 0, shadow: 0, v: 'bottom', my: 7, mx: 5, color: '#16181d', refColor: '#8a5a00' }],
+    ['Canto esquerdo', { box: 'line', boxColor: '#000000', boxAlpha: 70, radius: 8, align: 'left', outline: 0, shadow: 0, v: 'bottom', my: 8, mx: 5, width: 60, color: '#ffffff' }]
+  ];
+  var lo = null;
+  function liveOutDlg() {
+    loadHost().then(function () {
+      var here = location.origin + '/live', net = (host.addresses || []).map(function (a) { return a + '/live'; });
+      lo = { tab: 'song', conf: JSON.parse(JSON.stringify(S.caption)), back: 'foto' };
+      var link = function (label, url) { return '<div class="lolink"><span>' + label + '</span><code>' + esc(url) + '</code><button data-a="copy" data-c="' + esc(url) + '">📋 Copiar</button></div>'; };
+      var d = openDlg('<h3><span>📡 Letra na live</span><button class="g" data-a="close">✕</button></h3><div class="body lo"><div class="loleft"><div class="seg" id="lo-tabs"></div><div id="lo-form"></div></div><div class="loright"><div id="lo-view"><div id="lo-cap"></div></div><div class="tools"><span class="mu">Fundo da prévia:</span><span class="seg" id="lo-back"></span></div><div id="lo-on"></div><h5>Link para o programa de transmissão</h5>' + link('Neste computador', here) + (net[0] ? link('Outro PC da rede', net[0]) : '') + '<p class="mu">No OBS: <b>Fontes → + → Navegador</b>, cole o link, largura <b>1920</b> e altura <b>1080</b>. O fundo já sai transparente.</p></div></div>');
+      $('modal').querySelector('.dlg').classList.add('wide');
+      lo.cap = LiveCaption.Caption($('lo-cap'));
+      d.close = function () { lo = null; }; d.onState = liveOutShow;
+      d.input = function (t) {
+        var k = t.dataset.lo; if (!k) return;
+        if (t.dataset.top) lo.conf[k] = t.checked; else { var v = t.type === 'checkbox' ? t.checked : t.type === 'range' || t.type === 'number' ? Number(t.value) : t.value; if (t.type === 'number' && (t.value === '' || !isFinite(v))) return; lo.conf[lo.tab][k] = v; }
+        Array.prototype.forEach.call(document.querySelectorAll('[data-lo="' + k + '"]'), function (n) { if (n !== t && n.type !== 'checkbox') n.value = t.value; });
+        if (k === 'box') liveOutForm(); liveOutSend();
+      };
+      liveOutForm(); liveOutShow();
+    });
+  }
+  function liveOutForm() {
+    var c = lo.conf[lo.tab], L = LiveCaption.LIMITS, bible = lo.tab === 'bible';
+    var num = function (k, label, step, unit) { return '<label class="f"><span>' + label + '</span><input type="range" data-lo="' + k + '" min="' + L[k][0] + '" max="' + L[k][1] + '" step="' + step + '" value="' + c[k] + '"><input type="number" data-lo="' + k + '" min="' + L[k][0] + '" max="' + L[k][1] + '" step="' + step + '" value="' + c[k] + '"><em>' + (unit || '') + '</em></label>'; };
+    var sel1 = function (k, label, list) { return '<label class="f"><span>' + label + '</span><select data-lo="' + k + '">' + list.map(function (x) { return opt(x[0], x[1], c[k]); }).join('') + '</select></label>'; };
+    var color = function (k, label) { return '<label class="f"><span>' + label + '</span><input type="color" data-lo="' + k + '" value="' + c[k] + '"></label>'; }, check = function (k, label) { return '<label class="ck"><input type="checkbox" data-lo="' + k + '"' + (c[k] ? ' checked' : '') + '> ' + label + '</label>'; };
+    var fonts = Stage.FONTS.concat((db.fonts || []).map(function (f) { return f.family; }));
+    $('lo-tabs').innerHTML = [['song', '♪ Músicas e Harpa'], ['bible', '✝ Bíblia']].map(function (x) { return '<button data-a="lo-tab" data-k="' + x[0] + '" class="' + (lo.tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('');
+    $('lo-form').innerHTML = '<h5>Modelos prontos</h5><div class="tools">' + LIVE_LOOKS.map(function (x, i) { return '<button data-a="lo-look" data-i="' + i + '">' + x[0] + '</button>'; }).join('') + '</div>' +
+      '<h5>Letra</h5>' + sel1('font', 'Fonte', fonts.map(function (f) { return [f, f]; })) + num('size', 'Tamanho', 1, 'px') + color('color', 'Cor') + '<div class="tools">' + check('bold', 'Negrito') + check('upper', 'Tudo em maiúsculas') + '</div>' + num('line', 'Entre linhas', 0.05) + num('outline', 'Contorno', 0.5, 'px') + color('outlineColor', 'Cor do contorno') + num('shadow', 'Sombra', 5, '%') +
+      '<h5>Fundo atrás da letra</h5>' + sel1('box', 'Tipo', [['none', 'Nenhum'], ['line', 'Tarja em cada linha'], ['block', 'Caixa'], ['full', 'Faixa de lado a lado']]) + (c.box === 'none' ? '' : color('boxColor', 'Cor') + num('boxAlpha', 'Opacidade', 5, '%') + (c.box === 'full' ? '' : num('radius', 'Cantos redondos', 1, 'px'))) +
+      '<h5>Posição</h5>' + sel1('v', 'Altura', [['bottom', 'Embaixo'], ['center', 'No meio'], ['top', 'Em cima']]) + sel1('align', 'Lado', [['left', 'Esquerda'], ['center', 'Centro'], ['right', 'Direita']]) + num('my', 'Distância da borda', 0.5, '%') + num('mx', 'Margem dos lados', 0.5, '%') + num('width', 'Largura máxima', 1, '%') + num('maxH', 'Altura máxima', 1, '%') + '<p class="mu">Se o texto passar da altura máxima, a letra diminui sozinha.</p>' +
+      (bible ? '<h5>Referência</h5><div class="tools">' + check('ref', 'Mostrar (João 3:16)') + '</div>' + num('refSize', 'Tamanho', 1, 'px') + color('refColor', 'Cor') : '') +
+      '<h5>Entrada</h5>' + sel1('anim', 'Efeito', [['cut', 'Corte seco'], ['fade', 'Fade'], ['slide', 'Deslizar com fade']]) + num('time', 'Tempo', 0.1, 's') + '<div class="tools"><button class="g" data-a="lo-copy">Usar este visual também em ' + (bible ? 'Músicas e Harpa' : 'Bíblia') + '</button><button class="g" data-a="lo-reset">Voltar ao padrão</button></div>';
+  }
+  /** Prévia: o que está no ar, se for do tipo da aba; senão, um exemplo. */
+  function liveOutShow() {
+    if (!lo || !lo.cap) return;
+    var c = lo.conf, top = function (k, label) { return '<label class="ck"><input type="checkbox" data-top="1" data-lo="' + k + '"' + (c[k] ? ' checked' : '') + '> ' + label + '</label>'; };
+    if (!$('lo-on').firstChild) $('lo-on').innerHTML = '<div class="tools">' + top('on', '<b>Letra na live ligada</b>') + top('songs', 'Músicas') + top('hymns', 'Harpa') + top('bibles', 'Bíblia') + '</div>';
+    $('lo-back').innerHTML = [['foto', 'Palco'], ['claro', 'Claro'], ['xadrez', 'Transparente']].map(function (x) { return '<button data-a="lo-back" data-k="' + x[0] + '" class="' + (lo.back === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('');
+    $('lo-view').className = lo.back;
+    var now = LiveCaption.pick(Object.assign({}, S, { caption: Object.assign({}, c, { on: true }) })), bible = lo.tab === 'bible';
+    if (!now || (S.deck.type === 'bible') !== bible) now = bible ? { key: 'ex-b', text: 'Porque Deus amou o mundo de tal maneira que deu o seu Filho unigênito, para que todo aquele que nele crê não pereça, mas tenha a vida eterna.', ref: 'João 3:16' } : { key: 'ex-s', text: 'Aqui vai a primeira linha\ne aqui a segunda linha', ref: '' };
+    now.style = c[lo.tab]; lo.cap.update(now);
+  }
+  function liveOutSend() { liveOutShow(); if (lo.wait) return; var me = lo; lo.wait = setTimeout(function () { me.wait = 0; DS.cmd('caption.set', me.conf); }, 120); }
   /* ---------- histórico e resumo do culto ---------- */
   function daysAgo(time) { var a = new Date(), b = new Date(time); return Math.round((new Date(a.getFullYear(), a.getMonth(), a.getDate()) - new Date(b.getFullYear(), b.getMonth(), b.getDate())) / 86400000); }
   function agoText(n) { return n <= 0 ? 'hoje' : n === 1 ? 'ontem' : 'há ' + n + ' dias'; }
@@ -1081,7 +1135,12 @@
     close: closeDlg,
     'project-now': projectNow,
     news: function () { newsDlg(true); },
-    report: reportDlg, history: historyDlg,
+    report: reportDlg, history: historyDlg, 'live-out': liveOutDlg,
+    'lo-tab': function (el) { lo.tab = el.dataset.k; liveOutForm(); liveOutShow(); },
+    'lo-back': function (el) { lo.back = el.dataset.k; liveOutShow(); },
+    'lo-look': function (el) { Object.assign(lo.conf[lo.tab], LIVE_LOOKS[+el.dataset.i][1]); liveOutForm(); liveOutSend(); },
+    'lo-copy': function () { var from = lo.conf[lo.tab], to = lo.tab === 'song' ? 'bible' : 'song', keep = lo.conf[to]; lo.conf[to] = Object.assign({}, from, { ref: keep.ref, refSize: keep.refSize, refColor: keep.refColor }); liveOutSend(); toast('Visual copiado'); },
+    'lo-reset': function () { lo.conf[lo.tab] = LiveCaption.fix({})[lo.tab]; liveOutForm(); liveOutSend(); },
     're-other': function (el) { var k = el.dataset.k, list = k === 'open' ? Report.OPEN : Report.CLOSE, box = $('re-' + k); box.value = list[(list.indexOf(box.value) + 1) % list.length]; reportText(); },
     're-copy': function () { reportCopy(function () { toast('Resumo copiado. É só colar no WhatsApp.'); }); },
     're-whats': function () { reportCopy(function () { DS.cmd('report.whats', { text: $('re-text').value }).then(function (x) { if (x.ok) toast(x.paste ? 'WhatsApp aberto. Escolha o grupo e cole com Ctrl+V.' : 'WhatsApp aberto. Escolha o grupo e envie.'); }); }); },
@@ -1632,7 +1691,7 @@
     if (local && db.build > db.seenBuild) setTimeout(function () { newsDlg(false); }, 900);
     DS.connect(function (s) {
       // Projetou com a lista grande aberta: ela continua aberta; o item só fica marcado NO AR.
-      var before = S, keep = !!before && onBoard(); S = s;
+      var before = S, keep = !!before && onBoard(); S = s; if (!before || before.caption.on !== s.caption.on) renderHead();
       // Se o item no ar mudou por outro aparelho (celular), acompanha no meio da tela.
       if (!keep && s.deck && (!before || !before.deck || before.deck.id !== s.deck.id) && (!sel || sel.id !== s.deck.id) && !typing()) { sel = s.deck; mark = -1; if (s.deck.type === 'bible') bibleBook = s.deck.spec.b; bibleNav = ''; renderPanelMarks(); }
       else if (sel && s.deck && sel.id === s.deck.id) sel = s.deck;
