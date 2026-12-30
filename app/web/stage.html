@@ -61,11 +61,11 @@ html.offline #clock{color:#ff7b7b}
     last = s;
     document.documentElement.classList.toggle('altop', !!s.alertStage && s.alertPos === 'top');
     var slide = DS.current(s), following = DS.next(s), deck = s.deck, ppt = s.ppt && s.ppt.active && s.mode === 'hide';
-    $('title').textContent = ppt ? 'Apresentação: ' + s.ppt.file : deck ? deck.title : '';
-    $('pos').textContent = ppt ? s.ppt.slide + ' / ' + s.ppt.total : deck && deck.slides.length > 1 ? (s.index + 1) + ' / ' + deck.slides.length : '';
+    $('title').textContent = ppt ? (s.ppt.kind === 'stream' ? '' : 'Apresentação: ') + s.ppt.file : deck ? deck.title : '';
+    $('pos').textContent = ppt ? (s.ppt.total ? s.ppt.slide + ' / ' + s.ppt.total : '') : deck && deck.slides.length > 1 ? (s.index + 1) + ' / ' + deck.slides.length : '';
     var raffle = s.raffle && DS.now() >= s.raffle.t0 + s.raffle.dur;
     var page = !s.countdown && !s.raffle && !ppt && pic(now, slide); if (!page) pic(now, null); if (!(showNext && !ppt && !s.raffle && pic(next, following))) pic(next, null);
-    put(now, nowText, page ? '' : s.countdown ? s.countdown.text + '\n(contagem na tela)' : s.raffle ? (raffle ? 'Sorteado: ' + s.raffle.winner : 'Sorteando…') : ppt ? 'Slide ' + s.ppt.slide + ' de ' + s.ppt.total : line(slide), 0.15);
+    put(now, nowText, page ? '' : s.countdown ? s.countdown.text + '\n(contagem na tela)' : s.raffle ? (raffle ? 'Sorteado: ' + s.raffle.winner : 'Sorteando…') : ppt ? s.ppt.kind === 'stream' ? s.ppt.file + (s.ppt.playing ? '\n▶ tocando' : '\n⏸ pausado') : 'Slide ' + s.ppt.slide + ' de ' + s.ppt.total : line(slide), 0.15);
     now.classList.toggle('chorus', !!(slide && slide.chorus) && !ppt);
     now.classList.toggle('dim', !ppt && (s.mode === 'black' || s.mode === 'hide' || s.mode === 'clear'));
     var badge = $('badge'), label = ppt ? '' : { black: 'TELA PRETA', clear: 'SEM LETRA', hide: 'ESCONDIDO' }[s.mode] || '';

@@ -103,10 +103,11 @@ while ($true) {
 `;
 
 class PowerPoint {
-  constructor(workDir) {
+  constructor(workDir, o = {}) {
+    this.late = o.late || 'O PowerPoint demorou demais para responder.'; this.slow = o.slow || ['open', 'attach']; this.slowMs = o.slowMs || 180000;
     this.dir = path.join(workDir, 'ppt'); fs.mkdirSync(this.dir, { recursive: true });
-    this.script = path.join(workDir, 'ppt-ponte.ps1');
-    fs.writeFileSync(this.script, '\ufeff' + SCRIPT);
+    this.script = path.join(workDir, o.file || 'ppt-ponte.ps1');
+    fs.writeFileSync(this.script, '\ufeff' + (o.script || SCRIPT));
     this.proc = null; this.waiting = new Map(); this.nextId = 1; this.buffer = '';
   }
   ensure() {
@@ -135,7 +136,7 @@ class PowerPoint {
     this.ensure();
     return new Promise((resolve, reject) => {
       const id = this.nextId++;
-      const timer = setTimeout(() => { this.waiting.delete(id); reject(new Error('O PowerPoint demorou demais para responder.')); }, action === 'open' || action === 'attach' ? 180000 : 15000);
+      const timer = setTimeout(() => { this.waiting.delete(id); reject(new Error(this.late)); }, this.slow.includes(action) ? this.slowMs : 15000);
       this.waiting.set(id, { resolve, reject, timer });
       try { this.proc.stdin.write(Buffer.from(JSON.stringify({ id, action, arg: arg == null ? '' : arg, dir: this.dir }), 'utf8').toString('base64') + '\n'); } catch { clearTimeout(timer); this.waiting.delete(id); reject(new Error('A ligação com o PowerPoint caiu. Tente de novo.')); }
     });

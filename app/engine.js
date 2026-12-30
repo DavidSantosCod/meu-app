@@ -6,6 +6,7 @@ const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
 const Core = require('./web/core.js');
 const { Fonts } = require('./fonts');
+const { parseStream, playUrl, titleOf } = require('./stream.js');
 
 const BIBLES = [
   { k: 'blivre', a: 'BLIVRE', n: 'Bíblia Livre' },
@@ -446,6 +447,7 @@ class Engine extends EventEmitter {
     if (spec.type === 'media') {
       const media = this.mediaById(spec.id);
       if (!media) return null;
+      if (media.kind === 'stream') return { id: 'media:' + media.id, type: 'media', spec: { type: 'media', id: media.id }, title: media.name, subtitle: media.service + ' · abre no navegador', theme: themes.text, slides: [{ text: '', label: media.service, media: { id: media.id, kind: 'stream', name: media.name, service: media.service } }] };
       if (media.kind === 'youtube') return { id: 'media:' + media.id, type: 'media', spec: { type: 'media', id: media.id }, title: media.name, subtitle: media.yt.live ? 'YouTube ao vivo' : media.yt.list && !media.yt.v ? 'Playlist do YouTube' : 'YouTube', theme: themes.text, slides: [{ text: '', label: 'YouTube', media: { id: media.id, kind: 'youtube', name: media.name, yt: media.yt } }] };
       return { id: 'media:' + media.id, type: 'media', spec: { type: 'media', id: media.id }, title: media.name, subtitle: media.kind === 'video' ? 'Vídeo' : media.kind === 'audio' ? 'Áudio' : 'Imagem', theme: themes.text, slides: [{ text: '', label: media.kind === 'video' ? 'Vídeo' : media.kind === 'audio' ? 'Áudio' : 'Imagem', media: { id: media.id, kind: media.kind, name: media.name, fit: (this.db.fits && this.db.fits[media.id]) || 'contain' } }] };
     }
@@ -464,11 +466,11 @@ class Engine extends EventEmitter {
     const s = this.db.settings;
     return {
       songs: this.db.songs.map((x) => ({ id: x.id, title: x.title, artist: x.artist || '' })).sort((a, b) => a.title.localeCompare(b.title, 'pt')),
-      hymns: this.db.hymns.map((h) => ({ n: h.n, t: h.t })), media: this.mediaList().map((m) => ({ id: m.id, name: m.name, file: m.file || '', kind: m.kind, yt: m.yt, dir: m.dir || '', auto: !!m.auto, missing: !m.auto && m.kind !== 'youtube' && !fs.existsSync(m.path) })),
+      hymns: this.db.hymns.map((h) => ({ n: h.n, t: h.t })), media: this.mediaList().map((m) => ({ id: m.id, name: m.name, file: m.file || '', kind: m.kind, yt: m.yt, service: m.service, dir: m.dir || '', auto: !!m.auto, missing: !m.auto && m.kind !== 'youtube' && m.kind !== 'stream' && !fs.existsSync(m.path) })),
       cultos: { active: this.db.cultos.active, list: this.db.cultos.list.map((c) => ({ id: c.id, name: c.name, count: c.items.length, days: c.days || [], weeks: c.weeks || [], icon: c.icon || '', color: c.color || '', time: c.time || '', wall: c.wall || null })) }, presets: this.db.presets, styles: this.db.styles, alerts: this.db.alerts,
       fonts: this.fonts.families(), pdfs: this.db.pdfs.map((p) => ({ id: p.id, name: p.name, pages: p.pages })),
       themes: this.db.themes, roteiro: this.db.roteiro, raffle: this.db.raffle, versions: this.versions(), books: Core.BK,
-      settings: { bible: s.bible, hymnChorus: s.hymnChorus, church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port, screens: s.screens || {}, wordBg: s.wordBg, hlWords: s.hlWords },
+      settings: { bible: s.bible, hymnChorus: s.hymnChorus, church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, streamBrowser: s.streamBrowser || 'auto', hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port, screens: s.screens || {}, wordBg: s.wordBg, hlWords: s.hlWords },
     };
   }
   /** Só para o operador (no próprio PC): senha do controle, telas e endereços. */
@@ -523,8 +525,50 @@ class Engine extends EventEmitter {
     });
     return out;
   }
-  resetPpt() { Object.assign(this.live.ppt, { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, refs: {} }); }
+  resetPpt() { Object.assign(this.live.ppt, { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, media: '', playing: false }); }
+  /* ---------- streamings no navegador do computador ---------- */
+  /** Abre (ou volta para) o streaming na tela do projetor. A projeção só sai da frente depois que a janela está no lugar. */
+  async streamOpen(media) {
+    const ppt = this.live.ppt;
+    if (!this.host.stream) return { error: 'Streaming só abre no aplicativo do Windows, no computador da projeção.' };
+    if (ppt.busy) return { error: 'Ainda estou abrindo. Espere um instante.' };
+    if (ppt.active && ppt.kind === 'stream' && ppt.media === media.id) return this.command('ppt.back');
+    ppt.busy = true; ppt.error = ''; this.emit('push', { type: 'stream', text: 'Abrindo ' + media.service + ' no navegador…' }); this.changed();
+    try {
+      const r = await this.host.stream('open', { url: playUrl(media.url), browser: this.db.settings.streamBrowser || 'auto' });
+      Object.assign(ppt, { active: true, kind: 'stream', file: media.service, media: media.id, path: '', slide: 0, total: 0, thumbs: 0, refs: {}, playing: true });
+      this.live.deck = null; this.live.index = -1; this.live.raffle = null; this.live.video.playing = false; this.live.mode = 'hide';
+      if (r.wanted && !r.full) this.emit('push', { type: 'stream', bad: true, text: 'Abriu, mas não ficou em tela cheia. Clique na janela do navegador e aperte F11.' });
+      return { ok: true };
+    } catch (error) { ppt.error = String(error && error.message || error).slice(0, 300); return { error: ppt.error }; } finally { ppt.busy = false; this.changed(); }
+  }
+  /** Confere de tempos em tempos se a janela ainda existe e se está tocando. */
+  async streamStatus() {
+    const ppt = this.live.ppt;
+    if (!ppt.active || ppt.kind !== 'stream' || ppt.busy) return;
+    const s = await this.host.stream('status');
+    if (!ppt.active || ppt.kind !== 'stream') return;
+    if (!s.running) { this.resetPpt(); if (this.live.mode === 'hide') this.live.mode = 'show'; this.changed(); } else if (s.known && s.playing !== ppt.playing) { ppt.playing = s.playing; this.changed(); }
+  }
+  async streamCall(action) {
+    const ppt = this.live.ppt;
+    try {
+      if (action === 'close') { await this.host.stream('close'); this.resetPpt(); if (this.live.mode === 'hide') this.live.mode = 'show'; }
+      else if (action === 'next' || action === 'prev') await this.host.stream('key', action === 'next' ? 0x27 : 0x25);
+      else if (action === 'toggle' || action === 'pause' || action === 'play') { const r = await this.host.stream('media', action); if (r.done) ppt.playing = action === 'toggle' ? !ppt.playing : action === 'play'; }
+      ppt.error = '';
+    } catch (error) {
+      ppt.error = String(error && error.message || error).slice(0, 300); this.changed();
+      if (/fechada/.test(ppt.error)) { this.resetPpt(); if (this.live.mode === 'hide') this.live.mode = 'show'; this.changed(); }
+      return { error: ppt.error };
+    }
+    this.changed(); return { ok: true };
+  }
   async pptCall(action, arg) {
+    if (this.live.ppt.active && this.live.ppt.kind === 'stream') {
+      if (!['open', 'attach', 'soffice'].includes(action)) return action === 'status' || action === 'goto' ? { ok: true } : this.streamCall(action);
+      await this.streamCall('close');
+    }
     const ppt = this.live.ppt, kind = ppt.kind || 'powerpoint', move = action === 'next' || action === 'prev';
     // Google Slides (janela do próprio programa) e outros programas (LibreOffice etc.) não passam pelo PowerPoint.
     if (kind === 'web' && ppt.active) {
@@ -565,7 +609,7 @@ class Engine extends EventEmitter {
         try { const now = await liveOf(media.yt.channel); if (now.v !== media.yt.v) { media.yt.v = now.v; this.save('media'); this.refreshDeck(); this.changed(); } return { ok: true, live: !!now.v }; } catch { return { ok: true, live: !!media.yt.v, offline: true }; }
       }
       case 'deck.open': {
-        if (a.spec && a.spec.type === 'media') { const m = db.media.find((x) => x.id === a.spec.id && x.kind === 'youtube' && x.yt.channel); if (m) { await this.command('youtube.check', { id: m.id }); if (!m.yt.v) return { error: 'Esse canal não está ao vivo agora.' }; } }
+        if (a.spec && a.spec.type === 'media') { const st = db.media.find((x) => x.id === a.spec.id && x.kind === 'stream'); if (st) return this.streamOpen(st); const m = db.media.find((x) => x.id === a.spec.id && x.kind === 'youtube' && x.yt.channel); if (m) { await this.command('youtube.check', { id: m.id }); if (!m.yt.v) return { error: 'Esse canal não está ao vivo agora.' }; } }
         const deck = this.buildDeck(a.spec);
         if (!deck) return { error: 'Item não encontrado.' };
         this.setDeck(deck, Number.isInteger(a.index) ? a.index : 0); this.changed();
@@ -700,7 +744,19 @@ class Engine extends EventEmitter {
       }
       case 'youtube.add': {
         const yt = parseYoutube(str(a.url, 500));
-        if (!yt) return { error: 'Não reconheci esse link do YouTube.' };
+        if (!yt) {
+          // Não é YouTube: Netflix, Prime Video, Globoplay e outros sites abrem no navegador, já com a conta da pessoa.
+          const link = parseStream(str(a.url, 1500));
+          if (!link || /(^|\.)(youtube\.com|youtu\.be)$/.test(new URL(link.url).hostname)) return { error: 'Não reconheci esse link. Cole o endereço completo, começando com https://' };
+          let item = db.media.find((m) => m.kind === 'stream' && m.url === link.url);
+          if (!item) {
+            let title = str(a.name, 200).trim() || ((/["“]([^"”]{2,120})["”]/.exec(str(a.url, 1500).split(/https?:/i)[0]) || [])[1] || '');
+            if (!title && link.known) { try { title = str(await titleOf(link.url), 120); } catch { /* sem internet ou site fechado: fica só o nome do serviço */ } }
+            item = { id: newId(), name: title && title.toLowerCase() !== link.service.toLowerCase() ? title + ' · ' + link.service : link.service, path: '', kind: 'stream', url: link.url, service: link.service };
+            db.media.push(item); this.save('media');
+          }
+          return { ok: true, id: item.id };
+        }
         let media = db.media.find((m) => m.kind === 'youtube' && (yt.channel ? m.yt.channel === yt.channel : !m.yt.channel && m.yt.v === yt.v && m.yt.list === yt.list));
         if (media && yt.live && !media.yt.live) { media.yt.live = true; this.save('media'); }
         if (!media && yt.channel) {
@@ -779,7 +835,7 @@ class Engine extends EventEmitter {
       case 'media.scan': { const changed = this.scanFolder(); if (changed) this.emit('db', 'media'); return { ok: true, total: this.scanned.length }; }
       case 'folder.pick': { const picked = await this.host.pick('folder'); return picked[0] ? this.setFolder(picked[0]) : { ok: true, canceled: true }; }
       case 'folder.set': return this.setFolder(str(a.path, 1000));
-      case 'home': live.deck = null; live.index = -1; live.mode = 'show'; live.raffle = null; live.video.playing = false; this.changed(); return { ok: true };
+      case 'home': if (live.ppt.active && live.ppt.kind === 'stream' && live.mode === 'hide') this.streamCall('pause'); live.deck = null; live.index = -1; live.mode = 'show'; live.raffle = null; live.video.playing = false; this.changed(); return { ok: true };
       case 'culto.save': {
         let culto = db.cultos.list.find((c) => c.id === a.id);
         if (!culto) { culto = { id: newId(), items: a.copy ? JSON.parse(JSON.stringify(db.roteiro)) : [] }; db.cultos.list.unshift(culto); db.cultos.active = culto.id; db.roteiro = culto.items; }
@@ -875,6 +931,7 @@ class Engine extends EventEmitter {
         }
         if (v.wordBg && typeof v.wordBg === 'object') s.wordBg = { ...s.wordBg, ...Object.fromEntries(['on', 'hold', 'bible'].filter((k) => typeof v.wordBg[k] === 'boolean').map((k) => [k, v.wordBg[k]])) };
         if (typeof v.hlWords === 'string') s.hlWords = v.hlWords.slice(0, 5000);
+        if (['auto', 'chrome', 'edge', 'brave', 'firefox'].includes(v.streamBrowser)) s.streamBrowser = v.streamBrowser;
         if (typeof v.pptTheme === 'string') s.pptTheme = this.db.presets.some((p) => p.id === v.pptTheme) ? v.pptTheme : '';
         if (v.uiTheme === 'dark' || v.uiTheme === 'light') s.uiTheme = v.uiTheme;
         if (typeof v.stageNext === 'boolean') s.stageNext = v.stageNext;
@@ -965,7 +1022,8 @@ class Engine extends EventEmitter {
       case 'ppt.goto': return this.pptCall('goto', parseInt(a.slide, 10) || 1);
       case 'ppt.status': return this.pptCall('status');
       case 'ppt.close': return this.pptCall('close');
-      case 'ppt.back': live.mode = 'hide'; live.raffle = null; this.changed(); return this.ppt ? this.pptCall('status') : { ok: true };
+      case 'stream.media': return live.ppt.active && live.ppt.kind === 'stream' ? this.streamCall(['play', 'pause'].includes(a.do) ? a.do : 'toggle') : { ok: true };
+      case 'ppt.back': if (live.ppt.active && live.ppt.kind === 'stream') { await this.host.stream('top').catch(() => {}); live.mode = 'hide'; live.raffle = null; this.changed(); return this.streamCall('play'); } live.mode = 'hide'; live.raffle = null; this.changed(); return this.ppt ? this.pptCall('status') : { ok: true };
 
       case 'backup.export': return { ok: true, data: this.backupData() };
       case 'backup.now': { const d = new Date(), name = `copia-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`; try { fs.unlinkSync(path.join(this.libDir, 'copias', name)); } catch { /* ainda não havia */ } this.autoBackup(); return { ok: true, dir: path.join(this.libDir, 'copias') }; }

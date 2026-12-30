@@ -1,7 +1,7 @@
 {
- "build": 25,
+ "build": 26,
  "file": "app.zip",
- "sha256": "8bd7b376aefe06a71df369dd613c72a8a8a3cc843bba04939333e1e7f4640f62",
+ "sha256": "79d65b1047d966ece24e248a4dacfd122bab9d8e4de853fe56cdd32b586afbc9",
  "date": "2026-12-29",
- "notes": "Ao sair da projeção com Esc, volta para a lista grande do culto, no mesmo ponto e com o último item marcado."
+ "notes": "Links de streaming (Netflix, Prime Video, Globoplay e outros) na Mídia: abrem no navegador do computador, com a sua conta, na tela do projetor."
 }

@@ -65,7 +65,7 @@ button.p,button.on,button.w{color:#fff}
   function slideText(s) { return s.media ? s.media.name : s.text; }
   function modeRow() {
     var ppt = S.ppt.active;
-    return '<div class="row modes">' + [['show', 'Mostrar'], ['clear', 'Tirar letra'], ['black', 'Preto'], ['hide', ppt ? 'Voltar ao PPT' : 'Esconder']].map(function (m) { return '<button data-mode="' + m[0] + '" class="' + (S.mode === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</div>';
+    return '<div class="row modes">' + [['show', 'Mostrar'], ['clear', 'Tirar letra'], ['black', 'Preto'], ['hide', ppt ? S.ppt.kind === 'stream' ? 'Voltar: ' + esc(S.ppt.file) : 'Voltar ao PPT' : 'Esconder']].map(function (m) { return '<button data-mode="' + m[0] + '" class="' + (S.mode === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</div>';
   }
   function slideList(deck, liveIndex) {
     return deck.slides.map(function (s, i) { return '<div class="it' + (i === liveIndex ? ' on' : '') + '" data-slide="' + i + '"><i>' + esc(s.label) + '</i><span>' + esc(slideText(s)) + '</span></div>'; }).join('');
@@ -74,12 +74,12 @@ button.p,button.on,button.w{color:#fff}
     if (!S) return;
     $('nav').innerHTML = TABS.map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('');
     var deck = S.deck, cur = DS.current(S), nxt = DS.next(S), ppt = S.ppt.active && S.mode === 'hide', h = '';
-    $('title').textContent = ppt ? 'PPT: ' + S.ppt.file : deck ? deck.title : 'Nada na tela';
-    $('sub').textContent = ppt ? 'slide ' + S.ppt.slide + ' de ' + S.ppt.total : deck ? (S.index + 1) + ' de ' + deck.slides.length + ' · ' + ({ show: 'no ar', clear: 'sem letra', black: 'tela preta', hide: 'escondido' }[S.mode]) : 'escolha algo no roteiro';
+    $('title').textContent = ppt ? (S.ppt.kind === 'stream' ? '' : 'PPT: ') + S.ppt.file : deck ? deck.title : 'Nada na tela';
+    $('sub').textContent = ppt ? S.ppt.kind === 'stream' ? S.ppt.playing ? 'tocando' : 'pausado' : 'slide ' + S.ppt.slide + ' de ' + S.ppt.total : deck ? (S.index + 1) + ' de ' + deck.slides.length + ' · ' + ({ show: 'no ar', clear: 'sem letra', black: 'tela preta', hide: 'escondido' }[S.mode]) : 'escolha algo no roteiro';
     if (tab === 'c') {
-      h += '<div class="card now"><small>AGORA</small>' + esc(ppt ? 'Slide ' + S.ppt.slide + ' de ' + S.ppt.total : cur ? (cur.footer ? cur.footer.split('  ·')[0] + '\n' : '') + slideText(cur) : '—') + '</div>';
+      h += '<div class="card now"><small>AGORA</small>' + esc(ppt ? S.ppt.kind === 'stream' ? S.ppt.file : 'Slide ' + S.ppt.slide + ' de ' + S.ppt.total : cur ? (cur.footer ? cur.footer.split('  ·')[0] + '\n' : '') + slideText(cur) : '—') + '</div>';
       if (!ppt) h += '<div class="card next"><small>A SEGUIR</small>' + esc(nxt ? slideText(nxt) : '—') + '</div>';
-      h += '<div class="row big"><button data-cmd="prev">◀</button><button class="p" data-cmd="next">▶</button></div>' + modeRow() + (S.pdf && !(deck && deck.type === 'pdf') ? '<div class="row"><button class="p" data-cmd="pdf.back">↩ Voltar ao PDF · página ' + (S.pdf.index + 1) + '</button></div>' : '') + (cur && cur.refs || []).map(function (x) { return '<div class="row"><button data-verse="' + x.b + ',' + x.c + ',' + x.v + '">✝ Projetar ' + esc(x.label) + '</button></div>'; }).join('');
+      h += '<div class="row big"><button data-cmd="prev">◀</button><button class="p" data-cmd="next">▶</button></div>' + modeRow() + (S.ppt.active && S.ppt.kind === 'stream' ? '<div class="row"><button class="p" data-cmd="stream.media">' + (S.ppt.playing ? '⏸ Pausar' : '▶ Tocar') + '</button><button data-cmd="ppt.close">✕ Fechar ' + esc(S.ppt.file) + '</button></div>' : '') + (S.pdf && !(deck && deck.type === 'pdf') ? '<div class="row"><button class="p" data-cmd="pdf.back">↩ Voltar ao PDF · página ' + (S.pdf.index + 1) + '</button></div>' : '') + (cur && cur.refs || []).map(function (x) { return '<div class="row"><button data-verse="' + x.b + ',' + x.c + ',' + x.v + '">✝ Projetar ' + esc(x.label) + '</button></div>'; }).join('');
       if (deck && !ppt && deck.slides.length > 1) h += '<h3>' + esc(deck.title) + '</h3>' + slideList(deck, S.index);
     } else if (!db) h = '<p class="mu">Carregando…</p>';
     else if (picked) {

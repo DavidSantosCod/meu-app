@@ -5,6 +5,7 @@ const path = require('node:path');
 const { Engine, IMG, VID, AUD } = require('./engine.js');
 const { start, addresses } = require('./server.js');
 const { PowerPoint } = require('./ppt.js');
+const { Streaming } = require('./stream.js');
 const { Updater, zipEntries } = require('./update.js');
 const fs = require('node:fs');
 
@@ -184,7 +185,7 @@ function openSite(site, query) {
 }
 
 /* ---------- Google Slides: abre numa janela do programa, na tela do projetor, e passa os slides por teclas ---------- */
-let slidesWin = null;
+let slidesWin = null, streaming = null;
 function openSlides(url) {
   if (slidesWin && !slidesWin.isDestroyed()) { const old = slidesWin; slidesWin = null; old.destroy(); }
   const display = engine.db.settings.sim ? null : pickDisplay();
@@ -285,6 +286,16 @@ app.whenReady().then(async () => {
       return result.canceled ? [] : result.filePaths;
     },
   };
+  if (process.platform === 'win32') {
+    const bridge = new Streaming(work); streaming = bridge;
+    engine.host.stream = async (action, arg) => {
+      if (action !== 'open') return bridge.call(action, arg);
+      // Pontos de verdade da tela (sem a escala do Windows). Sem projetor, o navegador abre numa janela comum.
+      const display = engine.db.settings.sim ? null : pickDisplay(), r = display ? screen.dipToScreenRect(null, display.bounds) : null;
+      log('streaming:', arg.browser, 'tela', r);
+      try { const result = await bridge.call('open', { ...arg, full: !!r, ...(r ? { x: r.x, y: r.y, w: r.width, h: r.height } : {}) }); log('streaming aberto', result); return { ...result, wanted: !!r }; } catch (error) { log('streaming falhou:', error.message); throw error; }
+    };
+  }
   try { ({ port } = await start(engine, { webDir: path.join(__dirname, 'web'), port: engine.db.settings.port, pptDir: engine.ppt ? engine.ppt.dir : null })); } catch (error) { dialog.showErrorBox('DS-Projetor', 'Não consegui abrir a porta de rede: ' + error.message); app.quit(); return; }
   log('servidor na porta', port, port !== engine.db.settings.port ? '(a ' + engine.db.settings.port + ' estava ocupada por outro programa)' : '');
   // Como no Holyrics: ao abrir, a projeção já começa ligada (quando há um projetor ou a simulação está ativa).
@@ -335,8 +346,9 @@ app.whenReady().then(async () => {
     if (!engine.ppt || !ppt.active || ppt.busy || ppt.kind !== 'powerpoint') return;
     try { const s = await engine.ppt.call('status'); if (!!s.running !== ppt.active || (s.slide || 0) !== ppt.slide || (s.total || 0) !== ppt.total) { Object.assign(ppt, { active: !!s.running, slide: s.slide || 0, total: s.total || 0 }); engine.changed(); } } catch { /* tenta de novo na próxima volta */ }
   }, 1500);
+  setInterval(() => { engine.streamStatus().catch(() => {}); }, 2500);
   app.on('second-instance', () => { if (operator) { if (operator.isMinimized()) operator.restore(); operator.focus(); } });
 });
 app.on('web-contents-created', (_event, contents) => contents.setWindowOpenHandler(() => ({ action: 'deny' })));
-app.on('before-quit', () => { quitting = true; if (engine) { engine.flushAll(); if (engine.ppt) engine.ppt.stop(); } });
+app.on('before-quit', () => { quitting = true; if (engine) { engine.flushAll(); if (engine.ppt) engine.ppt.stop(); if (streaming) streaming.stop(); } });
 app.on('window-all-closed', () => app.quit());
