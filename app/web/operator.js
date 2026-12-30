@@ -125,13 +125,51 @@
       h = db.media.map(function (x) {
         var head = '';
         if (x.auto && x.dir !== lastDir) { lastDir = x.dir; head = '<h5 style="margin:10px 8px 4px">📁 ' + esc(x.dir || 'Pasta da igreja') + '</h5>'; } else if (!x.auto && lastDir !== false) { lastDir = false; head = '<h5 style="margin:10px 8px 4px">Outros arquivos e links</h5>'; }
-        return head + '<div class="row' + (x.missing ? ' miss' : '') + '" data-a="pick" data-spec=\'' + esc(JSON.stringify({ type: 'media', id: x.id })) + '\'><i>' + ({ image: '🖼', video: '🎬', audio: '♪', youtube: '▶', stream: '📺' }[x.kind]) + '</i><b title="' + esc(x.name) + '">' + esc(x.name) + '</b>' + (x.kind === 'youtube' ? '<button class="g" data-a="yt-audio" data-id="' + x.id + '" title="Tocar só o som (sem ir para a projeção)">♫</button>' : '') + '<button class="g" data-a="media-rename" data-id="' + x.id + '" title="Renomear (só dentro do programa)">✎</button><button class="g plus" data-a="add" title="Adicionar ao culto">＋</button>' + (x.auto ? '' : '<button class="g" data-a="media-del" data-id="' + x.id + '" title="Tirar da lista">✕</button>') + '</div>';
+        return head + '<div class="row med' + (x.missing ? ' miss' : '') + '" data-a="pick" data-spec=\'' + esc(JSON.stringify({ type: 'media', id: x.id })) + '\'>' + mediaThumb(x) + '<b title="' + esc(x.name) + '">' + esc(x.name) + '</b>' + (x.kind === 'youtube' ? '<button class="g" data-a="yt-audio" data-id="' + x.id + '" title="Tocar só o som (sem ir para a projeção)">♫</button>' : '') + '<button class="g" data-a="media-rename" data-id="' + x.id + '" title="Renomear (só dentro do programa)">✎</button><button class="g plus" data-a="add" title="Adicionar ao culto">＋</button>' + (x.auto ? '' : '<button class="g" data-a="media-del" data-id="' + x.id + '" title="Tirar da lista">✕</button>') + '</div>';
       }).join('') || '<p class="mu" style="padding:10px">Nenhuma mídia na lista.</p>';
     }
     box.innerHTML = h;
+    if (tab === 'media') watchThumbs(box);
     if (tab === 'songs' || tab === 'hymns') lyricHits(tab === 'songs' ? 'song' : 'hymn', query[tab], Array.prototype.map.call(box.querySelectorAll('.row[data-spec]'), function (row) { return String(JSON.parse(row.dataset.spec).id); }));
     if (tab === 'bible' && bibleBook >= 0 && !hits) chapters();
     renderPanelMarks();
+  }
+  /* Miniaturas da lista de mídia: feitas uma vez, em tamanho pequeno, só quando a linha aparece na tela, duas por vez. */
+  var thumbs = {}, thumbQueue = [], thumbBusy = 0, thumbEye = null;
+  function mediaThumb(x) {
+    var icon = { image: '🖼', video: '🎬', audio: '♪', youtube: '▶', stream: '📺' }[x.kind] || '', shot = thumbs[x.id];
+    if (x.kind === 'youtube' && x.yt && x.yt.v) return '<span class="mth"><i>▶</i><img loading="lazy" src="https://i.ytimg.com/vi/' + esc(x.yt.v) + '/mqdefault.jpg" onerror="this.remove()"><em>▶</em></span>';
+    var draw = (x.kind === 'image' || x.kind === 'video') && !x.missing;
+    return '<span class="mth"' + (draw && shot === undefined ? ' data-th="' + esc(x.id) + '" data-k="' + x.kind + '"' : '') + '>' + (shot ? '<img src="' + shot + '">' : '<i>' + icon + '</i>') + (x.kind === 'video' ? '<em>▶</em>' : '') + '</span>';
+  }
+  function watchThumbs(box) {
+    if (thumbEye) thumbEye.disconnect(); thumbQueue = [];
+    thumbEye = new IntersectionObserver(function (seen) { seen.forEach(function (x) { if (!x.isIntersecting) return; thumbEye.unobserve(x.target); thumbQueue.push(x.target); }); nextThumb(); }, { rootMargin: '150px' });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-th]'), function (el) { thumbEye.observe(el); });
+  }
+  function nextThumb() {
+    while (thumbBusy < 2 && thumbQueue.length) {
+      var el = thumbQueue.shift(); if (!el.isConnected || thumbs[el.dataset.th] !== undefined) continue;
+      thumbBusy++; makeThumb(el.dataset.th, el.dataset.k, function (id, shot) {
+        thumbBusy--; thumbs[id] = shot;
+        // A lista pode ter sido refeita enquanto a miniatura era criada: procura a linha de novo.
+        if (shot) Array.prototype.forEach.call(document.querySelectorAll('#list [data-th="' + id + '"]'), function (node) { node.removeAttribute('data-th'); node.querySelector('i').outerHTML = '<img src="' + shot + '">'; });
+        nextThumb();
+      });
+    }
+  }
+  function makeThumb(id, kind, done) {
+    var video = kind === 'video', el = document.createElement(video ? 'video' : 'img'), over = false;
+    var end = function (shot) { if (over) return; over = true; clearTimeout(timer); if (video) { el.removeAttribute('src'); el.load(); } done(id, shot); }, timer = setTimeout(function () { end(''); }, 12000);
+    var shoot = function () {
+      try {
+        var w = el.videoWidth || el.naturalWidth || 160, h = el.videoHeight || el.naturalHeight || 90, c = document.createElement('canvas'), k = Math.max(160 / w, 90 / h); c.width = 160; c.height = 90;
+        c.getContext('2d').drawImage(el, (160 - w * k) / 2, (90 - h * k) / 2, w * k, h * k); end(c.toDataURL('image/jpeg', 0.75));
+      } catch (e) { end(''); }
+    };
+    el.onerror = function () { end(''); };
+    if (video) { el.muted = true; el.preload = 'auto'; el.onloadedmetadata = function () { el.currentTime = Math.min(2, (el.duration || 0) / 3) || 0.01; }; el.onseeked = shoot; } else el.onload = shoot;
+    el.src = '/media/' + encodeURIComponent(id);
   }
   /** Além do título, procura o trecho digitado dentro das letras e mostra a linha onde achou. */
   var lyricToken = 0;

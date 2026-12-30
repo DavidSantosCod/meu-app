@@ -1,7 +1,7 @@
 {
- "build": 36,
+ "build": 37,
  "file": "app.zip",
- "sha256": "82a921fb0a93093696be48d0f69d187c93ab2a6b60359d10d4915bf6a00298be",
+ "sha256": "283e3bf22aac725babf3f32e3938c5c3a5137f38d0ecc61f28cc962c757fe9ad",
  "date": "2026-12-30",
- "notes": "Anexar PowerPoint, PDF ou link direto na lista do culto (botão 📎 Anexar)."
+ "notes": "A lista de Mídia mostra uma miniatura de cada imagem e vídeo."
 }

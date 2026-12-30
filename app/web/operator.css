@@ -181,3 +181,5 @@ html.resizing,html.resizing *{cursor:col-resize!important;user-select:none!impor
 
 .cell.wait{border:2px dashed #ff8080}.cell.wait .n{color:#ff8080}.cell.wait:after{content:"A SEGUIR →";position:absolute;right:8px;top:4px;font-size:10px;font-weight:800;color:#ff8080}
 .att{display:flex;gap:10px}.att button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 10px}.att i{font-style:normal;font-size:28px}.att b{font-size:15px}.att small{color:var(--mute);font-weight:400}
+.mth{position:relative;flex:0 0 72px;height:41px;border-radius:6px;overflow:hidden;background:var(--panel3);display:flex;align-items:center;justify-content:center}.row .mth i{min-width:0;font-size:16px;text-align:center}.mth img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}.mth em,.row .mth em{position:absolute;right:4px;bottom:2px;max-width:none;font-size:10px;color:#fff;text-shadow:0 0 4px #000}
+.row.med{padding:5px 8px}.row.med b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;font-size:13px;line-height:1.3}
