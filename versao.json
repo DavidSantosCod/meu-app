@@ -1,7 +1,7 @@
 {
- "build": 37,
+ "build": 38,
  "file": "app.zip",
- "sha256": "283e3bf22aac725babf3f32e3938c5c3a5137f38d0ecc61f28cc962c757fe9ad",
+ "sha256": "99335cd9a279b31a567aec473ef74dea14e8b8bad653ca7a767a6361b598724c",
  "date": "2026-12-30",
- "notes": "A lista de Mídia mostra uma miniatura de cada imagem e vídeo."
+ "notes": "Ícone novo. Vídeo de fundo com emenda do loop em cross fade ou fade, e transição ao entrar na tela do culto."
 }

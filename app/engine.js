@@ -51,6 +51,9 @@ const findWords = (keys, words) => { for (let i = 0; i + keys.length <= words.le
 const newId = () => crypto.randomBytes(6).toString('hex');
 const str = (v, max = 200000) => String(v == null ? '' : v).slice(0, max);
 
+const between = (value, min, max, fallback) => { const n = Number(value); return value === '' || value == null || !Number.isFinite(n) ? fallback : Math.min(max, Math.max(min, n)); };
+/** Emenda do vídeo que se repete: corte, cross fade (o fim dissolve no começo) ou fade (apaga e acende). */
+const loopOf = (bg) => ({ loopStyle: ['cross', 'fade'].includes(bg.loopStyle) ? bg.loopStyle : 'cut', loopTime: between(bg.loopTime, 0.2, 5, 1) });
 /** Endereço de exibição de uma apresentação do Google Slides, ou '' se o link não for de uma. */
 function googleSlides(text) {
   const m = /docs\.google\.com\/(?:a\/[^/]+\/)?presentation\/(?:u\/\d+\/)?d\/(e\/)?([\w-]{20,})/.exec(str(text, 1500));
@@ -177,11 +180,11 @@ class Engine extends EventEmitter {
   /** Tela padrão do culto: o fundo (e o título, se houver) que fica projetado quando não há letra no ar. */
   updateWall() {
     const culto = this.activeCulto(), wall = culto && culto.wall;
-    this.live.wall = wall && wall.bg && wall.bg.type !== 'none' ? { text: wall.text || '', theme: { ...this.db.themes.text, bg: wall.bg, anim: 'fade' } } : null;
+    this.live.wall = wall && wall.bg && wall.bg.type !== 'none' ? { text: wall.text || '', theme: { ...this.db.themes.text, bg: wall.bg, anim: 'fade', ...(wall.transStyle ? { transStyle: wall.transStyle, transTime: wall.transTime } : {}) } } : null;
   }
   fixWall(value) {
     const v = value && typeof value === 'object' ? value : {}, bg = v.bg && typeof v.bg === 'object' ? v.bg : {};
-    return { text: str(v.text, 300).trim(), bg: { type: ['anim', 'color', 'image', 'video', 'none'].includes(bg.type) ? bg.type : 'none', id: str(bg.id, 20) || 'aurora', color: /^#[0-9a-f]{6}$/i.test(bg.color) ? bg.color : '#101116', media: str(bg.media, 40), dim: Math.min(0.9, Math.max(0, Number(bg.dim) || 0)), loop: bg.loop !== false } };
+    return { text: str(v.text, 300).trim(), bg: { type: ['anim', 'color', 'image', 'video', 'none'].includes(bg.type) ? bg.type : 'none', id: str(bg.id, 20) || 'aurora', color: /^#[0-9a-f]{6}$/i.test(bg.color) ? bg.color : '#101116', media: str(bg.media, 40), dim: Math.min(0.9, Math.max(0, Number(bg.dim) || 0)), loop: bg.loop !== false, ...loopOf(bg) }, transStyle: ['cut', 'cross', 'fade', 'slide', 'zoom'].includes(v.transStyle) ? v.transStyle : '', transTime: between(v.transTime, 0, 5, 1) };
   }
 
   /* ---------- arquivos ---------- */
@@ -298,6 +301,7 @@ class Engine extends EventEmitter {
     out.transTime = Math.min(5, Math.max(0, out.transTime)); out.transTextTime = Math.min(5, Math.max(0, out.transTextTime));
     if (!HL_STYLES.includes(out.hlStyle)) out.hlStyle = 'pop'; if (!/^#[0-9a-f]{6}$/i.test(out.hlColor)) out.hlColor = '#ffd24a'; out.hlSize = Math.min(300, Math.max(100, out.hlSize));
     for (const key of ['animTime', 'hlTime']) out[key] = Math.min(6, Math.max(0.2, out[key] || 1));
+    if (out.bg.loopStyle !== undefined || out.bg.loopTime !== undefined) Object.assign(out.bg, loopOf(out.bg));
     out.bg.speed = Math.min(6, Math.max(0.2, Number(out.bg.speed) || 1));
     out.size = Math.min(260, Math.max(30, out.size)); out.margin = Math.min(25, Math.max(0, out.margin));
     return out;

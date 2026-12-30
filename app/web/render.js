@@ -145,11 +145,39 @@
       void layer.offsetWidth; layer.classList.add('on'); layer.style.transform = 'none';
       return layer;
     }
+    /** Repetição sem corte seco: perto do fim, o vídeo dissolve no próprio começo (cross) ou apaga e acende (fade). */
+    function softLoop(first, style, want) {
+      var box = first.parentNode, now = first, other = null, veil = null, busy = false;
+      first.loop = false;
+      var start = function (v) { try { v.currentTime = 0; } catch (e) { /* ainda sem dados */ } var p = v.play(); if (p && p.catch) p.catch(function () {}); };
+      if (style === 'fade') { veil = el('div', '', box); css(veil, { position: 'absolute', inset: '0', background: '#000', opacity: '0', zIndex: '3' }); }
+      var timer = setInterval(function () {
+        if (!box.isConnected) { clearInterval(timer); return; }
+        var len = now.duration; if (!isFinite(len) || !(len > 0)) return;
+        var d = Math.min(want, len / 3), left = len - now.currentTime;
+        if (style === 'fade') {
+          if (!busy && (left <= d / 2 || now.ended)) {
+            busy = true; veil.style.transition = 'opacity ' + d / 2 + 's linear'; veil.style.opacity = '1';
+            setTimeout(function () { start(now); veil.style.opacity = '0'; setTimeout(function () { busy = false; }, d * 500 + 200); }, Math.max(d * 500, left * 1000));
+          }
+          return;
+        }
+        // O segundo player só é criado perto da primeira emenda, para não pesar antes da hora.
+        if (!other && left < d + 4) { other = el('video', '', box); other.muted = true; other.playsInline = true; other.preload = 'auto'; other.style.opacity = '0'; other.src = first.src; }
+        if (busy || !other || !(left <= d || now.ended)) return;
+        if (other.readyState < 2) { if (now.ended) start(now); return; }
+        busy = true; var next = other, old = now;
+        next.style.zIndex = '2'; old.style.zIndex = '1'; next.style.transition = 'none'; next.style.opacity = '0'; start(next); void next.offsetWidth;
+        next.style.transition = 'opacity ' + d + 's linear'; next.style.opacity = '1'; now = next; other = old;
+        setTimeout(function () { old.pause(); old.style.transition = 'none'; old.style.opacity = '0'; try { old.currentTime = 0; } catch (e) { /* ok */ } busy = false; }, d * 1000 + 120);
+      }, 60);
+      box.seam = function () { if (isFinite(now.duration) && !busy) now.currentTime = Math.max(0, now.duration - Math.min(want, now.duration / 3) - 1.2); };
+    }
     function setBackground(bg, how) {
       swap(bgs, !bg || bg.type === 'none' ? null : function (layer) {
         if (bg.type === 'color') layer.style.background = bg.color || '#000';
         else if (bg.type === 'image' && bg.media) { layer.style.background = '#000'; var img = el('img', '', el('div', 'st-bgfill', layer)); img.src = '/media/' + bg.media; }
-        else if (bg.type === 'video' && bg.media) { layer.style.background = '#000'; var v = el('video', '', el('div', 'st-bgfill', layer)); v.muted = true; v.loop = bg.loop !== false; v.autoplay = true; v.playsInline = true; v.src = '/media/' + bg.media; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+        else if (bg.type === 'video' && bg.media) { layer.style.background = '#000'; var v = el('video', '', el('div', 'st-bgfill', layer)); v.muted = true; v.loop = bg.loop !== false; if (v.loop && (bg.loopStyle === 'cross' || bg.loopStyle === 'fade')) softLoop(v, bg.loopStyle, Number(bg.loopTime) || 1); v.autoplay = true; v.playsInline = true; v.src = '/media/' + bg.media; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
         else animated(layer, bg.id);
         el('div', 'st-dim', layer).style.opacity = Math.min(0.9, bg.dim || 0);
       }, how);
@@ -353,7 +381,7 @@
     function refit() { if (view && keys.text) { var still = opts.still; refitting = !still; opts.still = true; keys.text = null; update(view); opts.still = still; refitting = false; } }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
     if (document.fonts && document.fonts.addEventListener) { var refitTimer = null; document.fonts.addEventListener('loadingdone', function () { clearTimeout(refitTimer); refitTimer = setTimeout(refit, 150); }); }
-    return { update: update, resize: resize, destroy: function () { window.removeEventListener('message', tubeNews); clearInterval(timer); host.innerHTML = ''; } };
+    return { update: update, resize: resize, seam: function () { var box = bgs.querySelector(':scope > div:not([data-gone]) .st-bgfill'), v = box && box.querySelector('video'); if (box && box.seam) box.seam(); else if (v && isFinite(v.duration)) v.currentTime = Math.max(0, v.duration - 1.5); }, destroy: function () { window.removeEventListener('message', tubeNews); clearInterval(timer); host.innerHTML = ''; } };
   }
   /** O que mostrar a partir do estado ao vivo; `which` = 0 para o slide atual, 1 para o próximo. */
   // Páginas vizinhas do PDF já ficam carregadas, para a troca ser imediata.

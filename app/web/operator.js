@@ -603,6 +603,12 @@
   /** Culto: nome, dias da semana em que se repete e a tela padrão que já fica projetada. */
   var CULTO_ICONS = ['⛪', '✝️', '📖', '🍷', '🙏', '🎵', '🔥', '🕊️', '👨‍👩‍👧', '🧒', '🧑‍🤝‍🧑', '👩', '👨', '🎓', '💒', '⭐', '☀️', '🌙', '🎄', '🎉'], CULTO_COLORS = ['#c0392b', '#d35400', '#b7950b', '#1e8449', '#117a65', '#1f618d', '#6c3483', '#a93276', '#5d6d7e'];
   function cultoWhen(x) { var D = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], W = { 1: '1º', 2: '2º', 3: '3º', 4: '4º', 5: 'último' }; var days = (x.days || []).map(function (d) { return D[d]; }).join(', '), weeks = (x.weeks || []).map(function (w) { return W[w]; }).join(' e '); return [weeks && days ? weeks + ' ' + days : days, x.time].filter(Boolean).join(' · '); }
+  /** Vídeo de fundo: repetir em loop e como o fim emenda no começo. `at` é o prefixo dos campos (tela do culto ou tema). */
+  function loopFields(bg, at) {
+    var on = bg.loop !== false, style = bg.loopStyle || 'cut';
+    return '<label class="f"><input type="checkbox" data-' + at + '="loop"' + (on ? ' checked' : '') + '> Repetir o vídeo sem parar (loop)</label>' + (!on ? '' :
+      '<label class="f"><span>Emenda do loop</span><select data-' + at + '="loopStyle">' + [['cut', 'Corte seco'], ['cross', 'Cross fade (o fim dissolve no começo)'], ['fade', 'Fade (apaga e acende)']].map(function (x) { return opt(x[0], x[1], style); }).join('') + '</select>' + (style === 'cut' ? '' : '<input type="number" data-' + at + '="loopTime" min="0.2" max="5" step="0.1" value="' + (bg.loopTime || 1) + '" style="flex:0 0 74px;min-width:0"> <span class="mu" style="flex:none">s</span>') + '</label><div class="tools"><button data-a="loop-see" title="Pula para o fim do vídeo na prévia">▶ Ver a emenda na prévia</button></div>');
+  }
   function cultoDlg(culto) {
     var DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'], d0 = new Date(), longo = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
     var c = culto ? JSON.parse(JSON.stringify(culto)) : { id: '', name: 'Culto de ' + longo[d0.getDay()], days: [d0.getDay()], weeks: [], icon: '', color: '', time: '', wall: null }, d;
@@ -615,13 +621,14 @@
         (bg.type === 'anim' ? '<div class="sw">' + Stage.BACKGROUNDS.map(function (b) { return '<button data-a="cu-id" data-k="' + b[0] + '" class="' + (bg.id === b[0] ? 'on' : '') + '" style="background:' + Stage.swatch({ type: 'anim', id: b[0] }) + '">' + b[1] + '</button>'; }).join('') + '</div>' : '') +
         (bg.type === 'color' ? '<label class="f"><span>Cor</span><input type="color" data-cu="color" value="' + esc(bg.color) + '"></label>' : '') +
         (bg.type === 'image' || bg.type === 'video' ? ((medias(bg.type).length ? '<label class="f"><span>Arquivo</span><select data-cu="media">' + opt('', 'Escolha…', bg.media) + medias(bg.type).map(function (m) { return opt(m.id, (m.dir ? m.dir + ' / ' : '') + m.name, bg.media); }).join('') + '</select></label>' : '<p class="mu">Ainda não há ' + (bg.type === 'image' ? 'imagens' : 'vídeos') + ' na Mídia.</p>') + '<div class="tools"><button data-a="cu-pick">＋ Adicionar ' + (bg.type === 'image' ? 'imagem' : 'vídeo') + ' do computador…</button></div>') : '') +
-        (bg.type === 'video' ? '<label class="f"><input type="checkbox" data-cu="loop"' + (bg.loop !== false ? ' checked' : '') + '> Repetir o vídeo sem parar</label>' : '') +
+        (bg.type === 'video' ? loopFields(bg, 'cu') : '') +
+        (bg.type !== 'none' ? '<label class="f"><span>Transição ao entrar</span><select id="cu-trans">' + [['', 'A das Configurações'], ['cut', 'Corte seco'], ['cross', 'Cross fade (uma dissolve na outra)'], ['fade', 'Fade (apaga e depois acende)'], ['slide', 'Deslizar'], ['zoom', 'Zoom']].map(function (x) { return opt(x[0], x[1], wall.transStyle || ''); }).join('') + '</select>' + (wall.transStyle && wall.transStyle !== 'cut' ? '<input id="cu-ttime" type="number" min="0.1" max="5" step="0.1" value="' + (wall.transTime == null ? 1 : wall.transTime) + '" style="flex:0 0 74px;min-width:0"> <span class="mu" style="flex:none">s</span>' : '') + '</label>' : '') +
         (bg.type !== 'none' ? '<label class="f"><span>Escurecer</span><input type="range" data-cu="dim" min="0" max="0.8" step="0.05" value="' + bg.dim + '"></label><label class="f"><span>Texto na tela</span><input id="cu-text" placeholder="Opcional. Ex.: Culto de Ensino" value="' + esc(wall.text) + '"></label>' : '') +
         '</div><div><div class="pvstick"><div id="cu-prev" class="pvbox"></div></div><p class="mu" style="margin-top:8px">O texto usa a fonte e as cores do tema “Texto livre”.</p></div></div>';
     }
-    function keep() { if ($('cu-time')) c.time = $('cu-time').value; if ($('cu-name')) c.name = $('cu-name').value; if ($('cu-text')) wall.text = $('cu-text').value; }
+    function keep() { if ($('cu-time')) c.time = $('cu-time').value; if ($('cu-name')) c.name = $('cu-name').value; if ($('cu-text')) wall.text = $('cu-text').value; if ($('cu-trans')) wall.transStyle = $('cu-trans').value; if ($('cu-ttime')) wall.transTime = Number($('cu-ttime').value) || 1; }
     function preview() { d.stage.update(bg.type === 'none' ? { mode: 'show' } : { mode: 'show', slide: { text: wall.text || ' ', label: '' }, theme: Object.assign({}, db.themes.text, { bg: bg, anim: 'none' }), key: 'tela' }); }
-    function draw() { $('cu-body').innerHTML = body(); if (d.stage) d.stage.destroy(); d.stage = Stage($('cu-prev'), { still: true }); preview(); }
+    function draw() { var at = $('cu-body').scrollTop; $('cu-body').innerHTML = body(); $('cu-body').scrollTop = at; if (d.stage) d.stage.destroy(); d.stage = Stage($('cu-prev'), { still: true }); preview(); }
     d = openDlg('<h3><span>' + (c.id ? 'Configurar culto' : 'Novo culto') + '</span><button class="g" data-a="close">✕</button></h3><div class="body" id="cu-body"></div><div class="foot"><button data-a="close">Cancelar</button><button class="p" data-a="cu-save">Salvar</button></div>');
     d.close = function () { if (d.stage) d.stage.destroy(); };
     d.theme = function (action, el) {
@@ -636,8 +643,8 @@
       else if (action === 'cu-save') DS.cmd('culto.save', { id: c.id, name: c.name, days: c.days, weeks: c.weeks, icon: c.icon, color: c.color, time: c.time, wall: wall, copy: $('cu-copy') ? $('cu-copy').checked : false }).then(function (r) { if (r.ok) { closeDlg(); saved('Culto “' + c.name + '” salvo'); } });
     };
     d.input = function (el) {
-      if (el.dataset.cu) bg[el.dataset.cu] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value;
-      keep(); preview();
+      if (el.dataset.cu) bg[el.dataset.cu] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.type === 'number' ? Math.min(5, Math.max(0.2, Number(el.value) || 1)) : el.value;
+      keep(); if (el.dataset.cu === 'loop' || el.dataset.cu === 'loopStyle' || el.id === 'cu-trans') draw(); else preview();
     };
     draw();
   }
@@ -666,7 +673,7 @@
         (bg.type === 'anim' ? pace('Tempo do fundo', 'data-bg="speed"', bg.speed) : '') +
         (bg.type === 'color' ? '<label class="f"><span>Cor do fundo</span><input type="color" data-bg="color" value="' + esc(bg.color) + '"></label>' : '') +
         (bg.type === 'image' || bg.type === 'video' ? ((medias(bg.type).length ? '<label class="f"><span>Arquivo</span><select data-bg="media">' + opt('', 'Escolha…', bg.media) + medias(bg.type).map(function (m) { return opt(m.id, m.name, bg.media); }).join('') + '</select></label>' : '<p class="mu">Ainda não há ' + (bg.type === 'image' ? 'imagens' : 'vídeos') + ' na Mídia.</p>') + '<div class="tools" style="display:flex;gap:6px"><button data-a="bg-pick">＋ Adicionar ' + (bg.type === 'image' ? 'imagem' : 'vídeo') + ' do computador…</button><button data-a="bg-web" title="Vídeos e imagens grátis e o Canva">🌐 Baixar da internet</button></div>') : '') +
-        (bg.type === 'video' ? '<label class="f"><input type="checkbox" data-bg="loop"' + (bg.loop !== false ? ' checked' : '') + '> Repetir o vídeo sem parar (loop)</label>' : '') +
+        (bg.type === 'video' ? loopFields(bg, 'bg') : '') +
         (bg.type === 'none' ? '<p class="mu">Sem fundo: na janela do projetor aparece o que estiver atrás (o PowerPoint, por exemplo).</p>' : '<label class="f"><span>Escurecer</span><input type="range" data-bg="dim" min="0" max="0.8" step="0.05" value="' + bg.dim + '"></label>') +
         '<h5>Letra</h5><label class="f"><span>Fonte</span><select data-t="font">' + Stage.FONTS.map(function (f) { return opt(f, f, t.font); }).join('') + (db.fonts || []).map(function (f) { return opt(f.family, f.family + (f.source === 'google' ? ' · Google' : ' · importada'), t.font); }).join('') + '</select><button data-a="fonts" title="Baixar do Google Fonts ou importar um arquivo de fonte">＋ Fontes</button></label>' + num('Tamanho máximo', 'size', 30, 260) + '<label class="f"><span>Cores</span><input type="color" data-t="color" value="' + esc(t.color) + '" title="Letra"><input type="color" data-t="chorusColor" value="' + esc(t.chorusColor) + '" title="Destaque: referência, rodapé e, se marcado abaixo, o coro"><span class="mu" style="flex:1">letra · destaque (referência)</span></label>' +
         '<label class="f"><input type="checkbox" data-t="chorusOn"' + (t.chorusOn ? ' checked' : '') + '> Projetar o coro na cor de destaque (desmarcado: o coro sai na mesma cor da letra)</label>' +
@@ -702,11 +709,11 @@
       else if (action === 'theme-default') DS.cmd('theme.set', { kind: el.dataset.k, theme: t }).then(function (r) { if (r.ok) { saved('Salvo: agora é o padrão de ' + KINDS.filter(function (k) { return k[0] === el.dataset.k; })[0][1]); refresh(); } });
     };
     d.input = function (el) {
-      if (el.dataset.bg) t.bg[el.dataset.bg] = el.type === 'checkbox' ? el.checked : el.type === 'range' || el.dataset.num ? Number(el.value) : el.value;
+      if (el.dataset.bg) t.bg[el.dataset.bg] = el.type === 'checkbox' ? el.checked : el.dataset.bg === 'loopTime' ? Math.min(5, Math.max(0.2, Number(el.value) || 1)) : el.type === 'range' || el.dataset.num ? Number(el.value) : el.value;
       else if (el.dataset.t) { if (/^hl/.test(el.dataset.t)) hlSeen = true; t[el.dataset.t] = el.type === 'checkbox' ? el.checked : el.type === 'number' || el.type === 'range' || el.dataset.num ? Number(el.value) || 0 : el.value; }
       else return;
       if (el.dataset.t === 'hlSize' && $('hlsz')) $('hlsz').textContent = el.value + '%';
-      if (el.dataset.t === 'anim') draw(); else preview();
+      if (el.dataset.t === 'anim' || el.dataset.bg === 'loop' || el.dataset.bg === 'loopStyle') draw(); else preview();
     };
     draw();
   }
@@ -747,6 +754,7 @@
     dlg: function (el) { ({ phone: phoneDlg, theme: function () { themeDlg(); }, config: configDlg })[el.dataset.d](); },
     close: closeDlg,
     'project-now': projectNow,
+    'loop-see': function () { if (dlg && dlg.stage) dlg.stage.seam(); },
     'update-check': function (el) { el.disabled = true; el.textContent = 'Procurando…'; DS.cmd('update.check').then(function (r) { el.disabled = false; el.textContent = 'Procurar atualização agora'; if (r.message) toast(r.message); loadHost().then(renderHead); }); },
     'update-restart': function () { if (confirm('Reiniciar o programa agora para usar a versão nova? A projeção fecha por alguns segundos.')) DS.cmd('update.restart'); },
     'quick-media': function (el) { DS.cmd('media.pick', { kind: el.dataset.k, culto: $('qculto').checked }).then(function (r) { if (r.ok && r.ids && r.ids.length) quickAdded(r.ids); else if (r.ok && !local) toast('Escolher arquivos só funciona no computador da projeção.', true); }); },

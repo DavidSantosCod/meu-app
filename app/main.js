@@ -1,6 +1,6 @@
 /* DS-Projetor: janelas do Windows (operador, projeção, palco) em volta do motor e do servidor local. */
 'use strict';
-const { app, BrowserWindow, dialog, screen, Menu, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, dialog, screen, shell, Menu, powerSaveBlocker } = require('electron');
 const path = require('node:path');
 const { Engine, IMG, VID, AUD } = require('./engine.js');
 const { start, addresses } = require('./server.js');
@@ -36,6 +36,27 @@ let updater = null;
 let engine, port, operator = null, quitting = false;
 const base = () => `http://127.0.0.1:${port}`;
 const ICON = path.join(__dirname, 'icon.ico');
+
+/** Os atalhos do Windows guardam o ícone à parte: os que apontam para este programa passam a usar o ícone atual. Não cria atalho nenhum. */
+function refreshShortcuts() {
+  if (process.platform !== 'win32' || !app.isPackaged) return;
+  try {
+    const data = fs.readFileSync(ICON), icon = path.join(app.getPath('userData'), 'icone-' + require('node:crypto').createHash('md5').update(data).digest('hex').slice(0, 8) + '.ico');
+    if (!fs.existsSync(icon)) fs.writeFileSync(icon, data);
+    const roaming = app.getPath('appData'), menu = path.join(roaming, 'Microsoft', 'Windows', 'Start Menu', 'Programs');
+    for (const dir of [app.getPath('desktop'), menu, path.join(menu, 'DS-Projetor'), path.join(roaming, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar')]) {
+      let names = []; try { names = fs.readdirSync(dir).filter((n) => /\.lnk$/i.test(n)); } catch { continue; }
+      for (const name of names) {
+        const file = path.join(dir, name);
+        try {
+          const link = shell.readShortcutLink(file);
+          if (String(link.target).toLowerCase() !== process.execPath.toLowerCase() || link.icon === icon) continue;
+          shell.writeShortcutLink(file, 'update', { ...link, icon, iconIndex: 0 }); log('ícone do atalho atualizado:', file);
+        } catch { /* atalho de outro tipo ou sem permissão */ }
+      }
+    }
+  } catch (error) { log('atalhos:', error && error.message); }
+}
 
 function displays() {
   const primary = screen.getPrimaryDisplay().id;
@@ -341,7 +362,7 @@ app.whenReady().then(async () => {
   // Atualização pela internet: confere pouco depois de abrir e a cada 6 horas.
   updater = new Updater({ appDir: __dirname, updatesDir: (global.dsBoot && global.dsBoot.updates) || path.join(app.getPath('userData'), 'atualizacoes'), onReady: (build, notes) => engine.emit('push', { type: 'update', build, notes }) });
   const autoCheck = () => { if (engine.db.settings.autoUpdate !== false) updater.check().catch(() => {}); };
-  setTimeout(autoCheck, 8000); setInterval(autoCheck, 6 * 3600 * 1000);
+  setTimeout(refreshShortcuts, 12000); setTimeout(autoCheck, 8000); setInterval(autoCheck, 6 * 3600 * 1000);
   // Acompanha o PowerPoint quando alguém troca o slide por lá (passador de slides, teclado).
   setInterval(async () => {
     const ppt = engine.live.ppt;
