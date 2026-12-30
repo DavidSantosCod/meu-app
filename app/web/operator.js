@@ -399,11 +399,15 @@
     box.innerHTML = '<h4>SOM · ' + esc(a.name) + ' <button class="g" data-a="cmd" data-c="audio.stop">parar</button></h4><iframe referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media" src="https://www.youtube.com/embed/' + esc(a.yt.v || '') + '?autoplay=1&rel=0' + (a.yt.list ? '&listType=playlist&list=' + encodeURIComponent(a.yt.list) : '') + '&origin=' + encodeURIComponent(location.origin) + '"></iframe>';
   }
   var VOICES = [['Todos', '#2e7d4f'], ['Homens', '#2f6fb5'], ['Mulheres', '#b5457f'], ['Crianças', '#c98a1e'], ['Adolescentes', '#7a55b8'], ['Jovens', '#c2552d'], ['Solo', '#b3261e']];
+  function idleOptions() {
+    var now = db.settings.stageIdle || 'wall', list = function (kind, label) { var h = db.media.filter(function (m) { return m.kind === kind && !m.missing; }).map(function (m) { return opt(m.id, m.name, now); }).join(''); return h ? '<optgroup label="' + label + '">' + h + '</optgroup>' : ''; };
+    return opt('wall', 'Fundo do culto', now) + opt('black', 'Tela preta', now) + '<option value="+">＋ Escolher imagem do computador…</option>' + list('image', 'Imagens da Mídia') + list('video', 'Vídeos da Mídia');
+  }
   /** Palco: quem canta agora (aparece em destaque na tela de retorno) e liga/desliga da prévia da próxima letra. */
   function renderStageBox() {
     if (!S || !db) return;
-    var act = document.activeElement; if (act && (act.id === 'tmin' || act.id === 'tlabel')) return;
-    $('stagebox').innerHTML = '<h4>PALCO · QUEM CANTA</h4><div class="voices">' + VOICES.map(function (v) { return '<button data-a="voice" data-v="' + v[0] + '" class="' + (S.voice === v[0] ? 'on' : '') + '" style="' + (S.voice === v[0] ? 'background:' + v[1] : '') + '">' + v[0] + '</button>'; }).join('') + '</div><div class="tools" style="display:flex;gap:4px;margin-top:6px;align-items:center"><input id="tmin" type="number" min="1" max="600" value="' + (renderStageBox.minutes || 40) + '" style="width:64px" title="Minutos"><span class="mu">min</span><input id="tlabel" placeholder="Rótulo (ex.: Palavra)" value="' + esc(renderStageBox.label || '') + '" style="flex:1;min-width:0"><button data-a="timer-go" class="' + (S.timer ? 'on' : '') + '" id="tbtn">' + (S.timer ? '⏱ …' : '⏱ Iniciar') + '</button>' + (S.timer ? '<button data-a="timer-stop">Parar</button>' : '') + '</div><label class="f" style="margin:6px 0 0"><input type="checkbox" id="stnext"' + (db.settings.stageNext !== false ? ' checked' : '') + '> Mostrar no palco a prévia da próxima letra</label>';
+    var act = document.activeElement; if (act && (act.id === 'tmin' || act.id === 'tlabel' || act.id === 'stidle')) return;
+    $('stagebox').innerHTML = '<h4>PALCO · QUEM CANTA</h4><div class="voices">' + VOICES.map(function (v) { return '<button data-a="voice" data-v="' + v[0] + '" class="' + (S.voice === v[0] ? 'on' : '') + '" style="' + (S.voice === v[0] ? 'background:' + v[1] : '') + '">' + v[0] + '</button>'; }).join('') + '</div><div class="tools" style="display:flex;gap:4px;margin-top:6px;align-items:center"><input id="tmin" type="number" min="1" max="600" value="' + (renderStageBox.minutes || 40) + '" style="width:64px" title="Minutos"><span class="mu">min</span><input id="tlabel" placeholder="Rótulo (ex.: Palavra)" value="' + esc(renderStageBox.label || '') + '" style="flex:1;min-width:0"><button data-a="timer-go" class="' + (S.timer ? 'on' : '') + '" id="tbtn">' + (S.timer ? '⏱ …' : '⏱ Iniciar') + '</button>' + (S.timer ? '<button data-a="timer-stop">Parar</button>' : '') + '</div><label class="f" style="margin:6px 0 0"><input type="checkbox" id="stnext"' + (db.settings.stageNext !== false ? ' checked' : '') + '> Mostrar no palco a prévia da próxima letra</label><label class="f" style="margin:6px 0 0"><span style="flex:0 0 auto">Palco sem nada no ar</span><select id="stidle" title="O que aparece na tela do palco quando não há letra, leitura nem apresentação no ar">' + idleOptions() + '</select></label>';
   }
   function renderState() { renderStageBox(); renderMid(); renderBar(); qtSync(); renderPreviews(); renderRot(); renderLive(); renderAudio(); if (dlg && dlg.onState) dlg.onState(); }
 
@@ -973,6 +977,12 @@
     if (t.id === 'ver' || t.id === 'livever') DS.cmd('settings.set', { bible: t.value }).then(function () { loadDb().then(function () { if (tab === 'bible') renderPanel(); if (sel && sel.type === 'bible') select(Object.assign({}, sel.spec, { v: t.value }), mark); }); });
     else if (/^(rtitle|rnames|rfrom|rto|rnorep|rdur)$/.test(t.id)) saveRaffle();
     else if (t.id === 'hsplit') DS.cmd('theme.set', { kind: 'hymn', theme: Object.assign({}, db.themes.hymn, { maxLines: Number(t.value) }) }).then(function () { loadDb().then(function () { if (sel && sel.type === 'hymn') select(sel.spec, mark); }); });
+    else if (t.id === 'stidle') {
+      var use = function (id) { return DS.cmd('settings.set', { stageIdle: id }).then(loadDb).then(function () { renderStageBox(); toast('Palco sem nada no ar: ' + (id === 'wall' ? 'fundo do culto' : id === 'black' ? 'tela preta' : (db.media.filter(function (m) { return m.id === id; })[0] || {}).name)); }); };
+      t.blur();
+      if (t.value !== '+') use(t.value);
+      else DS.cmd('media.pick', { kind: 'image' }).then(function (r) { if (r.ok && r.ids && r.ids.length) loadDb().then(function () { use(r.ids[0]); }); else { renderStageBox(); if (r.ok && !local) toast('Escolher arquivos só funciona no computador da projeção.', true); } });
+    }
     else if (t.id === 'stnext') DS.cmd('settings.set', { stageNext: t.checked });
     else if (t.id === 'ver2') DS.cmd('settings.set', { bible2: t.value }).then(function () { if (sel && sel.type === 'bible') select(sel.spec, mark); });
     else if (t.id === 'altpl') { alertTpl = t.value; alertVals = {}; renderPanel(); var first = $('alfields').querySelector('input'); if (first) first.focus(); }

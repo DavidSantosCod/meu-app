@@ -1,7 +1,7 @@
 {
- "build": 39,
+ "build": 40,
  "file": "app.zip",
- "sha256": "38cf0a9eff575571b06d8844b8ebbfba8cb35334966357a3d19a904f4cad03d4",
+ "sha256": "4bc25d6fc47419d5d2dd9f9e34bddae9a414393fb0e2b6020cac5ee6b91d03e7",
  "date": "2026-12-30",
- "notes": "Sorteio com 6 animações (mais Surpresa), duração de 2 a 30 segundos e prévia sem projetar."
+ "notes": "Palco sem nada no ar: mostra o fundo do culto, uma imagem ou vídeo escolhido, ou tela preta."
 }
