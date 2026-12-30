@@ -51,6 +51,14 @@ const findWords = (keys, words) => { for (let i = 0; i + keys.length <= words.le
 const newId = () => crypto.randomBytes(6).toString('hex');
 const str = (v, max = 200000) => String(v == null ? '' : v).slice(0, max);
 
+const RAFFLES = ['roll', 'slot', 'wheel', 'letters', 'out', 'count'];
+/** Animação do sorteio (ou uma surpresa) e quem aparece nela: até 24 participantes diferentes, sempre com o sorteado no meio deles. */
+function raffleShow(raffle, pool, winner) {
+  const anim = raffle.anim === 'any' ? RAFFLES[crypto.randomInt(RAFFLES.length)] : RAFFLES.includes(raffle.anim) ? raffle.anim : 'roll', picked = new Set();
+  for (let i = 0; i < 400 && picked.size < Math.min(23, pool.length - 1); i++) { const name = pool[crypto.randomInt(pool.length)]; if (name !== winner) picked.add(name); }
+  const cast = [...picked]; cast.splice(crypto.randomInt(cast.length + 1), 0, winner);
+  return { anim, cast };
+}
 const between = (value, min, max, fallback) => { const n = Number(value); return value === '' || value == null || !Number.isFinite(n) ? fallback : Math.min(max, Math.max(min, n)); };
 /** Emenda do vídeo que se repete: corte, cross fade (o fim dissolve no começo) ou fade (apaga e acende). */
 const loopOf = (bg) => ({ loopStyle: ['cross', 'fade'].includes(bg.loopStyle) ? bg.loopStyle : 'cut', loopTime: between(bg.loopTime, 0.2, 5, 1) });
@@ -198,7 +206,7 @@ class Engine extends EventEmitter {
     const db = this.db;
     Object.assign(db, {
       songs: this.read('songs', []), hymns: this.read('hymns', []), media: this.read('media', []), themes: { ...defaultThemes, ...this.read('themes', {}) }, roteiro: this.read('roteiro', []),
-      raffle: { names: '', from: 1, to: 100, source: 'names', norepeat: true, history: [], ...this.read('raffle', {}) }, bibles: this.read('bibles', []), presets: this.read('presets', []), styles: this.read('styles', {}),
+      raffle: { names: '', from: 1, to: 100, source: 'names', norepeat: true, anim: 'roll', dur: 5, history: [], ...this.read('raffle', {}) }, bibles: this.read('bibles', []), presets: this.read('presets', []), styles: this.read('styles', {}),
       cultos: { active: '', list: [], ...this.read('cultos', {}) }, alerts: this.read('alerts', null) || DEFAULT_ALERTS.map((x) => ({ ...x })), names: this.read('names', {}), fits: this.read('fits', {}), pdfs: this.read('pdfs', []),
     });
     for (const kind of Object.keys(defaultThemes)) db.themes[kind] = this.fixTheme(db.themes[kind], kind);
@@ -1057,7 +1065,7 @@ class Engine extends EventEmitter {
       }
 
       /* sorteio */
-      case 'raffle.save': Object.assign(db.raffle, { names: str(a.names, 200000), from: parseInt(a.from, 10) || 1, to: parseInt(a.to, 10) || 100, source: a.source === 'numbers' ? 'numbers' : 'names', norepeat: a.norepeat !== false, title: str(a.title, 80) }); this.save('raffle'); return { ok: true };
+      case 'raffle.save': Object.assign(db.raffle, { names: str(a.names, 200000), from: parseInt(a.from, 10) || 1, to: parseInt(a.to, 10) || 100, source: a.source === 'numbers' ? 'numbers' : 'names', norepeat: a.norepeat !== false, title: str(a.title, 80), anim: RAFFLES.includes(a.anim) || a.anim === 'any' ? a.anim : db.raffle.anim || 'roll', dur: between(a.dur, 2, 30, db.raffle.dur || 5) }); this.save('raffle'); return { ok: true };
       case 'raffle.start': {
         const raffle = db.raffle;
         let pool = raffle.source === 'numbers'
@@ -1069,7 +1077,7 @@ class Engine extends EventEmitter {
         const winner = pool[crypto.randomInt(pool.length)];
         const sample = Array.from({ length: Math.min(40, pool.length) }, () => pool[crypto.randomInt(pool.length)]);
         raffle.history.unshift({ winner, source: raffle.source, at: Date.now() }); raffle.history = raffle.history.slice(0, 500);
-        live.raffle = { id: newId(), title: raffle.title || 'Sorteio', sample, winner, t0: Date.now(), dur: 5200, numbers: raffle.source === 'numbers', left: pool.length - (raffle.norepeat ? 1 : 0) };
+        live.raffle = { id: newId(), title: raffle.title || 'Sorteio', sample, winner, t0: Date.now(), dur: between(raffle.dur, 2, 30, 5) * 1000, ...raffleShow(raffle, pool, winner), numbers: raffle.source === 'numbers', left: pool.length - (raffle.norepeat ? 1 : 0) };
         if (live.mode === 'hide' || live.mode === 'black') live.mode = 'show';
         this.save('raffle'); this.changed(); return { ok: true };
       }

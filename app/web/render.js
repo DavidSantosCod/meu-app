@@ -26,6 +26,58 @@
   function el(tag, cls, parent) { var e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
   function css(e, o) { for (var k in o) e.style[k] = o[k]; return e; }
 
+  /* ---------- animações do sorteio: cada uma monta a cena e devolve a função que desenha o instante pedido.
+     Tudo sai do tempo decorrido, então todas as telas ligadas mostram a mesma coisa ao mesmo tempo. ---------- */
+  var RAFFLE_NAMES = [['roll', 'Nomes passando'], ['slot', 'Coluna girando'], ['wheel', 'Roda de nomes'], ['letters', 'Letra por letra'], ['out', 'Eliminação'], ['count', 'Contagem 3, 2, 1'], ['any', '🎁 Surpresa']];
+  function seeded(text) { var h = 2166136261; for (var i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return function () { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
+  function brief(name, max) { name = String(name); if (name.length <= max) return name; var w = name.split(/\s+/), two = w[0] + (w.length > 1 ? ' ' + w[w.length - 1] : ''); return two.length <= max ? two : two.slice(0, max - 1) + '…'; }
+  var RAFFLE = {
+    // Coluna girando: a coluna de nomes corre, freia e para com o sorteado no centro.
+    slot: function (box, r) {
+      var step = 170, cast = r.cast || r.sample, n = Math.max(24, Math.round(r.dur / 1000 * 9)), stop = n - 4, longest = 1, reel = el('div', 'rf-reel', el('div', 'rf-slot', box)), rnd = seeded(r.id), last = '';
+      for (var i = 0; i < n; i++) { var name = i === stop ? r.winner : cast[Math.floor(rnd() * cast.length)]; if (name === last && cast.length > 1) name = cast[(cast.indexOf(name) + 1) % cast.length]; if (i === stop) name = r.winner; last = name; longest = Math.max(longest, brief(name, 26).length); el('div', '', reel).textContent = brief(name, 26); }
+      reel.style.fontSize = Math.min(110, 1900 / longest) + 'px'; el('div', 'rf-mark', box);
+      return function (e) { var t = Math.min(1, e / (r.dur - 500)), p = 1 - Math.pow(1 - t, 3.2); reel.style.transform = 'translateY(' + (-(p * (stop - 2)) * step) + 'px)'; };
+    },
+    // Roda: gira e para com a fatia do sorteado debaixo do ponteiro.
+    wheel: function (box, r) {
+      var cast = (r.cast || r.sample).slice(), at = cast.indexOf(r.winner), base = cast.slice(); if (cast.length > 16) { var from = Math.min(at, cast.length - 16); cast = cast.slice(from, from + 16); at -= from; base = cast.slice(); }
+      while (cast.length < 6) cast = cast.concat(base);
+      var n = cast.length, seg = Math.PI * 2 / n, R = 400, c = el('canvas', 'rf-wheel', box), g = c.getContext('2d'), COL = ['#5b4bd6', '#e0a526', '#0f8f8c', '#c2437e', '#2f6fd0', '#d2622a']; c.width = c.height = R * 2 + 20;
+      g.translate(R + 10, R + 10);
+      cast.forEach(function (name, i) {
+        var a = i * seg - Math.PI / 2; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, a, a + seg); g.closePath(); g.fillStyle = COL[i % COL.length === 0 && i === n - 1 && n > 1 ? 1 : i % COL.length]; g.fill(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; g.stroke();
+        g.save(); g.rotate(a + seg / 2); g.fillStyle = '#fff'; g.textAlign = 'right'; g.textBaseline = 'middle'; var text = brief(name, 16), size = Math.min(46, R * seg * 0.55); g.font = '700 ' + size + 'px Montserrat,system-ui,sans-serif'; var w = g.measureText(text).width; if (w > R - 110) g.font = '700 ' + size * (R - 110) / w + 'px Montserrat,system-ui,sans-serif'; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 6; g.fillText(text, R - 26, 0); g.restore();
+      });
+      g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.lineWidth = 12; g.strokeStyle = '#ffd56b'; g.stroke(); g.beginPath(); g.arc(0, 0, 52, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 10; g.stroke();
+      el('div', 'rf-pin', box);
+      var off = (seeded(r.id)() - 0.5) * seg * 0.6, end = Math.PI * 2 * Math.max(3, Math.round(r.dur / 1100)) - (at + 0.5) * seg + off;
+      return function (e) { var t = Math.min(1, e / (r.dur - 700)), p = 1 - Math.pow(1 - t, 3.4); c.style.transform = 'rotate(' + p * end + 'rad)'; };
+    },
+    // Letra por letra: tudo embaralhado, e as letras certas vão travando.
+    letters: function (box, r) {
+      var line = el('div', 'rf-letters', box), chars = Array.from(String(r.winner)), set = /^\d+$/.test(r.winner) ? '0123456789' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', spans = [], order, rnd = seeded(r.id), row = null;
+      line.style.fontSize = Math.max(80, Math.min(240, 2100 / Math.max(4, chars.length))) + 'px';
+      chars.forEach(function (ch) { if (/\s/.test(ch)) { row = null; el('i', 'gap', line); return; } if (!row) row = el('i', 'w', line); var s = el('b', '', row); s._c = ch; spans.push(s); });
+      order = spans.map(function (_, i) { return i; }); for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), x = order[i]; order[i] = order[j]; order[j] = x; }
+      return function (e) {
+        var t = e / (r.dur - 400), beat = Math.floor(e / 70);
+        order.forEach(function (which, k) { var s = spans[which], ok = t >= 0.25 + 0.75 * (k + 1) / order.length, text = ok ? s._c : set[(Math.imul(beat + 7, 2654435761) + which * 40503 >>> 8) % set.length]; if (s.textContent !== text) s.textContent = text; s.className = ok ? 'ok' : ''; });
+      };
+    },
+    // Eliminação: os nomes vão saindo da tela, cada vez mais devagar, até sobrar um.
+    out: function (box, r) {
+      var cast = r.cast || r.sample, grid = el('div', 'rf-out', box), rnd = seeded(r.id), cells = cast.map(function (name) { var c = el('span', '', grid); c.textContent = brief(name, 22); return c; }), keep = cast.indexOf(r.winner), order = cells.map(function (_, i) { return i; }).filter(function (i) { return i !== keep; });
+      grid.style.fontSize = (cast.length <= 6 ? 76 : cast.length <= 12 ? 60 : 46) + 'px';
+      for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), x = order[i]; order[i] = order[j]; order[j] = x; }
+      return function (e) { var t = Math.min(1, e / (r.dur - 600)), gone = Math.floor(order.length * (1 - Math.pow(1 - t, 2)) + 1e-6); order.forEach(function (which, k) { cells[which].className = k < gone ? 'gone' : k === gone ? 'hot' : ''; }); cells[keep].className = gone >= order.length ? 'ok' : ''; };
+    },
+    // Contagem regressiva com o anel fechando, e então o nome.
+    count: function (box, r) {
+      var c = el('div', 'rf-count', box), b = el('b', '', c), label = el('div', 'rf-say', box); label.textContent = r.numbers ? 'E o número é…' : 'E o nome é…';
+      return function (e) { var left = Math.max(0, r.dur - e), s = Math.ceil(left / 1000), f = 1 - (left % 1000) / 1000; if (b.textContent !== String(s || '')) b.textContent = s || ''; b.style.transform = 'scale(' + (1.25 - f * 0.3) + ')'; b.style.opacity = String(1 - Math.max(0, f - 0.75) * 2.4); c.style.setProperty('--p', (1 - left / r.dur) * 100 + '%'); };
+    },
+  };
   /* Disco de luz desfocado feito só com gradiente (mesma conta do LetraMotion). */
   function glow(parent, color, radius, blur, pos, second) {
     var reach = radius + blur * 2.2;
@@ -76,7 +128,7 @@
     host.classList.add('st-host'); if (opts.clear) host.classList.add('clear');
     var st = el('div', 'st', host), bgs = el('div', 'st-bgs', st), medias = el('div', 'st-medias', st), texts = el('div', 'st-texts', st), countEl = el('div', 'st-count', st), raffleEl = el('div', 'st-raffle', st), alertEl = el('div', 'st-alert', st), black = el('div', 'st-black', st);
     var countText = el('div', 'ct', countEl), countTime = el('div', 'cn', countEl);
-    var alertSpan = el('span', '', alertEl), raffleTitle = el('h2', '', raffleEl), raffleName = el('div', 'name', raffleEl), raffleSub = el('div', 'sub', raffleEl);
+    var alertSpan = el('span', '', alertEl), raffleTitle = el('h2', '', raffleEl), raffleFx = el('div', 'fx', raffleEl), raffleDraw = null, raffleLoop = 0, raffleName = el('div', 'name', raffleEl), raffleSub = el('div', 'sub', raffleEl);
     var keys = { bg: null, media: null, text: null, raffle: null }, view = null, video = null, tube = null, timer = null;
 
     function resize() { var w = host.clientWidth, h = host.clientHeight, k = Math.min(w / W, h / H) || 0.001; st.style.transform = 'translate(' + (-W * k / 2) + 'px,' + (-H * k / 2) + 'px) scale(' + k + ')'; }
@@ -323,15 +375,17 @@
       var elapsed = (window.DS ? DS.now() : Date.now()) - r.t0;
       if (elapsed >= r.dur) {
         if (!raffleEl.classList.contains('won')) {
-          raffleName.textContent = r.winner; sizeRaffle(r.winner); raffleEl.classList.add('won');
+          if (raffleDraw) raffleDraw(r.dur); raffleName.textContent = r.winner; sizeRaffle(r.winner); raffleEl.classList.add('won');
           raffleSub.textContent = r.numbers ? 'Número sorteado' : 'Parabéns!';
           if (!opts.still && elapsed < r.dur + 4000) for (var i = 0; i < 70; i++) css(el('span', 'st-conf', raffleEl), { left: (i * 53 % 100) + '%', background: ['#ffd56b', '#ff6b8b', '#6bd5ff', '#9dff8a', '#c9a0ff'][i % 5], animationDelay: (i % 14) * 0.09 + 's', animationDuration: (2.4 + (i % 7) * 0.3) + 's' });
         }
         return;
       }
-      var t = elapsed / r.dur, p = 1 - Math.pow(1 - t, 3), name = r.sample[Math.floor(p * 46) % r.sample.length];
+      if (raffleDraw) { raffleDraw(Math.max(0, elapsed)); return; }
+      var t = elapsed / r.dur, p = 1 - Math.pow(1 - t, 3), name = r.sample[Math.floor(p * 9 * r.dur / 1000) % r.sample.length];
       if (raffleName.textContent !== name) { raffleName.textContent = name; sizeRaffle(name); }
     }
+    function clockNow() { return window.DS ? DS.now() : Date.now(); }
     function sizeRaffle(name) { raffleName.style.fontSize = Math.max(90, Math.min(300, 2600 / Math.max(4, name.length))) + 'px'; }
 
     function update(next) {
@@ -373,6 +427,8 @@
         keys.raffle = raffleKey; raffleEl.classList.remove('won'); raffleEl.classList.toggle('on', !!raffle);
         Array.prototype.slice.call(raffleEl.querySelectorAll('.st-conf')).forEach(function (c) { c.remove(); });
         if (raffle) { raffleTitle.textContent = raffle.title || 'Sorteio'; raffleName.textContent = ''; }
+        raffleFx.innerHTML = ''; raffleDraw = raffle && RAFFLE[raffle.anim] ? RAFFLE[raffle.anim](raffleFx, raffle) : null;
+        cancelAnimationFrame(raffleLoop); if (raffleDraw) (function turn() { if (!view || !view.raffle || view.raffle.id !== raffleKey) return; var e = clockNow() - view.raffle.t0; if (e >= view.raffle.dur) return; raffleDraw(Math.max(0, e)); raffleLoop = requestAnimationFrame(turn); })();
       }
       if (!timer) timer = setInterval(tick, 60);
       tick();
@@ -398,6 +454,6 @@
     if (wall) { slide = { text: wall.text || ' ', label: '' }; theme = wall.theme; }
     return { mode: which ? 'show' : state.mode, slide: slide, theme: theme, key: wall ? 'tela-do-culto' : deck ? deck.id + '#' + (intro ? 'abertura' : index) : '', fade: state.fade, trans: state.trans, countdown: which ? null : state.countdown, alertPos: state.alertPos, alert: which ? '' : state.alert, raffle: which ? null : state.raffle, video: state.video, overPpt: state.ppt && state.ppt.active };
   };
-  Stage.fit = fit; Stage.swatch = swatch; Stage.BACKGROUNDS = BACKGROUNDS; Stage.ANIMS = ANIMS; Stage.HLS = HLS; Stage.bare = bare; Stage.FONTS = FONTS;
+  Stage.fit = fit; Stage.swatch = swatch; Stage.BACKGROUNDS = BACKGROUNDS; Stage.ANIMS = ANIMS; Stage.RAFFLES = RAFFLE_NAMES; Stage.HLS = HLS; Stage.bare = bare; Stage.FONTS = FONTS;
   window.Stage = Stage;
 })();

@@ -1,7 +1,7 @@
 {
- "build": 38,
+ "build": 39,
  "file": "app.zip",
- "sha256": "99335cd9a279b31a567aec473ef74dea14e8b8bad653ca7a767a6361b598724c",
+ "sha256": "38cf0a9eff575571b06d8844b8ebbfba8cb35334966357a3d19a904f4cad03d4",
  "date": "2026-12-30",
- "notes": "Ícone novo. Vídeo de fundo com emenda do loop em cross fade ou fade, e transição ao entrar na tela do culto."
+ "notes": "Sorteio com 6 animações (mais Surpresa), duração de 2 a 30 segundos e prévia sem projetar."
 }
