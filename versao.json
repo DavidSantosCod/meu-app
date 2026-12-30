@@ -1,7 +1,7 @@
 {
- "build": 33,
+ "build": 34,
  "file": "app.zip",
- "sha256": "c124a43f64e4027b6c30b5bfd9bebb4d25df76b51272c59fc39d4df47f4e900e",
+ "sha256": "16543d6f02eccfafb5ae005574a2f1877e321f3bc6b3311f49ed3784d49f4a70",
  "date": "2026-12-30",
- "notes": "Importa o JSON e o TXT exportados do Holyrics, com título, artista e coro já marcado."
+ "notes": "Música, Harpa e leitura bíblica começam só com o fundo, sem letra; a seta para a direita mostra o primeiro slide. Dá para desligar em Configurações."
 }

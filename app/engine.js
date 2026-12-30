@@ -134,7 +134,7 @@ class Engine extends EventEmitter {
     super();
     this.dataDir = dataDir; this.appDir = appDir;
     fs.mkdirSync(dataDir, { recursive: true });
-    this.db = { settings: { port: 8090, pin: String(crypto.randomInt(1000, 10000)), bible: 'blivre', hymnChorus: true, church: '', sim: false, folder: '', uiTheme: 'dark', autoStart: true, autoUpdate: true, fade: 0.6, pptTheme: '', alertPos: 'bottom', bible2: '', trans: { style: 'cross', time: 0.6, text: 'cross', textTime: 0.3 }, output: { on: false, display: null }, stage: { on: false, display: null }, stageNext: true, stageNextLines: 1, screens: {}, wordBg: { on: false, hold: false, bible: false }, hlWords: DEFAULT_HL, ...this.read('settings', {}) } };
+    this.db = { settings: { port: 8090, pin: String(crypto.randomInt(1000, 10000)), bible: 'blivre', hymnChorus: true, introBlank: true, church: '', sim: false, folder: '', uiTheme: 'dark', autoStart: true, autoUpdate: true, fade: 0.6, pptTheme: '', alertPos: 'bottom', bible2: '', trans: { style: 'cross', time: 0.6, text: 'cross', textTime: 0.3 }, output: { on: false, display: null }, stage: { on: false, display: null }, stageNext: true, stageNextLines: 1, screens: {}, wordBg: { on: false, hold: false, bible: false }, hlWords: DEFAULT_HL, ...this.read('settings', {}) } };
     this.scanned = []; this.saveTimers = {};
     this.db.settings.trans = { style: 'cross', time: 0.6, text: 'cross', textTime: 0.3, ...(this.db.settings.trans && typeof this.db.settings.trans === 'object' ? this.db.settings.trans : {}) };
     // Cross fade passou a ser o padrão de toda troca: vale uma vez para quem já usava o programa; depois disso, fica o que a pessoa escolher.
@@ -503,7 +503,12 @@ class Engine extends EventEmitter {
   }
 
   /* ---------- estado ---------- */
-  changed() { this.markPdf(); this.live.seq++; this.emit('state'); }
+  changed() {
+    // A abertura sem letra só existe com um item no ar e nenhum slide dele mostrado.
+    const live = this.live;
+    if (live.intro && (!live.deck || live.index >= 0 || !live.deck.slides.length)) live.intro = null;
+    if (live.intro) live.intro.at = Math.max(0, Math.min(live.intro.at, live.deck.slides.length - 1));
+    this.markPdf(); this.live.seq++; this.emit('state'); }
   state() { return { ...this.live, fade: this.db.settings.fade, trans: this.db.settings.trans, screens: this.db.settings.screens || {}, fontsRev: this.fonts.rev, now: Date.now() }; }
   summary() {
     const s = this.db.settings;
@@ -513,7 +518,7 @@ class Engine extends EventEmitter {
       cultos: { active: this.db.cultos.active, list: this.db.cultos.list.map((c) => ({ id: c.id, name: c.name, count: c.items.length, days: c.days || [], weeks: c.weeks || [], icon: c.icon || '', color: c.color || '', time: c.time || '', wall: c.wall || null })) }, presets: this.db.presets, styles: this.db.styles, alerts: this.db.alerts,
       fonts: this.fonts.families(), pdfs: this.db.pdfs.map((p) => ({ id: p.id, name: p.name, pages: p.pages })),
       themes: this.db.themes, roteiro: this.db.roteiro, raffle: this.db.raffle, versions: this.versions(), books: Core.BK,
-      settings: { bible: s.bible, hymnChorus: s.hymnChorus, church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, streamBrowser: s.streamBrowser || 'auto', songSplit: s.songSplit || 'stanza', hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port, screens: s.screens || {}, wordBg: s.wordBg, hlWords: s.hlWords },
+      settings: { bible: s.bible, hymnChorus: s.hymnChorus, introBlank: s.introBlank !== false, church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, streamBrowser: s.streamBrowser || 'auto', songSplit: s.songSplit || 'stanza', hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port, screens: s.screens || {}, wordBg: s.wordBg, hlWords: s.hlWords },
     };
   }
   /** Só para o operador (no próprio PC): senha do controle, telas e endereços. */
@@ -522,12 +527,21 @@ class Engine extends EventEmitter {
   setDeck(deck, index) {
     const live = this.live;
     this.markPdf();
-    live.resume = null; live.deck = deck; live.index = Math.max(-1, Math.min(deck.slides.length - 1, index));
+    live.resume = null; live.intro = null; live.deck = deck; live.index = Math.max(-1, Math.min(deck.slides.length - 1, index));
     live.mode = 'show';
     this.startVideo();
   }
+  /** Música, hino e leitura bíblica começam só com o fundo; a primeira letra entra no "próximo". */
+  startDeck(deck, index) {
+    const live = this.live, now = live.deck, same = now && now.type === 'bible' && deck.type === 'bible' && live.index >= 0 && now.spec.b === deck.spec.b && now.spec.c === deck.spec.c;
+    const at = Math.max(0, Math.min(deck.slides.length - 1, index)), blank = this.hasIntro(deck) && !same;
+    this.setDeck(deck, blank ? -1 : index);
+    if (blank) { live.intro = { at }; this.applyVoice(); }
+  }
+  /** Versículo projetado por cima do PowerPoint ou do PDF entra direto: ali não é o começo de uma leitura. */
+  hasIntro(deck) { const live = this.live; return this.db.settings.introBlank !== false && deck.slides.length > 0 && (deck.type === 'song' || deck.type === 'hymn' || (deck.type === 'bible' && !live.ppt.active && !live.pdf)); }
   /** Se o item tem "quem canta" marcado por slide, a indicação do palco acompanha o slide no ar. */
-  applyVoice() { const live = this.live, deck = live.deck; if (deck && deck.hasVoices) live.voice = (deck.slides[live.index] && deck.slides[live.index].voice) || ''; }
+  applyVoice() { const live = this.live, deck = live.deck; if (deck && deck.hasVoices) { const slide = deck.slides[live.intro ? live.intro.at : live.index]; live.voice = (slide && slide.voice) || ''; } }
   startVideo() {
     this.applyVoice();
     const slide = this.live.deck && this.live.deck.slides[this.live.index];
@@ -538,7 +552,8 @@ class Engine extends EventEmitter {
   toChorus() {
     const live = this.live, slides = live.deck ? live.deck.slides : [], n = slides.length, isCh = (i) => i >= 0 && i < n && slides[i].chorus;
     if (!slides.some((s) => s.chorus)) return { error: 'Esta letra não tem coro marcado. Clique em ✎ Letra e marque qual parte é o coro.' };
-    const starts = slides.map((_, i) => i).filter((i) => isCh(i) && !isCh(i - 1)), endOf = (i) => { while (isCh(i + 1)) i++; return i; }, at = Math.max(0, live.index);
+    const starts = slides.map((_, i) => i).filter((i) => isCh(i) && !isCh(i - 1)), endOf = (i) => { while (isCh(i + 1)) i++; return i; }, at = live.intro ? live.intro.at : Math.max(0, live.index);
+    live.intro = null;
     if (isCh(at)) { live.index = starts.filter((i) => i <= at).pop(); } else {
       let after = at + 1; while (after < n && !slides[after].chorus && slides[after].label === slides[at].label) after++;
       const start = isCh(after) ? after : starts.filter((i) => i < at).pop() ?? starts[0];
@@ -550,11 +565,13 @@ class Engine extends EventEmitter {
     const live = this.live;
     if (live.mode === 'hide' && live.ppt.active) return this.pptCall(delta > 0 ? 'next' : 'prev');
     if (!live.deck) return;
-    let index = live.index + delta;
+    if (live.intro && delta < 0) return;
+    let index = live.intro ? live.intro.at : live.index + delta;
+    live.intro = null;
     // Terminou o coro chamado pela tecla R: segue para a estrofe que viria depois, em vez de repetir o que já foi cantado.
     if (live.resume && delta > 0 && live.index === live.resume.end) { if (live.resume.at >= live.deck.slides.length) return; index = live.resume.at; }
     if (live.resume && (delta < 0 ? index < live.resume.start : index === live.resume.at)) live.resume = null;
-    if (index < 0) return;
+    if (index < 0) { if (live.index === 0 && this.hasIntro(live.deck)) { live.index = -1; live.intro = { at: 0 }; live.resume = null; this.applyVoice(); this.changed(); } return; }
     if (index >= live.deck.slides.length) {
       if (live.deck.type !== 'bible') return;
       const next = this.buildDeck({ type: 'bible', v: live.deck.spec.v, b: live.deck.spec.b, c: live.deck.spec.c + 1 });
@@ -670,10 +687,10 @@ class Engine extends EventEmitter {
         if (a.spec && a.spec.type === 'media') { const st = db.media.find((x) => x.id === a.spec.id && x.kind === 'stream'); if (st) return this.streamOpen(st); const m = db.media.find((x) => x.id === a.spec.id && x.kind === 'youtube' && x.yt.channel); if (m) { await this.command('youtube.check', { id: m.id }); if (!m.yt.v) return { error: 'Esse canal não está ao vivo agora.' }; } }
         const deck = this.buildDeck(a.spec);
         if (!deck) return { error: 'Item não encontrado.' };
-        this.setDeck(deck, Number.isInteger(a.index) ? a.index : 0); this.changed();
+        this.startDeck(deck, Number.isInteger(a.index) ? a.index : 0); this.changed();
         return { ok: true };
       }
-      case 'goto': if (live.deck && Number.isInteger(a.index) && live.deck.slides[a.index]) { live.resume = null; live.index = a.index; live.mode = 'show'; this.startVideo(); this.changed(); } return { ok: true };
+      case 'goto': if (live.deck && Number.isInteger(a.index) && live.deck.slides[a.index]) { live.resume = null; live.intro = null; live.index = a.index; live.mode = 'show'; this.startVideo(); this.changed(); } return { ok: true };
       case 'chorus': return this.toChorus();
       case 'next': await this.step(1); return { ok: true };
       case 'prev': await this.step(-1); return { ok: true };
@@ -717,7 +734,7 @@ class Engine extends EventEmitter {
         const ranged = reference.v >= 0 && reference.e > reference.v;
         const deck = this.buildDeck({ type: 'bible', v: version, b: reference.b, c: reference.c, ...(ranged ? { from: reference.v, to: reference.e } : {}) });
         if (!deck) return { error: 'Capítulo não existe.' };
-        if (a.show !== false) { this.setDeck(deck, Math.max(0, reference.v)); this.changed(); }
+        if (a.show !== false) { this.startDeck(deck, Math.max(0, reference.v)); this.changed(); }
         return { ok: true, spec: deck.spec, index: Math.max(0, reference.v) };
       }
       case 'video': {
@@ -988,6 +1005,7 @@ class Engine extends EventEmitter {
           if (live.deck && live.deck.type === 'bible' && live.deck.spec.v !== v.bible) { const deck = this.buildDeck({ ...live.deck.spec, v: v.bible }); if (deck) { live.deck = deck; live.index = Math.min(live.index, deck.slides.length - 1); this.changed(); } }
         }
         if (typeof v.hymnChorus === 'boolean') s.hymnChorus = v.hymnChorus;
+        if (typeof v.introBlank === 'boolean') s.introBlank = v.introBlank;
         if (typeof v.sim === 'boolean') s.sim = v.sim;
         if (typeof v.bible2 === 'string') s.bible2 = this.versions().some((x) => x.k === v.bible2) ? v.bible2 : '';
         if (typeof v.autoStart === 'boolean') s.autoStart = v.autoStart;

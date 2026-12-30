@@ -363,9 +363,12 @@
   }
   Stage.view = function (state, which) {
     if (!which && state.deck && state.deck.type === 'pdf') preload(state.deck, state.index);
-    var deck = state.deck, index = state.index + (which || 0), slide = deck && deck.slides[index] || null, theme = slide && slide.theme || deck && deck.theme, wall = !slide && !which && state.wall;
+    var deck = state.deck, index = state.index + (which || 0), slide = deck && deck.slides[index] || null, theme = slide && slide.theme || deck && deck.theme, intro = !which && deck && state.intro, wall = !slide && !which && !intro && state.wall;
+    // Abertura: só o fundo do primeiro slide, sem letra.
+    if (intro) { var first = deck.slides[intro.at]; slide = { text: '', label: '' }; theme = first && first.theme || deck.theme; }
+    else if (which && deck && state.intro) { slide = deck.slides[state.intro.at + which - 1] || null; theme = slide && slide.theme || deck.theme; index = state.intro.at + which - 1; }
     if (wall) { slide = { text: wall.text || ' ', label: '' }; theme = wall.theme; }
-    return { mode: which ? 'show' : state.mode, slide: slide, theme: theme, key: wall ? 'tela-do-culto' : deck ? deck.id + '#' + index : '', fade: state.fade, trans: state.trans, countdown: which ? null : state.countdown, alertPos: state.alertPos, alert: which ? '' : state.alert, raffle: which ? null : state.raffle, video: state.video, overPpt: state.ppt && state.ppt.active };
+    return { mode: which ? 'show' : state.mode, slide: slide, theme: theme, key: wall ? 'tela-do-culto' : deck ? deck.id + '#' + (intro ? 'abertura' : index) : '', fade: state.fade, trans: state.trans, countdown: which ? null : state.countdown, alertPos: state.alertPos, alert: which ? '' : state.alert, raffle: which ? null : state.raffle, video: state.video, overPpt: state.ppt && state.ppt.active };
   };
   Stage.fit = fit; Stage.swatch = swatch; Stage.BACKGROUNDS = BACKGROUNDS; Stage.ANIMS = ANIMS; Stage.HLS = HLS; Stage.bare = bare; Stage.FONTS = FONTS;
   window.Stage = Stage;

@@ -34,7 +34,7 @@
       link.href = '/fontes.css?r=' + rev;
     },
     current: function (s) { return s && s.deck && s.deck.slides[s.index] || null; },
-    next: function (s) { return s && s.deck && s.deck.slides[s.resume && s.index === s.resume.end ? s.resume.at : s.index + 1] || null; },
+    next: function (s) { return s && s.deck && s.deck.slides[s.intro ? s.intro.at : s.resume && s.index === s.resume.end ? s.resume.at : s.index + 1] || null; },
     /** matrix3d que leva o retângulo w×h (origem no canto de cima à esquerda) para os quatro cantos dados: ↖ ↗ ↘ ↙. */
     pin: function (w, h, d) {
       var src = [[0, 0], [w, 0], [w, h], [0, h]], A = [], i, j, k;

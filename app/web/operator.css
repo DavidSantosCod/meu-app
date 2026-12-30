@@ -178,3 +178,5 @@ html.resizing,html.resizing *{cursor:col-resize!important;user-select:none!impor
 #modal .qr{flex-wrap:wrap;align-items:flex-start}#modal .qr>div{flex:1;min-width:300px}#modal .qr canvas{width:190px;height:190px;order:-1}#modal .qr canvas[hidden]{display:none}.qrb{order:-2;flex:0 0 auto;width:150px}.qrb.on{background:var(--sel)}
 .bkbar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:12px 0}.bkbar i{display:block;height:100%;width:0;background:#35a865;transition:width .2s}
 .stz{margin-top:10px}.stp{display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;margin:5px 0}.stp b{flex:0 0 46px;text-align:center}.stp span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.stp.on{border-color:var(--accent);background:var(--sel)}.stp button{padding:5px 10px;font-size:13px}
+
+.cell.wait{border:2px dashed #ff8080}.cell.wait .n{color:#ff8080}.cell.wait:after{content:"A SEGUIR →";position:absolute;right:8px;top:4px;font-size:10px;font-weight:800;color:#ff8080}

@@ -75,7 +75,7 @@ button.p,button.on,button.w{color:#fff}
     $('nav').innerHTML = TABS.map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('');
     var deck = S.deck, cur = DS.current(S), nxt = DS.next(S), ppt = S.ppt.active && S.mode === 'hide', h = '';
     $('title').textContent = ppt ? (S.ppt.kind === 'stream' ? '' : 'PPT: ') + S.ppt.file : deck ? deck.title : 'Nada na tela';
-    $('sub').textContent = ppt ? S.ppt.kind === 'stream' ? S.ppt.playing ? 'tocando' : 'pausado' : 'slide ' + S.ppt.slide + ' de ' + S.ppt.total : deck ? (S.index + 1) + ' de ' + deck.slides.length + ' · ' + ({ show: 'no ar', clear: 'sem letra', black: 'tela preta', hide: 'escondido' }[S.mode]) : 'escolha algo no roteiro';
+    $('sub').textContent = ppt ? S.ppt.kind === 'stream' ? S.ppt.playing ? 'tocando' : 'pausado' : 'slide ' + S.ppt.slide + ' de ' + S.ppt.total : deck ? (S.intro ? 'só o fundo, toque em ▶ para a letra' : (S.index + 1) + ' de ' + deck.slides.length) + ' · ' + ({ show: 'no ar', clear: 'sem letra', black: 'tela preta', hide: 'escondido' }[S.mode]) : 'escolha algo no roteiro';
     if (tab === 'c') {
       h += '<div class="card now"><small>AGORA</small>' + esc(ppt ? S.ppt.kind === 'stream' ? S.ppt.file : 'Slide ' + S.ppt.slide + ' de ' + S.ppt.total : cur ? (cur.footer ? cur.footer.split('  ·')[0] + '\n' : '') + slideText(cur) : '—') + '</div>';
       if (!ppt) h += '<div class="card next"><small>A SEGUIR</small>' + esc(nxt ? slideText(nxt) : '—') + '</div>';
