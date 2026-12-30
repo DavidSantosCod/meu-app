@@ -1,7 +1,7 @@
 {
- "build": 32,
+ "build": 33,
  "file": "app.zip",
- "sha256": "131dfe75cac8dfe845a3f459721adfecb671dde42c933360dd5222f0f48e5227",
+ "sha256": "c124a43f64e4027b6c30b5bfd9bebb4d25df76b51272c59fc39d4df47f4e900e",
  "date": "2026-12-30",
- "notes": "Marque o coro ao editar música ou hino; tecla R volta ao coro e a seta segue para a próxima estrofe. Importa um TXT com várias músicas."
+ "notes": "Importa o JSON e o TXT exportados do Holyrics, com título, artista e coro já marcado."
 }

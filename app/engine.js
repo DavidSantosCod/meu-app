@@ -1117,7 +1117,9 @@ class Engine extends EventEmitter {
     let added = 0;
     const have = new Set(this.db.songs.map((x) => Core.plain(x.title + '|' + (x.artist || ''))));
     const add = (title, artist, lyrics) => {
-      lyrics = str(lyrics).replace(/\r/g, '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').trim(); title = str(title, 200).trim() || 'Sem título'; artist = str(artist, 200).trim();
+      lyrics = str(lyrics).replace(/\r/g, '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '');
+      // Marcas de parte entre colchetes, como "[Refrão 2]" ou "[Verso 1]": o coro fica marcado; as outras saem, para não irem para a tela.
+      lyrics = lyrics.replace(/^[ \t]*\[([^\]\n]{1,40})\][ \t]*$/gm, (all, name) => /coro|refr[aã]o|chorus|estribilho/i.test(name) && !/pr[eé]/i.test(name) ? 'Coro' : /^(verso|verse|estrofe|parte|ponte|bridge|intro|final|outro|tag|interl[uú]dio|pr[eé]|solo|slide)/i.test(name.trim()) ? '' : all).trim(); title = str(title, 200).trim() || 'Sem título'; artist = str(artist, 200).trim();
       const key = Core.plain(title + '|' + artist);
       if (!lyrics || have.has(key)) return; // não duplica o que já está na biblioteca
       have.add(key); this.db.songs.push({ id: newId(), title, artist, text: lyrics, split }); added++;
@@ -1127,7 +1129,12 @@ class Engine extends EventEmitter {
       const list = Array.isArray(data) ? data : ['songs', 'musicas', 'músicas', 'data', 'items', 'lyrics'].map((k) => data[k]).find(Array.isArray) || [data];
       const pick = (o, keys) => { for (const k of keys) if (o[k] != null && o[k] !== '') return o[k]; return ''; };
       const flat = (v) => Array.isArray(v) ? v.map(flat).filter(Boolean).join('\n\n') : v && typeof v === 'object' ? flat(pick(v, ['full_text', 'text', 'texto', 'letra', 'lyrics', 'paragraphs', 'slides', 'verses']) || '') : String(v == null ? '' : v);
-      for (const item of list) if (item && typeof item === 'object') add(pick(item, ['title', 'titulo', 'título', 'name', 'nome']), pick(item, ['artist', 'artista', 'author', 'autor']), flat(pick(item, ['lyrics', 'letra', 'text', 'texto', 'full_text', 'paragraphs', 'slides', 'verses'])));
+      // Exportação do Holyrics (e parecidas): cada parágrafo é um slide, com uma descrição ("Verse 1", "Chorus", "Coro").
+      const parts = (item) => {
+        const l = item.lyrics && typeof item.lyrics === 'object' ? item.lyrics : item, all = [l.paragraphs, l.slides, item.paragraphs, item.slides, Array.isArray(l) ? l : null].find((x) => Array.isArray(x) && x.some((p) => p && typeof p.text === 'string' && p.text.trim()));
+        return all && all.filter((p) => p && typeof p.text === 'string' && p.text.trim()).map((p) => { const d = str(p.description || p.slide_description, 60); return (/coro|refr[aã]o|chorus|estribilho/i.test(d) && !/pr[eé]/i.test(d) ? 'Coro\n' : '') + p.text.replace(/\r/g, '').replace(/\n\s*\n/g, '\n').trim(); }).join('\n\n');
+      };
+      for (const item of list) if (item && typeof item === 'object') add(pick(item, ['title', 'titulo', 'título', 'name', 'nome']), pick(item, ['artist', 'artista', 'author', 'autor']), parts(item) || flat(pick(item, ['lyrics', 'letra', 'text', 'texto', 'full_text', 'paragraphs', 'slides', 'verses'])));
     } else {
       // Um arquivo com várias músicas: separadas por uma linha de ===== ou por cada nova linha "Título: ...".
       text = text.replace(/\ufeff/g, '');

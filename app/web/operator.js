@@ -805,7 +805,8 @@
     'import-go': function (el) {
       var split = $('i-split').querySelector('.on').dataset.s, kind = el.dataset.k;
       var total = 0;
-      pickFile('.txt,.json', function (text, name, last) {
+      pickFile('.txt,.json,.muf,.mufl,.hbac', function (text, name, last) {
+        if (/\.(muf|mufl|hbac)$/i.test(name)) { toast('“' + name + '” é um arquivo fechado do Holyrics, que só ele lê. No Holyrics, exporte as músicas em JSON ou TXT e importe aqui.', true); return; }
         closeDlg();
         if (kind === 'song') return DS.cmd('songs.import', { text: text, name: name, split: split }).then(function (r) { total += r.added || 0; if (last) toast(total ? total + ' música(s) importada(s)' : 'Nenhuma música nova nesses arquivos (as repetidas são puladas).', !total); });
         return DS.cmd('hymns.import', { text: text, maxLines: split === '2' ? 2 : split === '4' ? 4 : 0 }).then(function (r) { if (r.ok) { toast(r.added + ' hino(s) importado(s). Total: ' + r.total); loadDb().then(renderPanel); } });
