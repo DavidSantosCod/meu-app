@@ -95,6 +95,12 @@ while ($true) {
       # Textos e miniaturas vem depois, um pedido por vez, para os comandos de passar slide nao esperarem.
       'texts' { $w = Win; if ($null -ne $w) { Texts $w.Presentation $r.dir } }
       'thumb' { $w = Win; if ($null -ne $w) { $p = $w.Presentation; $n = [int]$r.arg; $h = [int](480 * $p.PageSetup.SlideHeight / $p.PageSetup.SlideWidth); $p.Slides.Item($n).Export((Join-Path $r.dir "$n.png"), 'PNG', 480, $h); $script:thumbs = $n } }
+      # Primeiro slide como capa, sem mostrar nada na tela.
+      'cover' {
+        $a = App; $c = $a.Presentations.Open([string]$r.arg, -1, 0, 0)
+        try { $h = [int](480 * $c.PageSetup.SlideHeight / $c.PageSetup.SlideWidth); $c.Slides.Item(1).Export((Join-Path $r.dir 'capa-nova.png'), 'PNG', 480, $h) } finally { try { $c.Saved = -1; $c.Close() } catch { } }
+        $data = @{ running = $false }
+      }
       'alive' { $w = Outside; $data = @{ running = ($null -ne $w) } }
       'next' { $w = Win; if ($null -ne $w) { $w.View.Next() } }
       'prev' { $w = Win; if ($null -ne $w) { $w.View.Previous() } }
@@ -133,7 +139,7 @@ while ($true) {
 
 class PowerPoint {
   constructor(workDir, o = {}) {
-    this.late = o.late || 'O PowerPoint demorou demais para responder.'; this.slow = o.slow || ['open', 'attach']; this.slowMs = o.slowMs || 180000;
+    this.late = o.late || 'O PowerPoint demorou demais para responder.'; this.slow = o.slow || ['open', 'attach', 'cover']; this.slowMs = o.slowMs || 180000;
     this.dir = path.join(workDir, 'ppt'); fs.mkdirSync(this.dir, { recursive: true });
     this.script = path.join(workDir, o.file || 'ppt-ponte.ps1');
     fs.writeFileSync(this.script, '\ufeff' + (o.script || SCRIPT));

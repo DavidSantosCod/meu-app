@@ -106,6 +106,7 @@ function start(engine, { webDir, port, pptDir }) {
         if (!media) { res.writeHead(404); res.end(); return; }
         return sendFile(req, res, media.path, media.fixed ? 'max-age=86400, immutable' : 'no-cache');
       }
+      if (route.startsWith('/capa/')) { const name = path.basename(route); if (!/^[0-9a-f]{16}\.(png|jpg)$/.test(name)) { res.writeHead(404); res.end(); return; } return sendFile(req, res, path.join(engine.dataDir, 'capas', name), 'max-age=86400'); }
       if (route.startsWith('/ppt/') && pptDir) { const name = path.basename(route); if (!/^\d+\.png$/.test(name)) { res.writeHead(404); res.end(); return; } return sendFile(req, res, path.join(pptDir, name), 'no-store'); }
       const page = PAGES[route];
       const file = page ? path.join(webDir, page) : path.join(webDir, path.normalize(route).replace(/^([/\\]|\.\.[/\\]?)+/, ''));

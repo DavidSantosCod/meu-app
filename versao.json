@@ -1,7 +1,7 @@
 {
- "build": 51,
+ "build": 52,
  "file": "app.zip",
- "sha256": "1bc12bc3e01df4993732328d72a6b9385c6ff630177e7d3b762f816319ef47a7",
+ "sha256": "ee962fbe16886b510384589fcd6fa17590b966c81e928beac3f4ee72942e5b1b",
  "date": "2026-12-30",
- "notes": "Atalhos na barra de cima (um clique projeta). Arraste arquivos ou itens para a lista do culto; o arquivo é copiado para o programa e repetido não duplica."
+ "notes": "Capa do PowerPoint na lista do culto e janela de novidades depois de cada atualização."
 }

@@ -150,15 +150,19 @@ function twoLines(lines) {
 class Engine extends EventEmitter {
   constructor({ dataDir, appDir }) {
     super();
-    this.dataDir = dataDir; this.appDir = appDir;
+    this.dataDir = dataDir; this.appDir = appDir; const firstRun = !fs.existsSync(path.join(dataDir, 'settings.json'));
+    try { this.build = JSON.parse(fs.readFileSync(path.join(appDir, 'build.json'), 'utf8')).build || 0; } catch { this.build = 0; }
     fs.mkdirSync(dataDir, { recursive: true });
     this.db = { settings: { port: 8090, pin: String(crypto.randomInt(1000, 10000)), bible: 'blivre', hymnChorus: true, introBlank: true, stageIdle: 'wall', hiddenBibles: [], bibleNames: {}, church: '', sim: false, folder: '', uiTheme: 'dark', autoStart: true, autoUpdate: true, fade: 0.6, pptTheme: '', alertPos: 'bottom', bible2: '', trans: { style: 'cross', time: 0.6, text: 'cross', textTime: 0.3 }, output: { on: false, display: null }, stage: { on: false, display: null }, stageNext: true, stageNextLines: 1, screens: {}, wordBg: { on: false, hold: false, bible: false }, hlWords: DEFAULT_HL, ...this.read('settings', {}) } };
-    this.scanned = []; this.saveTimers = {};
+    this.scanned = []; this.saveTimers = {}; this.coverFail = new Set();
+    // Novidades: instalação nova não mostra nada; quem já usava vê as da versão que acabou de entrar.
+    if (!Number.isInteger(this.db.settings.seenBuild)) this.db.settings.seenBuild = firstRun ? this.build : this.build - 1;
     this.db.settings.trans = { style: 'cross', time: 0.6, text: 'cross', textTime: 0.3, ...(this.db.settings.trans && typeof this.db.settings.trans === 'object' ? this.db.settings.trans : {}) };
     // Cross fade passou a ser o padrão de toda troca: vale uma vez para quem já usava o programa; depois disso, fica o que a pessoa escolher.
     if (!this.db.settings.crossDefault) { const t = this.db.settings.trans; this.db.settings.crossDefault = true; t.style = 'cross'; t.text = 'cross'; if (!(t.time > 0)) t.time = 0.6; if (!(t.textTime > 0)) t.textTime = 0.3; this.flush('settings'); }
     this.libDir = this.libraryDir(this.db.settings.folder);
     this.loadLibrary(); this.scanFolder(); this.watchFolder();
+    this.coversSoon();
     if (!fs.existsSync(this.file('settings'))) this.flush('settings'); // guarda a senha do controle sorteada na primeira vez
     this.live = { seq: 0, mode: 'show', deck: null, index: -1, alert: '', alertStage: '', voice: '', timer: null, countdown: null, alertPos: this.db.settings.alertPos === 'top' ? 'top' : 'bottom', stageMsg: '', raffle: null, audio: null, pdf: null, video: { playing: false, t0: 0, pos: 0, loop: false, volume: 1 }, ppt: { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, error: '', busy: false } };
     this.host = { pick: async () => [], displays: () => [], addresses: () => [], lyrics: null };
@@ -293,7 +297,7 @@ class Engine extends EventEmitter {
   file(name) { return path.join(LIBRARY.includes(name) ? this.libDir : this.dataDir, name + '.json'); }
   read(name, fallback) { try { return JSON.parse(fs.readFileSync(this.file(name), 'utf8')); } catch { return fallback; } }
   save(name) {
-    if (name === 'roteiro') { const active = this.db.cultos.list.find((c) => c.id === this.db.cultos.active); if (active) active.items = this.db.roteiro; this.save('cultos'); }
+    if (name === 'roteiro') { const active = this.db.cultos.list.find((c) => c.id === this.db.cultos.active); if (active) active.items = this.db.roteiro; this.save('cultos'); if (this.db.roteiro.some((x) => x.spec && x.spec.type === 'ppt')) this.coversSoon(); }
     clearTimeout(this.saveTimers[name]);
     this.saveTimers[name] = setTimeout(() => this.flush(name), 300);
     this.emit('db', name);
@@ -492,6 +496,40 @@ class Engine extends EventEmitter {
     }
     return null;
   }
+  /* ---------- capa das apresentações na lista do culto ---------- */
+  coverBase(file) { try { const s = fs.statSync(file); return crypto.createHash('md5').update(file + '|' + s.size + '|' + Math.round(s.mtimeMs)).digest('hex').slice(0, 16); } catch { return ''; } }
+  coverOf(file) { const base = this.coverBase(String(file || '')); return base ? ['.png', '.jpg'].map((ext) => base + ext).find((name) => fs.existsSync(path.join(this.dataDir, 'capas', name))) || '' : ''; }
+  /** Miniatura que o próprio PowerPoint guarda dentro do arquivo, se houver. */
+  async insideCover(file) {
+    const handle = await fs.promises.open(file, 'r');
+    try {
+      const { size } = await handle.stat(), read = async (at, length) => { const b = Buffer.alloc(length); await handle.read(b, 0, length, at); return b; };
+      const tail = await read(Math.max(0, size - 66000), Math.min(size, 66000)); let end = tail.length - 22; while (end >= 0 && tail.readUInt32LE(end) !== 0x06054b50) end--; if (end < 0) return null;
+      const dir = await read(tail.readUInt32LE(end + 16), Math.min(tail.readUInt32LE(end + 12), 8e6));
+      for (let at = 0; at + 46 <= dir.length && dir.readUInt32LE(at) === 0x02014b50;) {
+        const method = dir.readUInt16LE(at + 10), packed = dir.readUInt32LE(at + 20), n = dir.readUInt16LE(at + 28), name = dir.toString('utf8', at + 46, at + 46 + n), local = dir.readUInt32LE(at + 42);
+        if (/^docProps\/thumbnail\.(jpe?g|png)$/i.test(name) && packed < 8e6) { const head = await read(local, 30), raw = await read(local + 30 + head.readUInt16LE(26) + head.readUInt16LE(28), packed), data = method === 8 ? require('node:zlib').inflateRawSync(raw) : raw; return data[0] === 0xff && data[1] === 0xd8 ? { ext: '.jpg', data } : data[0] === 0x89 ? { ext: '.png', data } : null; }
+        at += 46 + n + dir.readUInt16LE(at + 30) + dir.readUInt16LE(at + 32);
+      }
+      return null;
+    } finally { await handle.close(); }
+  }
+  keepCover(file, ext, data) { const base = this.coverBase(file); if (!base) return; const dir = path.join(this.dataDir, 'capas'); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, base + ext), data); this.emit('db', 'roteiro'); }
+  /** Uma de cada vez: a que veio no arquivo ou, na falta dela, o primeiro slide pedido ao PowerPoint (só quando não há apresentação na tela). */
+  async makeCovers() {
+    if (this.covering) return; this.covering = true;
+    try {
+      for (const item of this.db.roteiro.slice()) {
+        const file = item.spec && item.spec.type === 'ppt' ? String(item.spec.path) : ''; if (!file || this.coverFail.has(file) || !fs.existsSync(file) || this.coverOf(file)) continue;
+        let inside = null; try { inside = await this.insideCover(file); } catch { /* .ppt antigo ou arquivo diferente */ }
+        if (inside) { this.keepCover(file, inside.ext, inside.data); continue; }
+        if (!this.ppt || this.live.ppt.active || this.live.ppt.busy) continue;
+        this.coverFail.add(file);
+        try { const out = path.join(this.ppt.dir, 'capa-nova.png'); fs.rmSync(out, { force: true }); await this.ppt.call('cover', file); this.keepCover(file, '.png', fs.readFileSync(out)); } catch { /* sem PowerPoint: fica o ícone */ }
+      }
+    } finally { this.covering = false; }
+  }
+  coversSoon() { clearTimeout(this.coverTimer); this.coverTimer = setTimeout(() => this.makeCovers().catch(() => {}), 1200); this.coverTimer.unref(); }
   /** Apresentação anexada: cópia guardada no programa, uma só por arquivo. */
   async keepShow(file) {
     const root = path.join(this.dataDir, 'apresentacoes'); if (path.dirname(path.dirname(file)) === root) return file;
@@ -602,7 +640,7 @@ class Engine extends EventEmitter {
       hymns: this.db.hymns.map((h) => ({ n: h.n, t: h.t })), media: this.mediaList().map((m) => ({ id: m.id, name: m.name, file: m.file || '', kind: m.kind, yt: m.yt, service: m.service, dir: m.dir || '', auto: !!m.auto, own: !!m.local, missing: !m.auto && m.kind !== 'youtube' && m.kind !== 'stream' && !fs.existsSync(m.path) })),
       cultos: { active: this.db.cultos.active, list: this.db.cultos.list.map((c) => ({ id: c.id, name: c.name, count: c.items.length, days: c.days || [], weeks: c.weeks || [], icon: c.icon || '', color: c.color || '', time: c.time || '', wall: c.wall || null })) }, presets: this.db.presets, styles: this.db.styles, alerts: this.db.alerts,
       fonts: this.fonts.families(), pdfs: this.db.pdfs.map((p) => ({ id: p.id, name: p.name, pages: p.pages })),
-      themes: this.db.themes, roteiro: this.db.roteiro, raffle: this.db.raffle, versions: this.versions(), biblesHidden: BIBLES.length - this.versions().filter((v) => v.builtin).length, books: Core.BK,
+      themes: this.db.themes, build: this.build, seenBuild: this.db.settings.seenBuild, roteiro: this.db.roteiro.map((x) => x.spec && x.spec.type === 'ppt' ? { ...x, cover: this.coverOf(x.spec.path) } : x), raffle: this.db.raffle, versions: this.versions(), biblesHidden: BIBLES.length - this.versions().filter((v) => v.builtin).length, books: Core.BK,
       settings: { bible: s.bible, hymnChorus: s.hymnChorus, introBlank: s.introBlank !== false, stageIdle: s.stageIdle || 'wall', cuts: (s.cuts || []).filter((id) => this.mediaById(id)), church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, streamBrowser: s.streamBrowser || 'auto', songSplit: s.songSplit || 'stanza', hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port, screens: s.screens || {}, wordBg: s.wordBg, hlWords: s.hlWords },
     };
   }
@@ -688,7 +726,7 @@ class Engine extends EventEmitter {
   /** Terminou a apresentação: além de esquecer dela, a projeção volta a aparecer (com a tela do culto, se não houver letra no ar). */
   resetPpt() { this.pptScan = (this.pptScan || 0) + 1; if (this.live.mode === 'hide') this.live.mode = 'show'; Object.assign(this.live.ppt, { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, media: '', playing: false, item: '', seen: false }); }
   /** A pessoa saiu pelo próprio PowerPoint (Esc, fim dos slides, janela fechada). */
-  pptEnded() { const own = this.live.ppt.kind === 'powerpoint'; this.resetPpt(); this.live.ppt.error = ''; this.changed(); if (own && this.ppt) this.ppt.call('close').catch(() => {}); }
+  pptEnded() { const own = this.live.ppt.kind === 'powerpoint'; this.resetPpt(); this.live.ppt.error = ''; this.changed(); this.coversSoon(); if (own && this.ppt) this.ppt.call('close').catch(() => {}); }
   /** De tempos em tempos: em que slide está e se a apresentação ainda está na tela. */
   async pptWatch() {
     const ppt = this.live.ppt; if (!this.ppt || !ppt.active || ppt.busy || this.pptAsking || (ppt.kind !== 'powerpoint' && ppt.kind !== 'keys')) return;
@@ -707,7 +745,7 @@ class Engine extends EventEmitter {
     try {
       await this.ppt.call('texts'); if (!go()) return;
       try { ppt.refs = this.findRefs(JSON.parse(fs.readFileSync(path.join(this.ppt.dir, 'textos.json'), 'utf8').replace(/^\ufeff/, '')).t || []); this.changed(); } catch { /* sem texto extraído */ }
-      for (let n = 1; n <= ppt.total && go(); n++) { await this.ppt.call('thumb', n); if (!go()) return; ppt.thumbs = n; if (n % 3 === 0 || n === ppt.total) this.changed(); }
+      for (let n = 1; n <= ppt.total && go(); n++) { await this.ppt.call('thumb', n); if (!go()) return; ppt.thumbs = n; if (n === 1 && ppt.path) { try { this.keepCover(ppt.path, '.png', fs.readFileSync(path.join(this.ppt.dir, '1.png'))); } catch { /* fica sem capa */ } } if (n % 3 === 0 || n === ppt.total) this.changed(); }
     } catch { /* a apresentação foi fechada no meio */ }
   }
   /* ---------- streamings no navegador do computador ---------- */
@@ -1102,6 +1140,7 @@ class Engine extends EventEmitter {
         if ((db.settings.cuts || []).includes(a.id)) { db.settings.cuts = db.settings.cuts.filter((id) => id !== a.id); this.save('settings'); }
         return { ok: true };
       }
+      case 'news.seen': if (db.settings.seenBuild !== this.build) { db.settings.seenBuild = this.build; this.save('settings'); } return { ok: true };
       // Atalhos da barra de cima: até 12 mídias que ficam sempre à mão.
       case 'cuts.set': db.settings.cuts = [...new Set((Array.isArray(a.ids) ? a.ids : []).map((id) => str(id, 60)))].filter((id) => this.mediaById(id)).slice(0, 12); this.save('settings'); return { ok: true, count: db.settings.cuts.length };
       case 'roteiro.set': if (Array.isArray(a.items)) { db.roteiro = a.items.slice(0, 300).map((item) => ({ id: str(item.id, 20) || newId(), title: str(item.title, 200), spec: item.spec, index: Number.isInteger(item.index) ? item.index : 0 })).filter((item) => item.spec && typeof item.spec === 'object'); this.save('roteiro'); } return { ok: true };
