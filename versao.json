@@ -1,7 +1,7 @@
 {
- "build": 53,
+ "build": 54,
  "file": "app.zip",
- "sha256": "94318969e417366fd6dec0cc7a470dee81a5bcb94eb964117df6ae31614a8af1",
+ "sha256": "dbaef361f1b0bbddedb6ab538a1e04c05e08db819302e708a9857ae4e3ce8f2e",
  "date": "2026-12-30",
- "notes": "Prévia e Projetar em cada item da lista do culto, sem sair da lista."
+ "notes": "Trocar rápido entre vídeos não trava mais; listas mais leves, com foto no lugar de cada vídeo."
 }

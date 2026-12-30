@@ -11,6 +11,8 @@ const fs = require('node:fs');
 
 app.setName('DS-Projetor');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+// Sem o limite de 6 conexões do navegador com o próprio programa: vídeo grande tocando não segura os comandos.
+app.commandLine.appendSwitch('ignore-connections-limit', '127.0.0.1');
 if (!app.requestSingleInstanceLock()) app.quit();
 
 /* Registro para diagnóstico: erros do programa e das janelas vão para <dados do usuário>/registro.txt (guarda só o final). */

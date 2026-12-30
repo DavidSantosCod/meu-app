@@ -293,7 +293,7 @@
     if (!$('mediactl')) { var ctl = document.createElement('div'); ctl.id = 'mediactl'; box.parentNode.insertBefore(ctl, box); }
     $('grid').style.flex = m ? 'none' : ''; box.style.display = m ? 'block' : 'none';
     mediaControls();
-    if (key === previewKey) return; previewKey = key;
+    if (key === previewKey) return; previewKey = key; freeMedia(box);
     if (m && m.kind === 'youtube') { box.innerHTML = onAir ? '<p class="mu">Está no ar: acompanhe no quadro <b>NO AR</b>, à direita.</p>' : ytPreview(m); ytWatch(m, onAir); return; }
     box.innerHTML = !key ? '' : m.kind === 'image' ? '<h5>Prévia</h5><img src="/media/' + esc(m.id) + '">' : '<h5>Prévia <span class="mu">— toca só aqui, não vai para a projeção. Começa sem som; use o alto-falante do player se quiser ouvir.</span></h5><' + m.kind + ' controls muted preload="metadata" src="/media/' + esc(m.id) + '"></' + m.kind + '>';
   }
@@ -380,7 +380,7 @@
     if (!db) return;
     var c = cultoNow(), when = cultoWhen(c), bg = c.wall && c.wall.bg && c.wall.bg.type !== 'none' ? c.wall.bg : null, add = function (a, extra, label) { return '<button data-a="' + a + '" ' + extra + '>' + label + '</button>'; };
     var m = bg && (bg.type === 'image' || bg.type === 'video') && db.media.filter(function (x) { return x.id === bg.media; })[0];
-    var thumb = !bg ? '<span class="bt none">—</span>' : m ? (m.kind === 'image' ? '<span class="bt"><img src="/media/' + esc(m.id) + '"></span>' : '<span class="bt"><video muted preload="metadata" src="/media/' + esc(m.id) + '#t=1"></video></span>') : '<span class="bt" style="background:' + Stage.swatch(bg) + '"></span>';
+    var thumb = !bg ? '<span class="bt none">—</span>' : m ? (m.kind === 'image' ? '<span class="bt"><img src="/media/' + esc(m.id) + '"></span>' : '<span class="bt">' + shotOf(m) + '</span>') : '<span class="bt" style="background:' + Stage.swatch(bg) + '"></span>';
     var hh = '<h2>' + cultoFace(c, 'span', 'bi') + esc(c.name) + '<small>' + esc(when || 'sem dia marcado') + '</small></h2>' + (db.roteiro.length ? '<button class="g" data-a="rot-clear">Esvaziar lista</button>' : '') + '<button data-a="culto-dlg" data-m="rename">⚙ Configurar culto</button>';
     var h = '<div class="bhint">O que vai ser projetado neste culto, na ordem. <b>Clique</b> num item para abrir os slides. <b>▷ Prévia</b> mostra só aqui; <b>▶ Projetar</b> manda para a tela. Os dois sem sair da lista.</div>' +
       '<div class="bitem wallrow' + (!S.deck && S.mode === 'show' && bg ? ' live' : '') + '"><span class="bn">⌂</span>' + thumb + '<div class="bx"><b>Tela do culto</b><small>' + (bg ? 'Fica projetada quando não há letra no ar' + (m ? ' · ' + esc(m.name) : '') : 'Nenhum fundo escolhido: fica preto quando não há letra no ar') + '</small></div><button data-a="culto-dlg" data-m="rename">' + (bg ? 'Trocar fundo' : 'Escolher fundo') + '</button><button class="p two" data-a="cmd" data-c="home" title="Voltar para a tela do culto (T)">▶<small>Projetar</small></button></div>' +
@@ -405,7 +405,7 @@
   }
   /* Prévia embaixo da lista grande: mostra o item só no painel, com a lista aberta. */
   var peek = null;
-  function peekClose() { if (!peek) return; if (peek.stage) peek.stage.destroy(); peek = null; clearInterval(ytTimer); var box = $('peek'); if (box) box.remove(); Array.prototype.forEach.call(document.querySelectorAll('[data-a="rot-peek"].on'), function (b) { b.classList.remove('on'); }); }
+  function peekClose() { if (!peek) return; if (peek.stage) peek.stage.destroy(); peek = null; clearInterval(ytTimer); var box = $('peek'); if (box) { freeMedia(box); box.remove(); } Array.prototype.forEach.call(document.querySelectorAll('[data-a="rot-peek"].on'), function (b) { b.classList.remove('on'); }); }
   function peekOpen(item) {
     peekClose();
     var me = peek = { id: item.id, at: item.index || 0, deck: null, stage: null }, box = document.createElement('div'); box.id = 'peek'; $('grid').parentNode.insertBefore(box, $('grid').nextSibling);
@@ -491,12 +491,19 @@
   }
   function itemName(item) { return item.spec.type === 'ppt' ? item.title.replace(/(\.(pptx?|ppsx?|pptm|odp))+$/i, '') : item.title; }
   /** Miniatura do item do culto: imagem e vídeo mostram o próprio conteúdo; o resto, o ícone do tipo. */
+  /** Capa de um vídeo como foto. Um player por linha deixava um arquivo aberto para cada vídeo da lista e pesava a troca. */
+  function shotOf(m) {
+    if (thumbs[m.id] === undefined && !cardAsked[m.id]) { cardAsked[m.id] = 1; cardWait.push([m.id, 'video']); setTimeout(nextCard, 0); }
+    return thumbs[m.id] ? '<img src="' + thumbs[m.id] + '">' : '<i>🎬</i>';
+  }
+  /** Solta os vídeos de um pedaço da página antes de apagá-lo. */
+  function freeMedia(box) { Array.prototype.forEach.call(box.querySelectorAll('video,audio'), function (v) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* já solto */ } }); }
   function rotThumb(item) {
     var m = item.spec.type === 'media' && db.media.filter(function (x) { return x.id === item.spec.id; })[0];
     if (item.spec.type === 'ppt' && item.cover) return '<span class="thumb"><img loading="lazy" src="/capa/' + esc(item.cover) + '"><em>P</em></span>';
     if (item.spec.type === 'pdf') return '<span class="thumb"><img loading="lazy" src="/media/pdf-' + esc(item.spec.id) + '-1s"></span>';
     if (m && m.kind === 'image') return '<span class="thumb"><img loading="lazy" src="/media/' + esc(m.id) + '"></span>';
-    if (m && m.kind === 'video') return '<span class="thumb"><video muted preload="metadata" src="/media/' + esc(m.id) + '#t=1"></video><em>▶</em></span>';
+    if (m && m.kind === 'video') return '<span class="thumb">' + shotOf(m) + '<em>▶</em></span>';
     if (m && m.kind === 'youtube' && m.yt && m.yt.v) return '<span class="thumb"><img loading="lazy" src="https://i.ytimg.com/vi/' + esc(m.yt.v) + '/default.jpg"><em>▶</em></span>';
     return '<i style="min-width:18px;text-align:center">' + (ICON[item.spec.type] || '') + '</i>';
   }

@@ -152,12 +152,19 @@
         if (n >= steps) clearInterval(timer);
       }, 50);
     }
+    /** Tira a camada e solta o vídeo na hora. Só remover da página deixava o arquivo aberto e o decodificador ocupado:
+     *  trocando rápido, as conexões acabavam e tudo travava. */
+    function bye(old) { free(old); if (old.parentNode) old.remove(); }
+    function free(node) { Array.prototype.forEach.call(node.querySelectorAll('video,audio'), function (v) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* já solto */ } }); }
     /** Cross fade de verdade: a tela nova aparece por cima da antiga, que só sai no fim. Assim não escurece no meio da troca.
      *  how: 'under' = outra camada está saindo por cima (aparece já pronta, embaixo); 'cover' = outra camada está entrando por cima (espera ela cobrir). */
     function dissolve(container, build, how, d) {
       var olds = Array.prototype.slice.call(container.children), trans = 'opacity ' + d + 's linear';
+      // Trocas em sequência: o que nem chegou a aparecer sai já, e ficam no máximo as duas camadas de cima para dissolver.
+      olds = olds.filter(function (old) { if (old.classList.contains('on')) return true; bye(old); return false; });
+      while (olds.length > 2) bye(olds.shift());
       olds.forEach(function (old) { if (!old.dataset.gone) { old.dataset.gone = '1'; fadeSound(old, d); } });
-      var drop = function (ms) { setTimeout(function () { olds.forEach(function (old) { if (old.parentNode) old.remove(); }); }, ms); };
+      var drop = function (ms) { setTimeout(function () { olds.forEach(bye); }, ms); };
       if (!build) { if (how !== 'cover') olds.forEach(function (old) { old.style.transition = trans; old.style.opacity = '0'; }); drop(how === 'cover' ? d * 1000 + 1500 : d * 1000 + 80); return null; }
       var layer = el('div', '', container); build(layer); layer.style.transition = how === 'under' ? 'none' : trans;
       var begun = false, begin = function () {
@@ -176,7 +183,8 @@
       var t = transOf(), style = opts.still ? 'cut' : t.style || 'cross', d = style === 'cut' ? 0 : t.time == null ? 0.6 : Number(t.time), half = d / 2;
       var ease = 's cubic-bezier(.4,0,.2,1) ';
       if (style === 'cross' && d > 0) return dissolve(container, build, how, d);
-      Array.prototype.forEach.call(container.children, function (old) {
+      var before = Array.prototype.slice.call(container.children); while (before.length > 2) bye(before.shift());
+      before.forEach(function (old) {
         if (old.dataset.gone) return;
         old.dataset.gone = '1'; old.style.zIndex = '1';
         if (style === 'fade') old.style.transition = 'opacity ' + half + ease + '0s';
@@ -185,7 +193,7 @@
         else old.style.transition = 'opacity ' + d + ease + '0s';
         if (style !== 'slide') old.style.opacity = '0';
         fadeSound(old, d);
-        setTimeout(function () { if (old.parentNode) old.remove(); }, d * 1000 + 80);
+        setTimeout(function () { bye(old); }, d * 1000 + 80);
       });
       if (!build) return null;
       var layer = el('div', '', container); layer.style.zIndex = '2'; build(layer);
@@ -437,7 +445,7 @@
     function refit() { if (view && keys.text) { var still = opts.still; refitting = !still; opts.still = true; keys.text = null; update(view); opts.still = still; refitting = false; } }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
     if (document.fonts && document.fonts.addEventListener) { var refitTimer = null; document.fonts.addEventListener('loadingdone', function () { clearTimeout(refitTimer); refitTimer = setTimeout(refit, 150); }); }
-    return { update: update, resize: resize, seam: function () { var box = bgs.querySelector(':scope > div:not([data-gone]) .st-bgfill'), v = box && box.querySelector('video'); if (box && box.seam) box.seam(); else if (v && isFinite(v.duration)) v.currentTime = Math.max(0, v.duration - 1.5); }, destroy: function () { window.removeEventListener('message', tubeNews); clearInterval(timer); host.innerHTML = ''; } };
+    return { update: update, resize: resize, seam: function () { var box = bgs.querySelector(':scope > div:not([data-gone]) .st-bgfill'), v = box && box.querySelector('video'); if (box && box.seam) box.seam(); else if (v && isFinite(v.duration)) v.currentTime = Math.max(0, v.duration - 1.5); }, destroy: function () { window.removeEventListener('message', tubeNews); clearInterval(timer); free(host); host.innerHTML = ''; } };
   }
   /** O que mostrar a partir do estado ao vivo; `which` = 0 para o slide atual, 1 para o próximo. */
   // Páginas vizinhas do PDF já ficam carregadas, para a troca ser imediata.
