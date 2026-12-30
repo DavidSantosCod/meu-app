@@ -174,8 +174,8 @@
     var end = function (shot) { if (over) return; over = true; clearTimeout(timer); if (video) { el.removeAttribute('src'); el.load(); } done(id, shot); }, timer = setTimeout(function () { end(''); }, 12000);
     var shoot = function () {
       try {
-        var w = el.videoWidth || el.naturalWidth || 160, h = el.videoHeight || el.naturalHeight || 90, c = document.createElement('canvas'), k = Math.max(160 / w, 90 / h); c.width = 160; c.height = 90;
-        c.getContext('2d').drawImage(el, (160 - w * k) / 2, (90 - h * k) / 2, w * k, h * k); end(c.toDataURL('image/jpeg', 0.75));
+        var w = el.videoWidth || el.naturalWidth || 160, h = el.videoHeight || el.naturalHeight || 90, c = document.createElement('canvas'), k = Math.max(320 / w, 180 / h); c.width = 320; c.height = 180;
+        c.getContext('2d').drawImage(el, (320 - w * k) / 2, (180 - h * k) / 2, w * k, h * k); end(c.toDataURL('image/jpeg', 0.75));
       } catch (e) { end(''); }
     };
     el.onerror = function () { end(''); };
@@ -406,13 +406,26 @@
     if (m && m.kind === 'youtube' && m.yt && m.yt.v) return '<span class="thumb"><img loading="lazy" src="https://i.ytimg.com/vi/' + esc(m.yt.v) + '/default.jpg"><em>▶</em></span>';
     return '<i style="min-width:18px;text-align:center">' + (ICON[item.spec.type] || '') + '</i>';
   }
+  /** Fundo do culto no cartão dele: a imagem, uma cena do vídeo, a cor ou o fundo animado. Uma miniatura de cada vez, guardada depois de pronta. */
+  var cardWait = [], cardAsked = {}, cardBusy = false;
+  function cardPicture(x) {
+    var bg = x.wall && x.wall.bg; if (!bg || bg.type === 'none') return '';
+    if (bg.type !== 'image' && bg.type !== 'video') return '<span class="cbg" style="background:' + Stage.swatch(bg) + '"></span>';
+    if (!bg.media) return '';
+    if (thumbs[bg.media] === undefined && !cardAsked[bg.media]) { cardAsked[bg.media] = 1; cardWait.push([bg.media, bg.type]); nextCard(); }
+    return thumbs[bg.media] ? '<span class="cbg" style="background-image:url(' + thumbs[bg.media] + ')"></span>' : '';
+  }
+  function nextCard() {
+    if (cardBusy || !cardWait.length) return; var x = cardWait.shift(); cardBusy = true;
+    makeThumb(x[0], x[1], function (id, shot) { cardBusy = false; thumbs[id] = shot; if (shot) renderRot(); nextCard(); });
+  }
   function renderRot() {
     if (!db) return;
     noticeAdded(); renderTabs(); if ($('qcn') && $('qcn').textContent !== cultoName()) $('qcn').textContent = cultoName();
     var plus = document.querySelector('#midhead [data-a="add-sel"]'); if (plus) plus.textContent = '＋ ' + cultoName();
     if (S && onBoard()) renderMid();
     var c = db.cultos, hint = 'Vazio. Use o botão ＋ nas listas (músicas, harpa, mídia) para montar a lista. Arraste para mudar a ordem; clique duplo projeta.';
-    var rotHtml = '<h4><span>CULTO ESCOLHIDO</span><button class="g" data-a="culto-board">Abrir lista grande</button></h4><div class="cultos">' + c.list.map(function (x) { var on = x.id === c.active, col = x.color || '#5d6d7e', when = cultoWhen(x); return '<button data-a="culto-pick" data-id="' + esc(x.id) + '" class="' + (on ? 'on' : '') + '" style="--cc:' + col + '" title="' + esc(x.name + (when ? ' — ' + when : '')) + '"><i>' + (x.icon || esc((x.name.replace(/^culto (de |da |do )?/i, '') || x.name).trim().charAt(0).toUpperCase())) + '</i><b>' + esc(x.name) + '</b><small>' + esc(when || 'sem dia marcado') + ' · ' + x.count + (x.count === 1 ? ' item' : ' itens') + '</small></button>'; }).join('') + '</div><div class="tools" style="display:flex;gap:4px;justify-content:flex-end"><button class="g" data-a="culto-dlg" data-m="new" title="Novo culto">＋ Novo</button><button class="g" data-a="culto-dlg" data-m="rename" title="Configurar o culto escolhido: nome, dias, semanas do mês, ícone e tela padrão">⚙ Configurar</button><button class="g" data-a="culto-del" title="Excluir este culto">🗑</button></div><h4><span>O QUE VAI SER PROJETADO</span><button class="g" data-a="attach" title="Pôr uma apresentação, um PDF ou um link nesta lista">📎 Anexar</button></h4>' + (db.roteiro.map(function (item) { return '<div class="row' + (addedIds.indexOf(item.id) >= 0 ? ' new' : '') + (itemLive(item) ? ' sel' : '') + '" draggable="true" data-a="rot" data-id="' + esc(item.id) + '">' + rotThumb(item) + '<b title="' + esc(item.title) + '">' + esc(item.title) + '</b><button class="g" data-a="rot-del" data-id="' + esc(item.id) + '">✕</button></div>'; }).join('') || '<p class="mu">' + hint + '</p>');
+    var rotHtml = '<h4><span>CULTO ESCOLHIDO</span><button class="g" data-a="culto-board">Abrir lista grande</button></h4><div class="cultos">' + c.list.map(function (x) { var on = x.id === c.active, col = x.color || '#5d6d7e', when = cultoWhen(x), pic = cardPicture(x); return '<button data-a="culto-pick" data-id="' + esc(x.id) + '" class="' + (on ? 'on' : '') + (pic ? ' pic' : '') + '" style="--cc:' + col + '" title="' + esc(x.name + (when ? ' — ' + when : '')) + '">' + pic + '<i>' + (x.icon || esc((x.name.replace(/^culto (de |da |do )?/i, '') || x.name).trim().charAt(0).toUpperCase())) + '</i><b>' + esc(x.name) + '</b><small>' + esc(when || 'sem dia marcado') + ' · ' + x.count + (x.count === 1 ? ' item' : ' itens') + '</small></button>'; }).join('') + '</div><div class="tools" style="display:flex;gap:4px;justify-content:flex-end"><button class="g" data-a="culto-dlg" data-m="new" title="Novo culto">＋ Novo</button><button class="g" data-a="culto-dlg" data-m="rename" title="Configurar o culto escolhido: nome, dias, semanas do mês, ícone e tela padrão">⚙ Configurar</button><button class="g" data-a="culto-del" title="Excluir este culto">🗑</button></div><h4><span>O QUE VAI SER PROJETADO</span><button class="g" data-a="attach" title="Pôr uma apresentação, um PDF ou um link nesta lista">📎 Anexar</button></h4>' + (db.roteiro.map(function (item) { return '<div class="row' + (addedIds.indexOf(item.id) >= 0 ? ' new' : '') + (itemLive(item) ? ' sel' : '') + '" draggable="true" data-a="rot" data-id="' + esc(item.id) + '">' + rotThumb(item) + '<b title="' + esc(item.title) + '">' + esc(item.title) + '</b><button class="g" data-a="rot-del" data-id="' + esc(item.id) + '">✕</button></div>'; }).join('') || '<p class="mu">' + hint + '</p>');
     // Só redesenha quando muda: as miniaturas de vídeo não ficam recarregando a cada atualização.
     if (rotHtml !== renderRot.last) { renderRot.last = rotHtml; $('rot').innerHTML = rotHtml; }
   }

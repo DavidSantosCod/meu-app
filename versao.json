@@ -1,7 +1,7 @@
 {
- "build": 44,
+ "build": 45,
  "file": "app.zip",
- "sha256": "eb6a443af72226f33ebf54a51f61f4de366f926c797ebc281f39b2ed24d0ce0c",
+ "sha256": "8a1c985b49d0b7e233951bb63248ca8153d403de8b5d226e689bedfa74dcfe4f",
  "date": "2026-12-30",
- "notes": "Lista de livros da Bíblia colorida, separada por grupo e com o nome completo."
+ "notes": "Cartões dos cultos mostram a imagem, o vídeo ou o fundo de cada um."
 }
