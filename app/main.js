@@ -214,6 +214,8 @@ function openSlides(url) {
   const win = slidesWin;
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.on('closed', () => { if (slidesWin === win) { slidesWin = null; if (!quitting && engine.live.ppt.kind === 'web') { engine.resetPpt(); engine.changed(); } } });
+  // Clicaram na tela dos slides: o Esc ali também encerra e volta para a tela do culto.
+  win.webContents.on('before-input-event', (event, input) => { if (input.type === 'keyDown' && input.key === 'Escape') { event.preventDefault(); engine.command('ppt.exit'); } });
   win.loadURL(url);
   win.showInactive(); if (operator) operator.focus();
 }
@@ -289,7 +291,7 @@ app.whenReady().then(async () => {
   try { log('--- abrindo, versão', JSON.parse(fs.readFileSync(path.join(__dirname, 'build.json'), 'utf8')).build, process.platform, 'electron', process.versions.electron, 'pasta', __dirname); log('monitores:', screen.getAllDisplays().map((d) => ({ id: d.id, bounds: d.bounds, escala: d.scaleFactor, principal: d.id === screen.getPrimaryDisplay().id }))); } catch (error) { log(error); }
   engine = new Engine({ dataDir: path.join(app.getPath('userData'), 'dados'), appDir: __dirname });
   const work = path.join(app.getPath('temp'), 'ds-projetor');
-  if (process.platform === 'win32') { try { engine.ppt = new PowerPoint(work); } catch (error) { console.error(error); } }
+  if (process.platform === 'win32') { try { engine.ppt = new PowerPoint(work); engine.ppt.panel = () => { try { return operator && !operator.isDestroyed() ? String(operator.getNativeWindowHandle().readUInt32LE(0)) : ''; } catch { return ''; } }; } catch (error) { console.error(error); } }
   engine.host = {
     displays,
     lyrics: openLyrics, lyricsImport: importLyrics, site: openSite,
@@ -365,11 +367,7 @@ app.whenReady().then(async () => {
   const autoCheck = () => { if (engine.db.settings.autoUpdate !== false) updater.check().catch(() => {}); };
   setTimeout(refreshShortcuts, 12000); setTimeout(autoCheck, 8000); setInterval(autoCheck, 6 * 3600 * 1000);
   // Acompanha o PowerPoint quando alguém troca o slide por lá (passador de slides, teclado).
-  setInterval(async () => {
-    const ppt = engine.live.ppt;
-    if (!engine.ppt || !ppt.active || ppt.busy || ppt.kind !== 'powerpoint') return;
-    try { const s = await engine.ppt.call('status'); if (!!s.running !== ppt.active || (s.slide || 0) !== ppt.slide || (s.total || 0) !== ppt.total) { Object.assign(ppt, { active: !!s.running, slide: s.slide || 0, total: s.total || 0 }); engine.changed(); } } catch { /* tenta de novo na próxima volta */ }
-  }, 1500);
+  setInterval(() => { engine.pptWatch(); }, 700);
   setInterval(() => { engine.streamStatus().catch(() => {}); }, 2500);
   app.on('second-instance', () => { if (operator) { if (operator.isMinimized()) operator.restore(); operator.focus(); } });
 });

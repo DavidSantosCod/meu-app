@@ -9,21 +9,45 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $script:app = $null; $script:pres = $null; $script:thumbs = 0
 function Send($o) { [Console]::Out.WriteLine(($o | ConvertTo-Json -Compress)); [Console]::Out.Flush() }
+# Devolve o teclado ao painel do operador, se a apresentacao estiver em outro monitor (com um monitor so, ela ficaria coberta).
+Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+public static class DsFoco {
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr p);
+  [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool on);
+  [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
+  [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+  [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+  public static bool Voltar(long painel, long show) {
+    IntPtr p = new IntPtr(painel), s = new IntPtr(show);
+    if (!IsWindow(p) || !IsWindow(s) || MonitorFromWindow(p, 2) == MonitorFromWindow(s, 2)) return false;
+    IntPtr f = GetForegroundWindow(); if (f == p) return true;
+    uint me = GetCurrentThreadId(), other = GetWindowThreadProcessId(f, IntPtr.Zero);
+    bool joined = other != 0 && other != me && AttachThreadInput(me, other, true);
+    bool ok = SetForegroundWindow(p);
+    if (joined) AttachThreadInput(me, other, false);
+    return ok;
+  }
+}
+'@
+function Back($panel, $show) { try { if ($panel) { [void][DsFoco]::Voltar([long]$panel, [long]$show) } } catch { } }
+function BackShow($panel) { try { $w = Win; if ($null -ne $w) { Start-Sleep -Milliseconds 250; Back $panel $w.HWND } } catch { } }
+function Outside { Get-Process | Where-Object { $_.MainWindowTitle -match 'Impress|Apresenta|Presenta|Slide' -and $_.ProcessName -notmatch 'DS-Projetor|electron|POWERPNT' } | Select-Object -First 1 }
 function App { if ($null -eq $script:app) { $script:app = New-Object -ComObject PowerPoint.Application }; $script:app }
 function Win { $a = App; if ($a.SlideShowWindows.Count -gt 0) { $a.SlideShowWindows.Item(1) } else { $null } }
+# O arquivo que nos abrimos e so de leitura: marcado como salvo, o PowerPoint nao pergunta se quer guardar ao sair.
+function Quiet { if ($null -ne $script:pres) { try { $script:pres.Saved = -1 } catch { } } }
 function Status {
+  Quiet
   $w = Win
   if ($null -ne $w) { $p = $w.Presentation; @{ running = $true; name = $p.Name; slide = $w.View.CurrentShowPosition; total = $p.Slides.Count; thumbs = $script:thumbs } }
   else { @{ running = $false; name = ''; slide = 0; total = 0; thumbs = $script:thumbs } }
 }
-function Thumbs($p, $dir) {
+function Clean($dir) {
   $script:thumbs = 0
-  try {
-    Get-ChildItem -LiteralPath $dir -Filter *.png | Remove-Item -Force
-    $h = [int](480 * $p.PageSetup.SlideHeight / $p.PageSetup.SlideWidth); $n = $p.Slides.Count
-    for ($i = 1; $i -le $n; $i++) { $p.Slides.Item($i).Export((Join-Path $dir "$i.png"), 'PNG', 480, $h) }
-    $script:thumbs = $n
-  } catch { }
+  try { Get-ChildItem -LiteralPath $dir -Filter *.png | Remove-Item -Force; Remove-Item -LiteralPath (Join-Path $dir 'textos.json') -Force } catch { }
 }
 function Texts($p, $dir) {
   try {
@@ -52,12 +76,12 @@ while ($true) {
     switch ($r.action) {
       'open' {
         $a = App
-        if ($a.SlideShowWindows.Count -gt 0) { $a.SlideShowWindows.Item(1).View.Exit() }
-        if ($null -ne $script:pres) { try { $script:pres.Close() } catch { }; $script:pres = $null }
+        Quiet; if ($a.SlideShowWindows.Count -gt 0) { $a.SlideShowWindows.Item(1).View.Exit() }
+        if ($null -ne $script:pres) { Quiet; try { $script:pres.Close() } catch { }; $script:pres = $null }
         $script:pres = $a.Presentations.Open([string]$r.arg, -1, 0, 0)
+        Clean $r.dir
         Show $script:pres
-        Texts $script:pres $r.dir
-        Thumbs $script:pres $r.dir
+        BackShow $r.panel
       }
       'attach' {
         try { $script:app = [Runtime.InteropServices.Marshal]::GetActiveObject('PowerPoint.Application') } catch { throw 'O PowerPoint nao esta aberto.' }
@@ -65,24 +89,29 @@ while ($true) {
           if ($script:app.Presentations.Count -eq 0) { throw 'Nenhuma apresentacao aberta no PowerPoint.' }
           Show $script:app.ActivePresentation
         }
-        Texts $script:app.SlideShowWindows.Item(1).Presentation $r.dir
-        Thumbs $script:app.SlideShowWindows.Item(1).Presentation $r.dir
+        Clean $r.dir
+        BackShow $r.panel
       }
+      # Textos e miniaturas vem depois, um pedido por vez, para os comandos de passar slide nao esperarem.
+      'texts' { $w = Win; if ($null -ne $w) { Texts $w.Presentation $r.dir } }
+      'thumb' { $w = Win; if ($null -ne $w) { $p = $w.Presentation; $n = [int]$r.arg; $h = [int](480 * $p.PageSetup.SlideHeight / $p.PageSetup.SlideWidth); $p.Slides.Item($n).Export((Join-Path $r.dir "$n.png"), 'PNG', 480, $h); $script:thumbs = $n } }
+      'alive' { $w = Outside; $data = @{ running = ($null -ne $w) } }
       'next' { $w = Win; if ($null -ne $w) { $w.View.Next() } }
       'prev' { $w = Win; if ($null -ne $w) { $w.View.Previous() } }
       'goto' { $w = Win; if ($null -ne $w) { $w.View.GotoSlide([int]$r.arg) } }
       'close' {
-        $w = Win; if ($null -ne $w) { $w.View.Exit() }
-        if ($null -ne $script:pres) { try { $script:pres.Close() } catch { }; $script:pres = $null }
+        Quiet; $w = Win; if ($null -ne $w) { $w.View.Exit() }
+        if ($null -ne $script:pres) { Quiet; try { $script:pres.Close() } catch { }; $script:pres = $null }
         $script:thumbs = 0
       }
       'status' { }
       'sendkey' {
-        $w = Get-Process | Where-Object { $_.MainWindowTitle -match 'Impress|Apresenta|Presenta|Slide' -and $_.ProcessName -notmatch 'DS-Projetor|electron|POWERPNT' } | Select-Object -First 1
+        $w = Outside
         if ($null -eq $w) { throw 'Nao encontrei a janela da apresentacao. Deixe a apresentacao em tela cheia no outro programa.' }
         $shell = New-Object -ComObject WScript.Shell
         [void]$shell.AppActivate($w.Id); Start-Sleep -Milliseconds 150
-        if ($r.arg -eq 'prev') { $shell.SendKeys('{PGUP}') } else { $shell.SendKeys('{PGDN}') }
+        if ($r.arg -eq 'prev') { $shell.SendKeys('{PGUP}') } elseif ($r.arg -eq 'esc') { $shell.SendKeys('{ESC}') } else { $shell.SendKeys('{PGDN}') }
+        Start-Sleep -Milliseconds 80; Back $r.panel $w.MainWindowHandle
         $data = @{ running = $true; name = $w.MainWindowTitle }
       }
       'soffice' {
@@ -138,7 +167,7 @@ class PowerPoint {
       const id = this.nextId++;
       const timer = setTimeout(() => { this.waiting.delete(id); reject(new Error(this.late)); }, this.slow.includes(action) ? this.slowMs : 15000);
       this.waiting.set(id, { resolve, reject, timer });
-      try { this.proc.stdin.write(Buffer.from(JSON.stringify({ id, action, arg: arg == null ? '' : arg, dir: this.dir }), 'utf8').toString('base64') + '\n'); } catch { clearTimeout(timer); this.waiting.delete(id); reject(new Error('A ligação com o PowerPoint caiu. Tente de novo.')); }
+      try { this.proc.stdin.write(Buffer.from(JSON.stringify({ id, action, arg: arg == null ? '' : arg, dir: this.dir, panel: this.panel ? this.panel() : '' }), 'utf8').toString('base64') + '\n'); } catch { clearTimeout(timer); this.waiting.delete(id); reject(new Error('A ligação com o PowerPoint caiu. Tente de novo.')); }
     });
   }
   stop() { if (this.proc) { try { this.proc.stdin.end(); this.proc.kill(); } catch { /* já fechou */ } this.proc = null; } }

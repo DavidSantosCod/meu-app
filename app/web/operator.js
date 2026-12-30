@@ -23,6 +23,14 @@
   function loadHost() { return DS.get('/api/host').then(function (h) { if (!h.error) host = h; }); }
   /** Quem projetou a partir da lista grande do culto volta para ela, no mesmo ponto, ao sair da projeção. */
   var fromBoard = true, boardTop = 0, lastRot = '';
+  /** Um versículo, hino ou música por cima da apresentação? */
+  function overShow() { return S.ppt.active && S.ppt.kind !== 'stream' && S.mode !== 'hide' && !!S.deck && /^(bible|song|hymn|text)$/.test(S.deck.type); }
+  /** Esc: com um versículo por cima da apresentação, volta para ela; com a própria apresentação na tela, encerra. Nos dois casos sai sempre algo certo na projeção. */
+  function escape() {
+    if (overShow()) { setMode('hide'); return; }
+    if (S.ppt.active && S.ppt.kind !== 'stream') DS.cmd('ppt.exit');
+    goHome();
+  }
   function goHome() {
     DS.cmd('home');
     if (!fromBoard) return;
@@ -390,11 +398,12 @@
     $('bar').innerHTML = '<button class="p" data-a="project-now" title="Coloca no ar o item escolhido">▶ Projetar<kbd>F5</kbd></button><button class="nav" data-a="cmd" data-c="prev">◀<kbd>←</kbd></button><button class="nav" data-a="cmd" data-c="next">▶<kbd>→</kbd></button><button data-a="cmd" data-c="home" title="Tira a letra e deixa a tela padrão do culto">Tela do culto<kbd>' + (ppt ? 'T' : 'Esc') + '</kbd></button><button data-a="qt" class="' + (qt ? 'on' : '') + '" title="Mudar letra, cor e fundo com a projeção no ar">🎨 Ajustar<kbd>V</kbd></button><div class="sp"></div>' +
       (S.deck && S.deck.type === 'bible' && db ? '<select id="livever" title="Trocar a versão do versículo que está no ar">' + db.versions.map(function (x) { return opt(x.k, x.a, S.deck.spec.v); }).join('') + '</select>' : '') +
       (S.deck && (S.deck.type === 'song' || S.deck.type === 'hymn') ? '<button data-a="live-edit" title="Corrigir a letra que está no ar; ao salvar, a projeção atualiza na hora">✎ Letra</button><button data-a="cmd" data-c="chorus" title="Vai para o coro; no fim dele, a seta segue para a próxima estrofe"' + (S.deck.slides.some(function (x) { return x.chorus; }) ? ' class="p"' : '') + '>🎵 Coro<kbd>R</kbd></button>' : '') +
+      (ppt ? '<button class="w" data-a="show-exit" title="Encerra a apresentação e volta para a tela do culto">✕ Encerrar apresentação' + (overShow() ? '' : '<kbd>Esc</kbd>') + '</button>' : '') +
       (stream ? streamButtons().replace('<div class="mctl">', '').replace(/<\/div>$/, '') : '') +
       (S.pdf && !(S.deck && S.deck.type === 'pdf') ? '<button class="p" data-a="cmd" data-c="pdf.back" title="Volta ao PDF na página em que estava">↩ Voltar ao PDF · pág. ' + (S.pdf.index + 1) + '<kbd>P</kbd></button><button class="g" data-a="cmd" data-c="pdf.forget" title="Terminei com o PDF: tirar este botão">✕</button>' : '') +
       (video ? '<button data-a="video" data-do="' + (v.playing ? 'pause' : 'play') + '">' + (v.playing ? '⏸ Pausar' : '▶ Tocar') + '</button><button data-a="video" data-do="restart" title="Volta ao começo">⟲ Reiniciar</button><button data-a="video" data-do="stop" title="Para e volta ao começo">⏹ Parar</button><button data-a="video-loop" class="' + (v.loop ? 'on' : '') + '" title="Repetir sem parar">🔁 Loop</button><span title="Volume">🔊</span><input type="range" id="vol" min="0" max="1" step="0.05" value="' + v.volume + '" title="Volume" style="width:90px"><div class="sp"></div>' : '') +
       (cur && cur.media && cur.media.kind !== 'youtube' && cur.media.kind !== 'audio' ? fitButtons(cur.media.id, cur.media.fit) : '') +
-      [['show', 'Mostrar', 'M'], ['clear', 'Tirar letra', 'C'], ['black', 'Tela preta', 'B'], ['hide', stream ? 'Voltar: ' + esc(S.ppt.file) : ppt ? 'Voltar ao PPT' : 'Esconder', ppt ? 'Esc' : 'H']].map(function (m) { return '<button data-a="mode" data-m="' + m[0] + '" class="' + (S.mode === m[0] ? 'on' : '') + '">' + m[1] + '<kbd>' + m[2] + '</kbd></button>'; }).join('');
+      [['show', 'Mostrar', 'M'], ['clear', 'Tirar letra', 'C'], ['black', 'Tela preta', 'B'], ['hide', stream ? 'Voltar: ' + esc(S.ppt.file) : ppt ? 'Voltar ao PPT' : 'Esconder', overShow() ? 'Esc' : 'H']].map(function (m) { return '<button data-a="mode" data-m="' + m[0] + '" class="' + (S.mode === m[0] ? 'on' : '') + '">' + m[1] + '<kbd>' + m[2] + '</kbd></button>'; }).join('');
     $('livemode').textContent = { show: S.deck && S.intro ? '· só o fundo (→ mostra a letra)' : '', clear: '· sem letra', black: '· tela preta', hide: stream ? '· ' + S.ppt.file + ' na tela' : ppt ? '· PowerPoint na tela' : '· escondido' }[S.mode];
   }
   /** Miniatura do item do culto: imagem e vídeo mostram o próprio conteúdo; o resto, o ícone do tipo. */
@@ -888,6 +897,7 @@
     dlg: function (el) { ({ phone: phoneDlg, theme: function () { themeDlg(); }, config: configDlg })[el.dataset.d](); },
     close: closeDlg,
     'project-now': projectNow,
+    'show-exit': function () { DS.cmd('ppt.exit'); goHome(); },
     'loop-see': function () { if (dlg && dlg.stage) dlg.stage.seam(); },
     'update-check': function (el) { el.disabled = true; el.textContent = 'Procurando…'; DS.cmd('update.check').then(function (r) { el.disabled = false; el.textContent = 'Procurar atualização agora'; if (r.message) toast(r.message); loadHost().then(renderHead); }); },
     'update-restart': function () { if (confirm('Reiniciar o programa agora para usar a versão nova? A projeção fecha por alguns segundos.')) DS.cmd('update.restart'); },
@@ -1140,7 +1150,7 @@
     if (k === ' ' && S.ppt.active && S.ppt.kind === 'stream' && S.mode === 'hide') { e.preventDefault(); DS.cmd('stream.media'); return; }
     if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ') { e.preventDefault(); DS.cmd('next'); }
     else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') { e.preventDefault(); DS.cmd('prev'); }
-    else if (k === 'Escape') { if (S.ppt.active && S.ppt.kind !== 'stream') setMode('hide'); else goHome(); }
+    else if (k === 'Escape') escape();
     else if (k === 'h' || k === 'H') setMode(S.mode === 'hide' && !S.ppt.active ? 'show' : 'hide');
     else if (k === 't' || k === 'T') goHome();
     else if ((k === 'r' || k === 'R') && S.deck) DS.cmd('chorus');

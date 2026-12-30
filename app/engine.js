@@ -659,7 +659,31 @@ class Engine extends EventEmitter {
     });
     return out;
   }
-  resetPpt() { Object.assign(this.live.ppt, { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, media: '', playing: false, item: '' }); }
+  /** Terminou a apresentação: além de esquecer dela, a projeção volta a aparecer (com a tela do culto, se não houver letra no ar). */
+  resetPpt() { this.pptScan = (this.pptScan || 0) + 1; if (this.live.mode === 'hide') this.live.mode = 'show'; Object.assign(this.live.ppt, { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, media: '', playing: false, item: '', seen: false }); }
+  /** A pessoa saiu pelo próprio PowerPoint (Esc, fim dos slides, janela fechada). */
+  pptEnded() { const own = this.live.ppt.kind === 'powerpoint'; this.resetPpt(); this.live.ppt.error = ''; this.changed(); if (own && this.ppt) this.ppt.call('close').catch(() => {}); }
+  /** De tempos em tempos: em que slide está e se a apresentação ainda está na tela. */
+  async pptWatch() {
+    const ppt = this.live.ppt; if (!this.ppt || !ppt.active || ppt.busy || this.pptAsking || (ppt.kind !== 'powerpoint' && ppt.kind !== 'keys')) return;
+    this.pptAsking = true;
+    try {
+      const kind = ppt.kind, s = await this.ppt.call(kind === 'keys' ? 'alive' : 'status');
+      if (!ppt.active || ppt.busy || ppt.kind !== kind) return;
+      if (kind === 'keys') { if (s.running) ppt.seen = true; else if (ppt.seen) this.pptEnded(); return; }
+      if (!s.running) { this.pptEnded(); return; }
+      if ((s.slide || 0) !== ppt.slide || (s.total || 0) !== ppt.total) { ppt.slide = s.slide || 0; ppt.total = s.total || 0; this.changed(); }
+    } catch { /* tenta de novo na próxima volta */ } finally { this.pptAsking = false; }
+  }
+  /** Textos (para achar versículos) e miniaturas, depois que a apresentação já está na tela. */
+  async pptScanAll() {
+    const turn = this.pptScan = (this.pptScan || 0) + 1, ppt = this.live.ppt, go = () => turn === this.pptScan && ppt.active && ppt.kind === 'powerpoint';
+    try {
+      await this.ppt.call('texts'); if (!go()) return;
+      try { ppt.refs = this.findRefs(JSON.parse(fs.readFileSync(path.join(this.ppt.dir, 'textos.json'), 'utf8').replace(/^\ufeff/, '')).t || []); this.changed(); } catch { /* sem texto extraído */ }
+      for (let n = 1; n <= ppt.total && go(); n++) { await this.ppt.call('thumb', n); if (!go()) return; ppt.thumbs = n; if (n % 3 === 0 || n === ppt.total) this.changed(); }
+    } catch { /* a apresentação foi fechada no meio */ }
+  }
   /* ---------- streamings no navegador do computador ---------- */
   /** Abre (ou volta para) o streaming na tela do projetor. A projeção só sai da frente depois que a janela está no lugar. */
   async streamOpen(media) {
@@ -714,7 +738,7 @@ class Engine extends EventEmitter {
       if (action === 'close') { if (this.host.slidesClose) this.host.slidesClose(); this.resetPpt(); this.changed(); }
       return { ok: true };
     }
-    if (kind === 'keys' && ppt.active && !move) { if (action === 'close') { this.resetPpt(); this.changed(); } if (action !== 'open' && action !== 'attach' && action !== 'soffice') return { ok: true }; }
+    if (kind === 'keys' && ppt.active && !move) { if (action === 'close') { this.resetPpt(); this.changed(); if (this.ppt) this.ppt.call('sendkey', 'esc').catch(() => {}); } if (action !== 'open' && action !== 'attach' && action !== 'soffice') return { ok: true }; }
     if (!this.ppt) { ppt.error = 'O controle de apresentações só funciona no aplicativo do Windows.'; this.changed(); return { error: ppt.error }; }
     const keys = kind === 'keys' && ppt.active && move;
     ppt.busy = true; this.changed();
@@ -726,7 +750,7 @@ class Engine extends EventEmitter {
       if (action === 'open') ppt.path = String(arg || ''); else if (action === 'attach') ppt.path = '';
       if (action === 'close') this.resetPpt();
       else Object.assign(ppt, { kind: 'powerpoint', active: !!result.running, file: result.name || ppt.file, slide: result.slide || 0, total: result.total || 0, thumbs: result.thumbs != null ? result.thumbs : ppt.thumbs });
-      if (action === 'open' || action === 'attach') { let texts = []; try { texts = JSON.parse(fs.readFileSync(path.join(this.ppt.dir, 'textos.json'), 'utf8').replace(/^\ufeff/, '')).t || []; } catch { /* sem texto extraído */ } ppt.refs = this.findRefs(texts); }
+      if (action === 'open' || action === 'attach') { ppt.refs = {}; if (ppt.active) setTimeout(() => this.pptScanAll(), 50); }
       if ((action === 'open' || action === 'attach') && ppt.active) this.live.mode = 'hide';
       if (!ppt.active && this.live.mode === 'hide' && action !== 'close' && action !== 'status') ppt.error = 'A apresentação não está em modo de exibição.';
       return result;
@@ -1221,6 +1245,8 @@ class Engine extends EventEmitter {
       case 'ppt.goto': return this.pptCall('goto', parseInt(a.slide, 10) || 1);
       case 'ppt.status': return this.pptCall('status');
       case 'ppt.close': return this.pptCall('close');
+      // Esc: encerra a apresentação e deixa a tela do culto. A tela do culto entra primeiro, para a igreja não ver o PowerPoint fechando.
+      case 'ppt.exit': live.deck = null; live.index = -1; live.raffle = null; live.video.playing = false; live.mode = 'show'; this.changed(); await new Promise((r) => setTimeout(r, 350)); return this.pptCall('close');
       case 'stream.media': return live.ppt.active && live.ppt.kind === 'stream' ? this.streamCall(['play', 'pause'].includes(a.do) ? a.do : 'toggle') : { ok: true };
       case 'ppt.back': if (live.ppt.active && live.ppt.kind === 'stream') { await this.host.stream('top').catch(() => {}); live.mode = 'hide'; live.raffle = null; this.changed(); return this.streamCall('play'); } live.mode = 'hide'; live.raffle = null; this.changed(); return this.ppt ? this.pptCall('status') : { ok: true };
 
