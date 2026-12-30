@@ -7,6 +7,7 @@ const { EventEmitter } = require('node:events');
 const Core = require('./web/core.js');
 const { Fonts } = require('./fonts');
 const { Backup } = require('./backup.js');
+const { History } = require('./history.js');
 const { parseStream, playUrl, titleOf } = require('./stream.js');
 
 const BIBLES = [
@@ -29,7 +30,7 @@ const defaultThemes = {
   text: { ...baseTheme, bg: { ...baseTheme.bg, id: 'midnight' }, anim: 'fade' },
 };
 const DATA_FOLDER = 'DS-Projetor dados';
-const LIBRARY = ['songs', 'hymns', 'media', 'themes', 'roteiro', 'raffle', 'bibles', 'presets', 'styles', 'cultos', 'alerts', 'names', 'fits', 'sounds', 'pdfs'];
+const LIBRARY = ['songs', 'hymns', 'media', 'themes', 'roteiro', 'raffle', 'bibles', 'presets', 'styles', 'cultos', 'alerts', 'names', 'fits', 'sounds', 'pdfs', 'history'];
 const VOICES = ['Todos', 'Homens', 'Mulheres', 'Crianças', 'Adolescentes', 'Jovens', 'Solo'];
 const DEFAULT_ALERTS = [
   { id: 'carro', name: 'Carro no estacionamento', text: 'Veículo {modelo}, placa {placa}: favor procurar o diácono no estacionamento.' },
@@ -166,6 +167,7 @@ class Engine extends EventEmitter {
     if (!fs.existsSync(this.file('settings'))) this.flush('settings'); // guarda a senha do controle sorteada na primeira vez
     this.live = { seq: 0, mode: 'show', deck: null, index: -1, alert: '', alertStage: '', voice: '', timer: null, countdown: null, alertPos: this.db.settings.alertPos === 'top' ? 'top' : 'bottom', stageMsg: '', raffle: null, audio: null, pdf: null, video: { playing: false, t0: 0, pos: 0, loop: false, volume: 1, base: { volume: 1, loop: false } }, ppt: { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, error: '', busy: false } };
     this.host = { pick: async () => [], displays: () => [], addresses: () => [], lyrics: null };
+    this.history = new History(this);
     this.fonts = new Fonts(() => this.libDir); this.backup = new Backup(this);
     this.ppt = null; this.bibleCache = new Map(); this.indexCache = new Map();
     this.openToday(); this.updateWall();
@@ -213,7 +215,7 @@ class Engine extends EventEmitter {
     Object.assign(db, {
       songs: this.read('songs', []), hymns: this.read('hymns', []), media: this.read('media', []), themes: { ...defaultThemes, ...this.read('themes', {}) }, roteiro: this.read('roteiro', []),
       raffle: { names: '', from: 1, to: 100, source: 'names', norepeat: true, anim: 'roll', dur: 5, history: [], ...this.read('raffle', {}) }, bibles: this.read('bibles', []), presets: this.read('presets', []), styles: this.read('styles', {}),
-      cultos: { active: '', list: [], ...this.read('cultos', {}) }, alerts: this.read('alerts', null) || DEFAULT_ALERTS.map((x) => ({ ...x })), names: this.read('names', {}), fits: this.read('fits', {}), sounds: this.read('sounds', {}), pdfs: this.read('pdfs', []),
+      cultos: { active: '', list: [], ...this.read('cultos', {}) }, alerts: this.read('alerts', null) || DEFAULT_ALERTS.map((x) => ({ ...x })), names: this.read('names', {}), fits: this.read('fits', {}), sounds: this.read('sounds', {}), history: this.read('history', []), pdfs: this.read('pdfs', []),
     });
     // A segunda versão lado a lado saiu do painel (a troca é pelos botões): quem estava com ela ligada volta para uma só, uma única vez.
     if (this.db.settings.oneBible !== 1) { this.db.settings.oneBible = 1; this.db.settings.bible2 = ''; this.save('settings'); }
@@ -626,6 +628,7 @@ class Engine extends EventEmitter {
     const live = this.live;
     if (live.intro && (!live.deck || live.index >= 0 || !live.deck.slides.length)) live.intro = null;
     if (live.intro) live.intro.at = Math.max(0, Math.min(live.intro.at, live.deck.slides.length - 1));
+    if (this.history) this.history.track();
     this.markPdf(); this.live.seq++; this.emit('state'); }
   /** O que o palco mostra quando não há nada no ar: preto, o fundo do culto ou uma imagem (ou vídeo) escolhida. */
   stageIdle() {
@@ -636,7 +639,7 @@ class Engine extends EventEmitter {
   summary() {
     const s = this.db.settings;
     return {
-      songs: this.db.songs.map((x) => ({ id: x.id, title: x.title, artist: x.artist || '' })).sort((a, b) => a.title.localeCompare(b.title, 'pt')),
+      sung: this.history ? this.history.lastSung() : {}, songs: this.db.songs.map((x) => ({ id: x.id, title: x.title, artist: x.artist || '' })).sort((a, b) => a.title.localeCompare(b.title, 'pt')),
       hymns: this.db.hymns.map((h) => ({ n: h.n, t: h.t })), media: this.mediaList().map((m) => ({ id: m.id, name: m.name, file: m.file || '', kind: m.kind, sound: this.db.sounds[m.id], yt: m.yt, service: m.service, dir: m.dir || '', auto: !!m.auto, own: !!m.local, missing: !m.auto && m.kind !== 'youtube' && m.kind !== 'stream' && !fs.existsSync(m.path) })),
       cultos: { active: this.db.cultos.active, list: this.db.cultos.list.map((c) => ({ id: c.id, name: c.name, count: c.items.length, days: c.days || [], weeks: c.weeks || [], icon: c.icon || '', color: c.color || '', time: c.time || '', wall: c.wall || null })) }, presets: this.db.presets, styles: this.db.styles, alerts: this.db.alerts,
       fonts: this.fonts.families(), pdfs: this.db.pdfs.map((p) => ({ id: p.id, name: p.name, pages: p.pages })),
@@ -1158,6 +1161,19 @@ class Engine extends EventEmitter {
         if (gone && gone.local === 'midias/' + gone.id + '/' + path.basename(gone.path)) fs.rm(path.join(this.libDir, 'midias', gone.id), { recursive: true, force: true, maxRetries: 5, retryDelay: 400 }, () => {});
         if ((db.settings.cuts || []).includes(a.id)) { db.settings.cuts = db.settings.cuts.filter((id) => id !== a.id); this.save('settings'); }
         return { ok: true };
+      }
+      case 'history.get': return { ok: true, list: this.history.get(), report: db.settings.report || {} };
+      case 'history.drop': return { ok: true, gone: this.history.drop(str(a.date, 10), str(a.culto, 40)) };
+      case 'report.save': {
+        const r = db.settings.report || (db.settings.report = {});
+        for (const k of ['open', 'close', 'sign', 'draft', 'title', 'preacher']) if (typeof a[k] === 'string') r[k] = str(a[k], 2000);
+        this.save('settings'); return { ok: true };
+      }
+      case 'report.whats': {
+        // O WhatsApp abre no navegador do computador. Texto comprido demais para o endereço vai pela área de transferência.
+        if (!this.host.web) return { error: 'Abrir o WhatsApp só funciona no aplicativo do Windows. Use Copiar.' };
+        const link = 'https://wa.me/?text=' + encodeURIComponent(str(a.text, 8000)), fits = link.length < 1900;
+        this.host.web(fits ? link : 'https://web.whatsapp.com/'); return { ok: true, paste: !fits };
       }
       case 'news.seen': if (db.settings.seenBuild !== this.build) { db.settings.seenBuild = this.build; this.save('settings'); } return { ok: true };
       // Atalhos da barra de cima: até 12 mídias que ficam sempre à mão.

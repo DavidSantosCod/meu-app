@@ -297,6 +297,7 @@ app.whenReady().then(async () => {
   engine.host = {
     displays,
     lyrics: openLyrics, lyricsImport: importLyrics, site: openSite,
+    web: (url) => { if (/^https:\/\/(wa\.me|web\.whatsapp\.com)\//.test(url)) shell.openExternal(url).catch((error) => log('whatsapp', error.message)); },
     update: () => updater ? updater.check() : { error: 'Atualização indisponível nesta execução.' }, updateInfo: () => updater ? updater.info() : { build: 0, ready: 0 },
     restart: () => { quitting = true; engine.flushAll(); app.relaunch(); app.quit(); },
     slides: openSlides, slidesKey, slidesClose: () => { if (slidesWin && !slidesWin.isDestroyed()) { const old = slidesWin; slidesWin = null; old.destroy(); } },

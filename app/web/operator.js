@@ -85,6 +85,70 @@
       DS.cmd('news.seen');
     }).catch(function () { /* sem o arquivo: abre normalmente */ });
   }
+  /* ---------- histórico e resumo do culto ---------- */
+  function daysAgo(time) { var a = new Date(), b = new Date(time); return Math.round((new Date(a.getFullYear(), a.getMonth(), a.getDate()) - new Date(b.getFullYear(), b.getMonth(), b.getDate())) / 86400000); }
+  function agoText(n) { return n <= 0 ? 'hoje' : n === 1 ? 'ontem' : 'há ' + n + ' dias'; }
+  /** Etiqueta na lista: cantada nos últimos 60 dias. */
+  function sungTag(key) { var t = (db.sung || {})[key], n = t ? daysAgo(t) : 99; return n > 60 ? '' : '<small class="sung" title="Cantada pela última vez em ' + new Date(t).toLocaleDateString('pt-BR') + '">' + agoText(n) + '</small>'; }
+  function historyDlg() {
+    DS.cmd('history.get').then(function (r) {
+      if (!r.ok) return;
+      var d = openDlg('<h3><span>🕘 Histórico</span><button class="g" data-a="close">✕</button></h3><div class="body"><div class="tools"><select id="hi-type">' + opt('song', 'Músicas', 'song') + opt('hymn', 'Harpa', '') + '</select><select id="hi-time">' + opt('30', 'Últimos 30 dias', '90') + opt('90', 'Últimos 3 meses', '90') + opt('180', 'Últimos 6 meses', '90') + opt('365', 'Último ano', '90') + opt('9999', 'Tudo', '90') + '</select><select id="hi-sort">' + opt('n', 'Mais cantadas primeiro', 'n') + opt('t', 'Mais recentes primeiro', 'n') + opt('old', 'Há mais tempo sem cantar', 'n') + '</select></div><div id="hi-list"></div></div>');
+      d.change = d.input = function () {
+        var type = $('hi-type').value, limit = +$('hi-time').value, sort = $('hi-sort').value, map = {};
+        r.list.forEach(function (x) { if (x.type !== type || x.secs < 20 || daysAgo(x.end) > limit) return; var m = map[x.ref] || (map[x.ref] = { title: x.title, artist: x.artist, n: 0, t: 0, where: '' }); m.n++; if (x.end > m.t) { m.t = x.end; m.title = x.title; m.where = x.name; } });
+        var rows = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return sort === 'n' ? b.n - a.n || b.t - a.t : sort === 't' ? b.t - a.t : a.t - b.t; });
+        $('hi-list').innerHTML = rows.length ? '<table class="hist"><tr><th>' + (type === 'song' ? 'Música' : 'Hino') + '</th><th>Cultos</th><th>Última vez</th></tr>' + rows.map(function (x) { return '<tr><td><b>' + esc(x.title) + '</b>' + (x.artist ? ' <small>' + esc(x.artist) + '</small>' : '') + '</td><td>' + x.n + '</td><td>' + new Date(x.t).toLocaleDateString('pt-BR') + ' · ' + agoText(daysAgo(x.t)) + '<small> · ' + esc(x.where) + '</small></td></tr>'; }).join('') + '</table>' : '<p class="mu" style="line-height:1.6">Nada neste período. O histórico começou na versão 60: a partir dela, o que ficar pelo menos 20 segundos na projeção entra aqui sozinho.</p>';
+      };
+      d.input();
+    });
+  }
+  var rep = null;
+  function reportDlg() {
+    DS.cmd('history.get').then(function (r) {
+      if (!r.ok) return;
+      var map = {}, groups = [], now = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }, today = now.getFullYear() + '-' + p(now.getMonth() + 1) + '-' + p(now.getDate());
+      r.list.forEach(function (x) { var k = x.date + '|' + x.culto; if (!map[k]) groups.push(map[k] = { key: k, date: x.date, culto: x.culto, name: x.name, items: [], end: 0 }); map[k].items.push(x); map[k].name = x.name; map[k].end = Math.max(map[k].end, x.end); });
+      groups.sort(function (a, b) { return b.end - a.end; });
+      // Sem projeção registrada, dá para montar pela lista do culto aberto.
+      var plan = { key: 'plan', date: today, culto: '', name: cultoName(), plan: true, items: db.roteiro.filter(function (x) { return /^(song|hymn|bible)$/.test(x.spec.type); }).map(function (x) {
+        var s = x.spec, song = s.type === 'song' && db.songs.filter(function (y) { return y.id === s.id; })[0], from = s.from != null ? s.from : x.index || 0, verses = [];
+        if (s.type === 'bible') for (var v = from; v <= (s.to != null ? s.to : from); v++) verses.push(v + 1);
+        return { id: x.id, type: s.type, title: s.type === 'bible' ? db.books[s.b].n + ' ' + (s.c + 1) : x.title, artist: song ? song.artist || '' : '', verses: verses, secs: 999, at: 0 };
+      }) };
+      var saved = r.report || {}, ready = groups.filter(function (g) { return daysAgo(g.end) <= 1 && g.items.some(function (x) { return x.secs >= 20; }); })[0];
+      rep = { groups: groups, plan: plan, open: saved.open || Report.OPEN[0], close: saved.close || Report.CLOSE[0], sign: saved.sign == null ? 'Equipe de Multimídia' : saved.sign, saved: saved, at: null };
+      openDlg('<h3><span>📝 Resumo do culto</span><button class="g" data-a="close">✕</button></h3><div class="body rep"><div class="repform"><label class="f"><span>Culto</span><select id="re-culto" style="flex:1">' + groups.slice(0, 60).map(function (g) { var d = g.date.split('-'); return opt(g.key, d[2] + '/' + d[1] + '/' + d[0] + ' · ' + g.name + (g.date === today ? ' (hoje)' : ''), ready ? ready.key : ''); }).join('') + opt('plan', 'Pela lista do culto aberto: ' + cultoName(), ready ? '' : 'plan') + '</select></label><div id="re-items"></div><h5>Palavra central</h5><label class="f"><span>Tema</span><input id="re-title" style="flex:1" placeholder="Título da mensagem"></label><label class="f"><span>Quem pregou</span><input id="re-who" style="flex:1" placeholder="Opcional"></label><h5>Mensagem do início <button class="g" data-a="re-other" data-k="open">↻ Outra</button></h5><textarea id="re-open" rows="4"></textarea><h5>Mensagem do final <button class="g" data-a="re-other" data-k="close">↻ Outra</button></h5><textarea id="re-close" rows="4"></textarea><label class="f"><span>Assinatura</span><input id="re-sign" style="flex:1"></label></div><div class="repview"><h5>Texto pronto</h5><textarea id="re-text" spellcheck="true"></textarea><p class="mu">Dá para corrigir direto aqui. Mudar algo do lado esquerdo monta o texto de novo.</p></div></div><div class="foot"><button class="g" data-a="re-drop" id="re-drop">🗑 Apagar este registro</button><span style="flex:1"></span><button data-a="re-copy">📋 Copiar</button><button class="p" data-a="re-whats">Enviar no WhatsApp</button></div>').input = function (t) {
+        if (t.id === 're-culto') { reportPick(); return; }
+        if (t.id === 're-text') return;
+        var item = t.dataset.it && rep.at.items[+t.dataset.it]; if (item) item.role = t.type === 'checkbox' ? (t.checked ? 'in' : '') : t.value;
+        reportText();
+      };
+      $('re-open').value = rep.open; $('re-close').value = rep.close; $('re-sign').value = rep.sign;
+      reportPick();
+    });
+  }
+  function reportPick() {
+    var g = $('re-culto').value === 'plan' ? rep.plan : rep.groups.filter(function (x) { return x.key === $('re-culto').value; })[0], seen = 0; rep.at = g; rep.drop = 0;
+    var reads = g.items.filter(function (x) { return x.type === 'bible' && x.secs >= 5; }).length;
+    // Primeira leitura: introdutória; a segunda: texto base. Com uma só, é o texto base. A pessoa troca se for diferente.
+    g.items.forEach(function (x) { if (x.role != null) return; if (x.type !== 'bible') { x.role = x.secs >= 20 ? 'in' : ''; return; } if (x.secs < 5) { x.role = ''; return; } seen++; x.role = reads === 1 ? 'main' : seen === 1 ? 'intro' : seen === 2 ? 'main' : 'other'; });
+    var time = function (x) { return x.at ? '<small>' + new Date(x.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' · ' + (x.secs < 60 ? Math.round(x.secs) + ' s' : Math.round(x.secs / 60) + ' min') + '</small>' : ''; };
+    var group = function (type, head, none) { var h = ''; g.items.forEach(function (x, i) { if (x.type !== type) return; h += type === 'bible' ? '<div class="reit"><b>' + esc(Report.refOf(x)) + '</b>' + time(x) + '<select data-it="' + i + '">' + opt('intro', 'Leitura introdutória', x.role) + opt('main', 'Texto base da palavra', x.role) + opt('other', 'Outra passagem', x.role) + opt('', 'Não colocar', x.role) + '</select></div>' : '<label class="reit"><input type="checkbox" data-it="' + i + '"' + (x.role ? ' checked' : '') + '><b>' + esc(x.title) + '</b>' + time(x) + '</label>'; }); return '<h5>' + head + '</h5>' + (h || '<p class="mu">' + none + '</p>'); };
+    $('re-items').innerHTML = (g.plan ? '<p class="mu">Montado pela <b>lista do culto</b>, não pelo que foi projetado.</p>' : '') + group('song', 'Louvores', 'Nenhum louvor registrado.') + group('hymn', 'Harpa Cristã', 'Nenhum hino registrado.') + group('bible', 'Leituras', 'Nenhuma leitura registrada.');
+    var mine = rep.saved.draft === g.key; $('re-title').value = mine ? rep.saved.title || '' : ''; $('re-who').value = mine ? rep.saved.preacher || '' : '';
+    $('re-drop').style.display = g.plan ? 'none' : ''; $('re-drop').textContent = '🗑 Apagar este registro';
+    reportText();
+  }
+  function reportText() {
+    var g = rep.at; $('re-text').value = Report.build({ name: g.name, date: g.date, open: $('re-open').value, close: $('re-close').value, sign: $('re-sign').value, title: $('re-title').value, preacher: $('re-who').value, items: g.items });
+    clearTimeout(rep.t); var send = { open: $('re-open').value, close: $('re-close').value, sign: $('re-sign').value, draft: g.key, title: $('re-title').value, preacher: $('re-who').value }; Object.assign(rep.saved, send);
+    rep.t = setTimeout(function () { DS.cmd('report.save', send); }, 500);
+  }
+  function reportCopy(done) {
+    var box = $('re-text'), plain = function () { box.focus(); box.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } if (ok) done(); else toast('Não consegui copiar. Selecione o texto e use Ctrl+C.', true); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(done, plain); else plain();
+  }
   /* ---------- atalhos: mídias sempre à mão, um clique projeta ---------- */
   function renderCuts() {
     var box = $('cuts'); if (!box || !db) return;
@@ -131,7 +195,7 @@
   function renderPanel() {
     if (!db) return;
     var h = '', s = db.settings;
-    if (tab === 'songs') h = '<div class="tools"><input id="q" placeholder="Título, artista ou um trecho da letra" value="' + esc(query.songs) + '"></div><div class="tools"><button class="p" data-a="song-new">+ Nova música</button><button data-a="song-web">🌐 Buscar na internet</button><button data-a="song-import">Importar TXT / JSON</button><button data-a="std" title="Deixa todas as letras com 2 linhas por slide, em caixa alta e com boa leitura">🔠 2 linhas em CAIXA ALTA</button></div><div class="list" id="list"></div>';
+    if (tab === 'songs') h = '<div class="tools"><input id="q" placeholder="Título, artista ou um trecho da letra" value="' + esc(query.songs) + '"></div><div class="tools"><button class="p" data-a="song-new">+ Nova música</button><button data-a="song-web">🌐 Buscar na internet</button><button data-a="song-import">Importar TXT / JSON</button><button data-a="std" title="Deixa todas as letras com 2 linhas por slide, em caixa alta e com boa leitura">🔠 2 linhas em CAIXA ALTA</button><button data-a="history" title="O que já foi cantado, quantas vezes e quando">🕘 Histórico</button></div><div class="list" id="list"></div>';
     else if (tab === 'hymns') h = '<div class="tools"><input id="q" placeholder="Número, título ou um trecho do hino" value="' + esc(query.hymns) + '"></div><div class="tools"><button class="p" data-a="hymn-import">Importar Harpa (TXT / JSON)</button><button data-a="hymn-new">+ Hino</button></div><div class="tools"><select id="hsplit" title="Como dividir os hinos em slides">' + opt(0, 'Dividir: por estrofe', db.themes.hymn.maxLines) + opt(2, 'Dividir: 2 linhas por slide', db.themes.hymn.maxLines) + opt(4, 'Dividir: 4 linhas por slide', db.themes.hymn.maxLines) + '</select></div><div class="list" id="list"></div>';
     else if (tab === 'bible') h = '<div class="tools"><select id="ver">' + (db.versions.length ? '' : '<option>Nenhuma Bíblia instalada</option>') + db.versions.map(function (v) { return opt(v.k, v.a + ' · ' + v.n, s.bible); }).join('') + '</select><button class="g" data-a="bible-import" title="Importar outra versão em JSON">＋</button><button class="g" data-a="bible-manage" title="Renomear ou remover versões">⚙</button></div><div class="tools"><input id="q" autocomplete="off" spellcheck="false" placeholder="jo  ·  jo 3 16  ·  ou palavras" value="' + esc(query.bible) + '"><button class="p" data-a="bible-go">Projetar</button></div><div class="mu">Vá digitando: livro, referência ou palavras. <b>↑ ↓</b> escolhe, <b>Enter</b> projeta. “jo 3 16-18” junta os versículos num slide; Shift+clique faz o mesmo. <b>Ctrl+B</b> traz para cá.</div><div class="list" id="list"></div>';
     else if (tab === 'media') h = '<div class="tools"><button class="p" data-a="media-add">+ Adicionar arquivos</button><button data-a="web-media" title="Vídeos e imagens grátis, e o Canva">🌐 Baixar da internet</button>' + (s.hasFolder ? '<button data-a="media-scan" title="Procurar de novo na pasta da igreja">⟳ Atualizar pasta</button>' : '<button data-a="dlg" data-d="config">Escolher pasta da igreja…</button>') + '</div><div class="tools"><input id="yturl" placeholder="Link do YouTube, Netflix, Prime, Globoplay…"><button data-a="yt-add">Adicionar</button></div><div class="mu">' + (s.hasFolder ? 'Tudo o que estiver na pasta da igreja aparece aqui sozinho.' : 'Escolha a pasta da igreja para as imagens e vídeos dela aparecerem aqui sozinhos.') + ' O que você adicionar é copiado para o programa: pode tirar o pen drive.</div><div class="list" id="list"></div>';
@@ -163,10 +227,10 @@
     var q, h = '';
     if (tab === 'songs') {
       q = DS.plain(query.songs.trim());
-      h = db.songs.filter(function (x) { return !q || DS.plain(x.title + ' ' + x.artist).indexOf(q) >= 0; }).map(function (x) { return '<div class="row" data-a="pick" data-spec=\'' + esc(JSON.stringify({ type: 'song', id: x.id })) + '\'><b>' + esc(x.title) + '</b><em>' + esc(x.artist) + '</em><button class="g" data-a="song-edit" data-id="' + x.id + '" title="Editar">✎</button><button class="g plus" data-a="add" title="Adicionar ao culto de hoje">＋</button></div>'; }).join('') || '<p class="mu" style="padding:10px">' + (db.songs.length ? 'Nada encontrado.' : 'Nenhuma música ainda. Crie uma ou importe um arquivo.') + '</p>';
+      h = db.songs.filter(function (x) { return !q || DS.plain(x.title + ' ' + x.artist).indexOf(q) >= 0; }).map(function (x) { return '<div class="row" data-a="pick" data-spec=\'' + esc(JSON.stringify({ type: 'song', id: x.id })) + '\'><b>' + esc(x.title) + '</b><em>' + esc(x.artist) + '</em>' + sungTag('song:' + x.id) + '<button class="g" data-a="song-edit" data-id="' + x.id + '" title="Editar">✎</button><button class="g plus" data-a="add" title="Adicionar ao culto de hoje">＋</button></div>'; }).join('') || '<p class="mu" style="padding:10px">' + (db.songs.length ? 'Nada encontrado.' : 'Nenhuma música ainda. Crie uma ou importe um arquivo.') + '</p>';
     } else if (tab === 'hymns') {
       q = DS.plain(query.hymns.trim());
-      h = db.hymns.filter(function (x) { return !q || String(x.n).indexOf(q) === 0 || DS.plain(x.t).indexOf(q) >= 0; }).map(function (x) { return '<div class="row" data-a="pick" data-spec=\'' + esc(JSON.stringify({ type: 'hymn', id: x.n })) + '\'><i>' + x.n + '</i><b>' + esc(x.t) + '</b><button class="g" data-a="hymn-edit" data-id="' + x.n + '" title="Editar">✎</button><button class="g plus" data-a="add" title="Adicionar ao culto de hoje">＋</button></div>'; }).join('') || '<p class="mu" style="padding:10px;line-height:1.6">' + (db.hymns.length ? 'Nada encontrado.' : 'A Harpa ainda não foi importada.<br>Use o mesmo arquivo TXT ou JSON do seu app Bíblia e Harpa. No TXT, cada hino começa com o número e o título (“15 - Título”), linha em branco entre as estrofes e “Coro” antes do coro.') + '</p>';
+      h = db.hymns.filter(function (x) { return !q || String(x.n).indexOf(q) === 0 || DS.plain(x.t).indexOf(q) >= 0; }).map(function (x) { return '<div class="row" data-a="pick" data-spec=\'' + esc(JSON.stringify({ type: 'hymn', id: x.n })) + '\'><i>' + x.n + '</i><b>' + esc(x.t) + '</b>' + sungTag('hymn:' + x.n) + '<button class="g" data-a="hymn-edit" data-id="' + x.n + '" title="Editar">✎</button><button class="g plus" data-a="add" title="Adicionar ao culto de hoje">＋</button></div>'; }).join('') || '<p class="mu" style="padding:10px;line-height:1.6">' + (db.hymns.length ? 'Nada encontrado.' : 'A Harpa ainda não foi importada.<br>Use o mesmo arquivo TXT ou JSON do seu app Bíblia e Harpa. No TXT, cada hino começa com o número e o título (“15 - Título”), linha em branco entre as estrofes e “Coro” antes do coro.') + '</p>';
     } else if (tab === 'bible') {
       if (lv) h = liveHtml();
       else {
@@ -381,8 +445,8 @@
     if (!db) return;
     var c = cultoNow(), when = cultoWhen(c), bg = c.wall && c.wall.bg && c.wall.bg.type !== 'none' ? c.wall.bg : null, add = function (a, extra, label) { return '<button data-a="' + a + '" ' + extra + '>' + label + '</button>'; };
     var m = bg && (bg.type === 'image' || bg.type === 'video') && db.media.filter(function (x) { return x.id === bg.media; })[0];
-    var thumb = !bg ? '<span class="bt none">—</span>' : m ? (m.kind === 'image' ? '<span class="bt"><img src="/media/' + esc(m.id) + '"></span>' : '<span class="bt">' + shotOf(m) + '</span>') : '<span class="bt" style="background:' + Stage.swatch(bg) + '"></span>';
-    var hh = '<h2>' + cultoFace(c, 'span', 'bi') + esc(c.name) + '<small>' + esc(when || 'sem dia marcado') + '</small></h2>' + (db.roteiro.length ? '<button class="g" data-a="rot-clear">Esvaziar lista</button>' : '') + '<button data-a="culto-dlg" data-m="rename">⚙ Configurar culto</button>';
+    var thumb = !bg ? '<span class="bt none">—</span>' : m ? (m.kind === 'image' ? '<span class="bt"><img src="/media/' + esc(m.id) + '"></span>' : '<span class="bt">' + videoShot(m) + '</span>') : '<span class="bt" style="background:' + Stage.swatch(bg) + '"></span>';
+    var hh = '<h2>' + cultoFace(c, 'span', 'bi') + esc(c.name) + '<small>' + esc(when || 'sem dia marcado') + '</small></h2>' + (db.roteiro.length ? '<button class="g" data-a="rot-clear">Esvaziar lista</button>' : '') + '<button data-a="report" title="Gera o texto com os louvores, a Harpa e as leituras do culto, pronto para o WhatsApp">📝 Resumo do culto</button><button data-a="culto-dlg" data-m="rename">⚙ Configurar culto</button>';
     var h = '<div class="bhint">O que vai ser projetado neste culto, na ordem. <b>Clique</b> num item para abrir os slides. <b>▷ Prévia</b> mostra só aqui; <b>▶ Projetar</b> manda para a tela. Os dois sem sair da lista.</div>' +
       '<div class="bitem wallrow' + (!S.deck && S.mode === 'show' && bg ? ' live' : '') + '"><span class="bn">⌂</span>' + thumb + '<div class="bx"><b>Tela do culto</b><small>' + (bg ? 'Fica projetada quando não há letra no ar' + (m ? ' · ' + esc(m.name) : '') : 'Nenhum fundo escolhido: fica preto quando não há letra no ar') + '</small></div><button data-a="culto-dlg" data-m="rename">' + (bg ? 'Trocar fundo' : 'Escolher fundo') + '</button><button class="p two" data-a="cmd" data-c="home" title="Voltar para a tela do culto (T)">▶<small>Projetar</small></button></div>' +
       db.roteiro.map(function (item, i) {
@@ -519,7 +583,7 @@
   function itemName(item) { return item.spec.type === 'ppt' ? item.title.replace(/(\.(pptx?|ppsx?|pptm|odp))+$/i, '') : item.title; }
   /** Miniatura do item do culto: imagem e vídeo mostram o próprio conteúdo; o resto, o ícone do tipo. */
   /** Capa de um vídeo como foto. Um player por linha deixava um arquivo aberto para cada vídeo da lista e pesava a troca. */
-  function shotOf(m) {
+  function videoShot(m) {
     if (thumbs[m.id] === undefined && !cardAsked[m.id]) { cardAsked[m.id] = 1; cardWait.push([m.id, 'video']); setTimeout(nextCard, 0); }
     return thumbs[m.id] ? '<img src="' + thumbs[m.id] + '">' : '<i>🎬</i>';
   }
@@ -530,7 +594,7 @@
     if (item.spec.type === 'ppt' && item.cover) return '<span class="thumb"><img loading="lazy" src="/capa/' + esc(item.cover) + '"><em>P</em></span>';
     if (item.spec.type === 'pdf') return '<span class="thumb"><img loading="lazy" src="/media/pdf-' + esc(item.spec.id) + '-1s"></span>';
     if (m && m.kind === 'image') return '<span class="thumb"><img loading="lazy" src="/media/' + esc(m.id) + '"></span>';
-    if (m && m.kind === 'video') return '<span class="thumb">' + shotOf(m) + '<em>▶</em></span>';
+    if (m && m.kind === 'video') return '<span class="thumb">' + videoShot(m) + '<em>▶</em></span>';
     if (m && m.kind === 'youtube' && m.yt && m.yt.v) return '<span class="thumb"><img loading="lazy" src="https://i.ytimg.com/vi/' + esc(m.yt.v) + '/default.jpg"><em>▶</em></span>';
     return '<i style="min-width:18px;text-align:center">' + (ICON[item.spec.type] || '') + '</i>';
   }
@@ -1017,6 +1081,11 @@
     close: closeDlg,
     'project-now': projectNow,
     news: function () { newsDlg(true); },
+    report: reportDlg, history: historyDlg,
+    're-other': function (el) { var k = el.dataset.k, list = k === 'open' ? Report.OPEN : Report.CLOSE, box = $('re-' + k); box.value = list[(list.indexOf(box.value) + 1) % list.length]; reportText(); },
+    're-copy': function () { reportCopy(function () { toast('Resumo copiado. É só colar no WhatsApp.'); }); },
+    're-whats': function () { reportCopy(function () { DS.cmd('report.whats', { text: $('re-text').value }).then(function (x) { if (x.ok) toast(x.paste ? 'WhatsApp aberto. Escolha o grupo e cole com Ctrl+V.' : 'WhatsApp aberto. Escolha o grupo e envie.'); }); }); },
+    're-drop': function (el) { if (!rep.drop) { rep.drop = 1; el.textContent = 'Clique de novo para apagar'; return; } var g = rep.at; DS.cmd('history.drop', { date: g.date, culto: g.culto }).then(function (x) { if (x.ok) { toast('Registro apagado do histórico'); loadDb().then(function () { renderList(); }); reportDlg(); } }); },
     cut: function (el) { cutUse(el.dataset.id); },
     'cut-del': function (el) { cutsSave(db.settings.cuts.filter(function (id) { return id !== el.dataset.id; }), 'Tirado dos atalhos (continua na Mídia)'); },
     'cut-add': cutDlg,
