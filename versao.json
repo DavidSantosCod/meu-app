@@ -1,7 +1,7 @@
 {
- "build": 34,
+ "build": 35,
  "file": "app.zip",
- "sha256": "16543d6f02eccfafb5ae005574a2f1877e321f3bc6b3311f49ed3784d49f4a70",
+ "sha256": "5087a92c9038a081704aa31dc93095231edff5ecd516a4bcff3fc7ffc4af8606",
  "date": "2026-12-30",
- "notes": "Música, Harpa e leitura bíblica começam só com o fundo, sem letra; a seta para a direita mostra o primeiro slide. Dá para desligar em Configurações."
+ "notes": "Some a mensagem que ficava no canto da projeção (Toque para entrar em tela cheia / sem ligação com o computador)."
 }
