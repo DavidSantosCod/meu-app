@@ -100,7 +100,7 @@
       var here = location.origin + '/live', net = (host.addresses || []).map(function (a) { return a + '/live'; });
       lo = { tab: 'song', conf: JSON.parse(JSON.stringify(S.caption)), back: 'foto' };
       var link = function (label, url) { return '<div class="lolink"><span>' + label + '</span><code>' + esc(url) + '</code><button data-a="copy" data-c="' + esc(url) + '">📋 Copiar</button></div>'; };
-      var d = openDlg('<h3><span>📡 Letra na live</span><button class="g" data-a="close">✕</button></h3><div class="body lo"><div class="loleft"><div class="seg" id="lo-tabs"></div><div id="lo-form"></div></div><div class="loright"><div id="lo-view"><div id="lo-cap"></div></div><div class="tools"><span class="mu">Fundo da prévia:</span><span class="seg" id="lo-back"></span></div><div id="lo-on"></div><h5>Link para o programa de transmissão</h5>' + link('Neste computador', here) + (net[0] ? link('Outro PC da rede', net[0]) : '') + '<p class="mu">No OBS: <b>Fontes → + → Navegador</b>, cole o link, largura <b>1920</b> e altura <b>1080</b>. O fundo já sai transparente.</p></div></div>');
+      var d = openDlg('<h3><span>📡 Letra na live</span><button class="g" data-a="close">✕</button></h3><div class="body lo"><div class="loleft"><div class="seg" id="lo-tabs"></div><div id="lo-form"></div></div><div class="loright"><div id="lo-view"><div id="lo-cap"></div></div><div class="tools"><span class="mu">Fundo da prévia:</span><span class="seg" id="lo-back"></span></div><div id="lo-on"></div><h5>Link para o programa de transmissão</h5>' + link('Neste computador', here) + (net[0] ? link(host.fixed && host.fixed.state === 'ok' ? 'Outro PC (IP fixo)' : 'Outro PC da rede', net[0]) : '') + '<p class="mu">No OBS: <b>Fontes → + → Navegador</b>, cole o link, largura <b>1920</b> e altura <b>1080</b>. O fundo já sai transparente.</p></div></div>');
       $('modal').querySelector('.dlg').classList.add('wide');
       lo.cap = LiveCaption.Caption($('lo-cap'));
       d.close = function () { lo = null; }; d.onState = liveOutShow;
@@ -842,7 +842,7 @@
       var a = host.addresses[0], h = '<h3><span>Celular e telas pela rede local</span><button class="g" data-a="close">✕</button></h3><div class="body">';
       if (!a) h += '<p class="err">Este computador não está ligado a nenhuma rede. Conecte no Wi-Fi ou no cabo e abra esta janela de novo.</p>';
       else {
-        h += '<p class="mu">O celular ou a TV precisa estar na <b>mesma rede</b> deste computador. Na primeira vez o Windows pergunta se o programa pode usar a rede: escolha <b>Permitir</b> em redes privadas.</p>';
+        h += '<p class="mu">O celular ou a TV precisa estar na <b>mesma rede</b> deste computador. Na primeira vez o Windows pergunta se o programa pode usar a rede: escolha <b>Permitir</b> em redes privadas.</p>' + fixBox();
         h += '<h5>Controle completo em outro computador</h5><p class="mu">Abra no navegador do outro PC. Ele vê os slides, o culto e as prévias, e passa a projeção de lá. Senha do controle: <b class="u">' + esc(host.pin) + '</b></p>' + link(a + '/operador', host.pin);
         h += '<h5>Controle remoto no celular</h5><div class="qr"><button class="qrb" data-a="qr-show" data-k="controle"></button><canvas hidden data-k="controle" data-qr="' + esc(a + '/controle?k=' + host.pin) + '"></canvas><div><p class="mu">Mostre o QR code e aponte a câmera, ou digite no navegador:</p>' + link(a + '/controle', host.pin) + '<p class="mu" style="margin-top:8px">Senha do controle: <b class="u">' + esc(host.pin) + '</b></p></div></div>';
         h += '<h5>Projeção em outra tela (TV, notebook, tablet)</h5><div class="qr"><button class="qrb" data-a="qr-show" data-k="tela"></button><canvas hidden data-k="tela" data-qr="' + esc(a + '/tela') + '"></canvas><div><p class="mu">Mostra a mesma projeção, com letras, imagens e vídeos. O som sai só neste computador.</p>' + link(a + '/tela') + '</div></div>';
@@ -853,6 +853,20 @@
       Array.prototype.forEach.call($('modal').querySelectorAll('[data-qr]'), function (c) { qrDraw(c, c.dataset.qr); });
       var last = ''; try { last = localStorage.getItem('ds-qr') || ''; } catch (e) { /* sem armazenamento */ }
       qrOnly(last);
+    });
+  }
+  /** IP fixo do programa: situação e botão. */
+  function fixBox() {
+    var f = host.fixed, bad = f && f.port !== host.port;
+    if (!f) return host.canFix ? '<div class="fixip"><div><b>📌 IP fixo</b><p class="mu">Os endereços abaixo podem mudar quando o roteador reinicia. Com o IP fixo, ficam sempre os mesmos.</p></div><button class="p" data-a="fix-open">Fixar o IP</button></div>' : '';
+    var text = f.state === 'ok' ? 'Celular, TV, palco, live e o outro computador usam sempre este endereço.' : f.state === 'other' ? 'Você está em <b>outra rede</b> agora. O IP fixo volta a valer quando este computador estiver na rede onde foi criado.' : 'Ele não está ativo agora: a rede está desligada, ou mudou entre Wi-Fi e cabo. Foi criado em <b>' + esc(f.alias) + '</b>.';
+    return '<div class="fixip ' + (f.state === 'ok' && !bad ? 'ok' : 'warn') + '"><div><b>📌 IP fixo: ' + esc(f.ip) + '</b><p class="mu">' + text + (bad ? '<br>O final do endereço mudou de ' + f.port + ' para ' + host.port + ', porque outro programa ocupou o ' + f.port + '. Feche o outro programa e reinicie o DS-Projetor.' : '') + '</p></div>' + (f.state === 'off' ? '<button class="p" data-a="fix-go" data-ip="' + esc(f.ip) + '">Ativar de novo</button>' : '') + '<button class="g" data-a="fix-undo">Desfazer</button></div>';
+  }
+  function fixDlg() {
+    openDlg('<h3><span>📌 IP fixo do programa</span><button class="g" data-a="dlg" data-d="phone">✕</button></h3><div class="body" id="fx"><p class="mu">Olhando a rede…</p></div>', true);
+    DS.cmd('net.info').then(function (r) {
+      if (!$('fx')) return; if (!r.ok) { $('fx').innerHTML = '<p class="err">' + esc(r.error || 'Não consegui ler a rede.') + '</p>'; return; }
+      $('fx').innerHTML = '<p style="line-height:1.55">O computador ganha um <b>segundo endereço</b>, só para o DS-Projetor. O endereço automático continua, e a internet segue como está.</p><p class="mu">Rede: <b>' + esc(r.net.alias) + '</b> · IP automático de agora: <b>' + esc(r.net.ip) + '</b></p><label class="f"><span>IP fixo</span><input id="fx-ip" value="' + esc(r.suggest) + '" placeholder="' + esc(r.net.ip.split('.').slice(0, 3).join('.')) + '.250" style="flex:1"></label><p class="mu" style="line-height:1.55">' + (r.suggest ? 'Já conferi: ninguém na rede está usando este número agora.' : 'Não achei um número livre sozinho. Escreva um que ninguém use.') + ' Para garantir, peça a quem cuida do roteador para reservar este IP.</p><p class="mu" style="line-height:1.55">O Windows vai pedir permissão para mudar a rede: clique em <b>Sim</b>. Nessa hora as telas piscam ou escurecem, então <b>não faça durante o culto</b>. Dá para desfazer depois.</p><div class="tools"><button class="p" data-a="fix-go">Fixar este IP</button><button data-a="dlg" data-d="phone">Cancelar</button></div>';
     });
   }
   /** Só um QR code aparece por vez, para a câmera não ler o da tela errada. Vazio esconde todos. */
@@ -1135,6 +1149,9 @@
     close: closeDlg,
     'project-now': projectNow,
     news: function () { newsDlg(true); },
+    'fix-open': fixDlg,
+    'fix-go': function (el) { var ip = el.dataset.ip || $('fx-ip').value.trim(), old = el.textContent; if (el.disabled) return; el.disabled = true; el.textContent = 'Aguardando o Windows…'; DS.cmd('net.fix', { ip: ip }).then(function (r) { el.disabled = false; el.textContent = old; if (r.ok) { toast('IP fixo pronto: ' + r.ip); phoneDlg(); } }); },
+    'fix-undo': function (el) { if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Clique de novo para desfazer'; return; } if (el.disabled) return; el.disabled = true; el.textContent = 'Aguardando o Windows…'; DS.cmd('net.undo').then(function (r) { if (r.ok) toast('IP fixo desfeito'); phoneDlg(); }); },
     report: reportDlg, history: historyDlg, 'live-out': liveOutDlg,
     'lo-tab': function (el) { lo.tab = el.dataset.k; liveOutForm(); liveOutShow(); },
     'lo-back': function (el) { lo.back = el.dataset.k; liveOutShow(); },

@@ -1,7 +1,7 @@
 {
- "build": 61,
+ "build": 62,
  "file": "app.zip",
- "sha256": "9135f4563df5c772ace6a6fa66d558de01823a3a68550462d0d2caf9fd23b283",
+ "sha256": "7113c72c881e4605a21807e844552ca23b9a832565cbb603c2c1524394411b21",
  "date": "2026-12-30",
- "notes": "Letra na live: link com fundo transparente e visual próprio, separado da projeção."
+ "notes": "IP fixo só do programa, sem mexer na internet do computador."
 }

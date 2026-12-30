@@ -6,6 +6,7 @@ const { Engine, IMG, VID, AUD } = require('./engine.js');
 const { start, addresses } = require('./server.js');
 const { PowerPoint } = require('./ppt.js');
 const { Streaming } = require('./stream.js');
+const { NetFix } = require('./netfix.js');
 const { Updater, zipEntries } = require('./update.js');
 const fs = require('node:fs');
 
@@ -297,6 +298,7 @@ app.whenReady().then(async () => {
   engine.host = {
     displays,
     lyrics: openLyrics, lyricsImport: importLyrics, site: openSite,
+    net: process.platform === 'win32' ? new NetFix(work, log) : null,
     web: (url) => { if (/^https:\/\/(wa\.me|web\.whatsapp\.com)\//.test(url)) shell.openExternal(url).catch((error) => log('whatsapp', error.message)); },
     update: () => updater ? updater.check() : { error: 'Atualização indisponível nesta execução.' }, updateInfo: () => updater ? updater.info() : { build: 0, ready: 0 },
     restart: () => { quitting = true; engine.flushAll(); app.relaunch(); app.quit(); },

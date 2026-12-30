@@ -9,6 +9,7 @@ const { Fonts } = require('./fonts');
 const { Backup } = require('./backup.js');
 const { History } = require('./history.js');
 const LiveCaption = require('./web/caption.js');
+const { order } = require('./netfix.js');
 const { parseStream, playUrl, titleOf } = require('./stream.js');
 
 const BIBLES = [
@@ -649,7 +650,7 @@ class Engine extends EventEmitter {
     };
   }
   /** Só para o operador (no próprio PC): senha do controle, telas e endereços. */
-  hostInfo() { return { backupDir: path.join(this.libDir, 'copias'), update: this.host.updateInfo ? this.host.updateInfo() : { build: 0, ready: 0 }, folder: this.db.settings.folder, dataDir: this.libDir, pin: this.db.settings.pin, displays: this.host.displays(), addresses: this.host.addresses(), port: this.port || this.db.settings.port }; }
+  hostInfo() { const fixed = this.db.settings.fixedIp || null, net = order(this.host.addresses(), fixed); return { fixed: fixed ? { ip: fixed.ip, alias: fixed.alias, port: fixed.port, state: net.state } : null, canFix: !!this.host.net, backupDir: path.join(this.libDir, 'copias'), update: this.host.updateInfo ? this.host.updateInfo() : { build: 0, ready: 0 }, folder: this.db.settings.folder, dataDir: this.libDir, pin: this.db.settings.pin, displays: this.host.displays(), addresses: net.list, port: this.port || this.db.settings.port }; }
 
   setDeck(deck, index) {
     const live = this.live;
@@ -1164,6 +1165,19 @@ class Engine extends EventEmitter {
         if (gone && gone.local === 'midias/' + gone.id + '/' + path.basename(gone.path)) fs.rm(path.join(this.libDir, 'midias', gone.id), { recursive: true, force: true, maxRetries: 5, retryDelay: 400 }, () => {});
         if ((db.settings.cuts || []).includes(a.id)) { db.settings.cuts = db.settings.cuts.filter((id) => id !== a.id); this.save('settings'); }
         return { ok: true };
+      }
+      case 'net.info': return this.host.net ? this.host.net.info((db.settings.fixedIp || {}).ip) : { error: 'O IP fixo só funciona no aplicativo do Windows.' };
+      case 'net.fix': {
+        if (!this.host.net) return { error: 'O IP fixo só funciona no aplicativo do Windows.' };
+        const old = db.settings.fixedIp || null, ip = str(a.ip, 20).trim();
+        if (old && old.ip !== ip) return { error: 'Já existe um IP fixo (' + old.ip + '). Desfaça antes de escolher outro.' };
+        const r = await this.host.net.fix(ip, old); if (!r.ok) return r;
+        // A porta também fica guardada: o programa passa a tentar sempre a mesma primeiro.
+        const port = this.port || db.settings.port; db.settings.port = port; db.settings.fixedIp = { ...r.fixed, port }; this.save('settings'); this.flush('settings'); return { ok: true, ip };
+      }
+      case 'net.undo': {
+        const old = db.settings.fixedIp; if (!old) return { ok: true }; if (!this.host.net) return { error: 'O IP fixo só funciona no aplicativo do Windows.' };
+        const r = await this.host.net.undo(old); if (r.ok) { delete db.settings.fixedIp; this.save('settings'); } return r;
       }
       case 'caption.set': {
         const now = this.captionConf(), v = a && typeof a === 'object' ? a : {};

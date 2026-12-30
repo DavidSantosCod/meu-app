@@ -72,7 +72,7 @@ function start(engine, { webDir, port, pptDir }) {
         if (!local && !same(body.k || '', engine.db.settings.pin)) return json(res, 401, { error: 'Senha do controle incorreta.' });
         // Coisas que só o operador, no próprio PC, pode fazer.
         if (!local && body.name === 'settings.set') body.args = { bible: body.args && body.args.bible };
-        if (!local && /^(media\.(pick|add)|ppt\.(pick|open)|backup\.|screens\.|fonts\.|sites\.|bible\.(import|remove|restore|rename)|hymns\.clear|lyrics\.|update\.|folder\.|history\.|report\.|caption\.)/.test(body.name)) return json(res, 403, { error: 'Isso só dá para fazer no computador da projeção.' });
+        if (!local && /^(media\.(pick|add)|ppt\.(pick|open)|backup\.|screens\.|fonts\.|sites\.|bible\.(import|remove|restore|rename)|hymns\.clear|lyrics\.|update\.|folder\.|history\.|report\.|caption\.|net\.)/.test(body.name)) return json(res, 403, { error: 'Isso só dá para fazer no computador da projeção.' });
         return json(res, 200, await engine.command(String(body.name), body.args || {}) || { ok: true });
       }
       if (req.method === 'POST' && route === '/api/pdf') {
