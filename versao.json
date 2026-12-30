@@ -1,7 +1,7 @@
 {
- "build": 40,
+ "build": 41,
  "file": "app.zip",
- "sha256": "4bc25d6fc47419d5d2dd9f9e34bddae9a414393fb0e2b6020cac5ee6b91d03e7",
+ "sha256": "7f2f2831bae5c3d6fe64de5a58845a3ee1e1fae498d9f0a7400e961da0e29580",
  "date": "2026-12-30",
- "notes": "Palco sem nada no ar: mostra o fundo do culto, uma imagem ou vídeo escolhido, ou tela preta."
+ "notes": "Bíblia: um botão por versão, renomear, remover uma ou todas e busca com a sigla (jo 3 16 nvi). Palco ao lado de A seguir quando está ligado."
 }

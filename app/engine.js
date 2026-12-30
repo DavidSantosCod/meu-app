@@ -150,7 +150,7 @@ class Engine extends EventEmitter {
     super();
     this.dataDir = dataDir; this.appDir = appDir;
     fs.mkdirSync(dataDir, { recursive: true });
-    this.db = { settings: { port: 8090, pin: String(crypto.randomInt(1000, 10000)), bible: 'blivre', hymnChorus: true, introBlank: true, stageIdle: 'wall', church: '', sim: false, folder: '', uiTheme: 'dark', autoStart: true, autoUpdate: true, fade: 0.6, pptTheme: '', alertPos: 'bottom', bible2: '', trans: { style: 'cross', time: 0.6, text: 'cross', textTime: 0.3 }, output: { on: false, display: null }, stage: { on: false, display: null }, stageNext: true, stageNextLines: 1, screens: {}, wordBg: { on: false, hold: false, bible: false }, hlWords: DEFAULT_HL, ...this.read('settings', {}) } };
+    this.db = { settings: { port: 8090, pin: String(crypto.randomInt(1000, 10000)), bible: 'blivre', hymnChorus: true, introBlank: true, stageIdle: 'wall', hiddenBibles: [], bibleNames: {}, church: '', sim: false, folder: '', uiTheme: 'dark', autoStart: true, autoUpdate: true, fade: 0.6, pptTheme: '', alertPos: 'bottom', bible2: '', trans: { style: 'cross', time: 0.6, text: 'cross', textTime: 0.3 }, output: { on: false, display: null }, stage: { on: false, display: null }, stageNext: true, stageNextLines: 1, screens: {}, wordBg: { on: false, hold: false, bible: false }, hlWords: DEFAULT_HL, ...this.read('settings', {}) } };
     this.scanned = []; this.saveTimers = {};
     this.db.settings.trans = { style: 'cross', time: 0.6, text: 'cross', textTime: 0.3, ...(this.db.settings.trans && typeof this.db.settings.trans === 'object' ? this.db.settings.trans : {}) };
     // Cross fade passou a ser o padrão de toda troca: vale uma vez para quem já usava o programa; depois disso, fica o que a pessoa escolher.
@@ -316,9 +316,17 @@ class Engine extends EventEmitter {
   }
 
   /* ---------- Bíblia ---------- */
-  versions() { return [...BIBLES.map((b) => ({ ...b, builtin: true })), ...this.db.bibles]; }
+  /** Versões em uso: as que vêm no programa (menos as removidas, com o nome que a pessoa deu) e as importadas. */
+  versions() {
+    const s = this.db.settings, hidden = Array.isArray(s.hiddenBibles) ? s.hiddenBibles : [], names = s.bibleNames || {};
+    return [...BIBLES.filter((b) => !hidden.includes(b.k)).map((b) => ({ ...b, ...(names[b.k] || {}), builtin: true })), ...this.db.bibles];
+  }
+  /** A versão pedida, se ainda existir; senão a padrão; senão a primeira da lista ('' quando não há nenhuma). */
+  version(key) { const all = this.versions(), has = (k) => all.some((v) => v.k === k); return has(key) ? key : has(this.db.settings.bible) ? this.db.settings.bible : all.length ? all[0].k : ''; }
+  /** Depois de remover: a padrão e a segunda versão não podem apontar para uma que não existe mais. */
+  fixBibles() { const s = this.db.settings; s.bible = this.version(s.bible); if (!this.versions().some((v) => v.k === s.bible2) || s.bible2 === s.bible) s.bible2 = ''; this.save('settings'); if (this.live.deck && this.live.deck.type === 'bible') this.refreshDeck(); }
   bible(key) {
-    if (!this.versions().some((v) => v.k === key)) key = 'blivre';
+    key = this.version(key); if (!key) return { b: [] };
     if (this.bibleCache.has(key)) return this.bibleCache.get(key);
     const builtin = BIBLES.some((b) => b.k === key);
     const data = JSON.parse(fs.readFileSync(builtin ? path.join(this.appDir, 'data', 'bibles', key + '.json') : path.join(this.libDir, 'bibles', key + '.json'), 'utf8'));
@@ -334,7 +342,7 @@ class Engine extends EventEmitter {
     }
     return this.indexCache.get(key);
   }
-  abbr(key) { return (this.versions().find((v) => v.k === key) || BIBLES[0]).a; }
+  abbr(key) { return (this.versions().find((v) => v.k === key) || { a: '' }).a; }
   chapter(key, b, c) {
     const book = this.bible(key).b[b];
     if (!book || !book[c]) return null;
@@ -476,7 +484,7 @@ class Engine extends EventEmitter {
       return { id: 'hymn:' + hymn.n, type: 'hymn', spec: { type: 'hymn', id: hymn.n }, title: `${hymn.n} - ${hymn.t}`, subtitle: 'Harpa Cristã', theme: themes.hymn, slides };
     }
     if (spec.type === 'bible') {
-      const key = this.versions().some((v) => v.k === spec.v) ? spec.v : this.db.settings.bible;
+      const key = this.version(spec.v); if (!key) return null;
       const chapter = this.chapter(key, Number(spec.b), Number(spec.c));
       if (!chapter) return null;
       const abbr = this.abbr(key), over = this.live && (this.live.ppt.active || this.live.pdf) && this.db.presets.find((p) => p.id === this.db.settings.pptTheme);
@@ -539,7 +547,7 @@ class Engine extends EventEmitter {
       hymns: this.db.hymns.map((h) => ({ n: h.n, t: h.t })), media: this.mediaList().map((m) => ({ id: m.id, name: m.name, file: m.file || '', kind: m.kind, yt: m.yt, service: m.service, dir: m.dir || '', auto: !!m.auto, missing: !m.auto && m.kind !== 'youtube' && m.kind !== 'stream' && !fs.existsSync(m.path) })),
       cultos: { active: this.db.cultos.active, list: this.db.cultos.list.map((c) => ({ id: c.id, name: c.name, count: c.items.length, days: c.days || [], weeks: c.weeks || [], icon: c.icon || '', color: c.color || '', time: c.time || '', wall: c.wall || null })) }, presets: this.db.presets, styles: this.db.styles, alerts: this.db.alerts,
       fonts: this.fonts.families(), pdfs: this.db.pdfs.map((p) => ({ id: p.id, name: p.name, pages: p.pages })),
-      themes: this.db.themes, roteiro: this.db.roteiro, raffle: this.db.raffle, versions: this.versions(), books: Core.BK,
+      themes: this.db.themes, roteiro: this.db.roteiro, raffle: this.db.raffle, versions: this.versions(), biblesHidden: BIBLES.length - this.versions().filter((v) => v.builtin).length, books: Core.BK,
       settings: { bible: s.bible, hymnChorus: s.hymnChorus, introBlank: s.introBlank !== false, stageIdle: s.stageIdle || 'wall', church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, streamBrowser: s.streamBrowser || 'auto', songSplit: s.songSplit || 'stanza', hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port, screens: s.screens || {}, wordBg: s.wordBg, hlWords: s.hlWords },
     };
   }
@@ -754,7 +762,7 @@ class Engine extends EventEmitter {
       }
       case 'stage.msg': live.stageMsg = str(a.text, 400).trim(); this.changed(); return { ok: true };
       case 'bible.ref': {
-        const version = this.versions().some((v) => v.k === a.v) ? a.v : db.settings.bible;
+        const version = this.version(a.v); if (!version) return { error: 'Nenhuma Bíblia instalada. Na aba Bíblia, clique em ⚙ Versões para importar ou trazer de volta.' };
         const reference = Core.ref(str(a.q, 80));
         if (!reference) return { error: 'Não entendi a referência. Exemplo: jo 3 16' };
         const ranged = reference.v >= 0 && reference.e > reference.v;
@@ -821,16 +829,29 @@ class Engine extends EventEmitter {
         if (!data) return { error: 'Arquivo não reconhecido. É preciso um JSON com os 66 livros, cada um com capítulos e versículos.' };
         const key = 'imp' + newId(), label = str(a.name, 60).replace(/\.json$/i, '').trim() || 'Importada';
         fs.writeFileSync(path.join(this.libDir, 'bibles', key + '.json'), JSON.stringify(data));
-        db.bibles.push({ k: key, a: label.slice(0, 14).toUpperCase(), n: label }); this.save('bibles');
+        db.bibles.push({ k: key, a: label.slice(0, 14).toUpperCase(), n: label }); this.save('bibles'); this.fixBibles();
         return { ok: true, k: key };
       }
       case 'bible.remove': {
-        const version = db.bibles.find((b) => b.k === a.k);
-        if (!version) return { error: 'Só dá para remover versões importadas.' };
-        db.bibles = db.bibles.filter((b) => b.k !== a.k); this.bibleCache.delete(a.k); this.indexCache.delete(a.k);
-        try { fs.unlinkSync(path.join(this.libDir, 'bibles', a.k + '.json')); } catch { /* já não existe */ }
-        if (db.settings.bible === a.k) { db.settings.bible = 'blivre'; this.save('settings'); }
-        this.save('bibles'); return { ok: true };
+        // Uma versão ou todas. As que vêm no programa só somem da lista (dá para trazer de volta); as importadas são apagadas.
+        const gone = this.versions().filter((v) => a.all === true || v.k === a.k);
+        if (!gone.length) return { error: 'Essa versão não está mais na lista.' };
+        for (const v of gone) {
+          this.bibleCache.delete(v.k); this.indexCache.delete(v.k);
+          if (v.builtin) { db.settings.hiddenBibles = [...new Set([...(db.settings.hiddenBibles || []), v.k])]; continue; }
+          db.bibles = db.bibles.filter((b) => b.k !== v.k);
+          try { fs.unlinkSync(path.join(this.libDir, 'bibles', v.k + '.json')); } catch { /* já não existe */ }
+        }
+        this.save('bibles'); this.fixBibles(); return { ok: true, removed: gone.length };
+      }
+      case 'bible.restore': db.settings.hiddenBibles = []; this.fixBibles(); this.save('bibles'); return { ok: true };
+      case 'bible.rename': {
+        const version = this.versions().find((v) => v.k === a.k); if (!version) return { error: 'Essa versão não está mais na lista.' };
+        const short = str(a.a, 14).trim() || version.a, name = str(a.n, 60).trim() || version.n;
+        if (this.versions().some((v) => v.k !== a.k && Core.plain(v.a) === Core.plain(short))) return { error: `Já existe uma versão com a sigla “${short}”.` };
+        if (version.builtin) { db.settings.bibleNames = { ...(db.settings.bibleNames || {}), [a.k]: { a: short, n: name } }; this.save('settings'); } else { const own = db.bibles.find((b) => b.k === a.k); own.a = short; own.n = name; }
+        this.save('bibles'); if (live.deck && live.deck.type === 'bible') this.refreshDeck();
+        return { ok: true };
       }
       case 'media.pick': {
         const files = await this.host.pick(['image', 'video', 'audio'].includes(a.kind) ? a.kind : 'media');
@@ -1047,7 +1068,7 @@ class Engine extends EventEmitter {
         if (typeof v.hymnChorus === 'boolean') s.hymnChorus = v.hymnChorus;
         if (typeof v.introBlank === 'boolean') s.introBlank = v.introBlank;
         if (typeof v.sim === 'boolean') s.sim = v.sim;
-        if (typeof v.bible2 === 'string') s.bible2 = this.versions().some((x) => x.k === v.bible2) ? v.bible2 : '';
+        if (typeof v.bible2 === 'string') { const was = s.bible2; s.bible2 = v.bible2 !== s.bible && this.versions().some((x) => x.k === v.bible2) ? v.bible2 : ''; if (was !== s.bible2 && this.live.deck && this.live.deck.type === 'bible') this.refreshDeck(); }
         if (typeof v.autoStart === 'boolean') s.autoStart = v.autoStart;
         if (typeof v.autoUpdate === 'boolean') s.autoUpdate = v.autoUpdate;
         if (Number.isFinite(v.fade)) s.fade = Math.min(5, Math.max(0, v.fade));
