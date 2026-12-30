@@ -1,7 +1,7 @@
 {
- "build": 56,
+ "build": 57,
  "file": "app.zip",
- "sha256": "4cb14a61c875f33a4f68a80e8a3376517337da4e32251cd63d3d1962a460e9e6",
+ "sha256": "27cf938aec923606d71c079fbebbbc5358283e7966f7212609a6e6f6f2014ab3",
  "date": "2026-12-30",
- "notes": "Botão Abrir lista grande maior e colorido."
+ "notes": "Volume, mudo e loop da prévia vão para a projeção. Botão da lista grande em laranja."
 }

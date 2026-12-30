@@ -29,7 +29,7 @@ const defaultThemes = {
   text: { ...baseTheme, bg: { ...baseTheme.bg, id: 'midnight' }, anim: 'fade' },
 };
 const DATA_FOLDER = 'DS-Projetor dados';
-const LIBRARY = ['songs', 'hymns', 'media', 'themes', 'roteiro', 'raffle', 'bibles', 'presets', 'styles', 'cultos', 'alerts', 'names', 'fits', 'pdfs'];
+const LIBRARY = ['songs', 'hymns', 'media', 'themes', 'roteiro', 'raffle', 'bibles', 'presets', 'styles', 'cultos', 'alerts', 'names', 'fits', 'sounds', 'pdfs'];
 const VOICES = ['Todos', 'Homens', 'Mulheres', 'Crianças', 'Adolescentes', 'Jovens', 'Solo'];
 const DEFAULT_ALERTS = [
   { id: 'carro', name: 'Carro no estacionamento', text: 'Veículo {modelo}, placa {placa}: favor procurar o diácono no estacionamento.' },
@@ -164,7 +164,7 @@ class Engine extends EventEmitter {
     this.loadLibrary(); this.scanFolder(); this.watchFolder();
     this.coversSoon();
     if (!fs.existsSync(this.file('settings'))) this.flush('settings'); // guarda a senha do controle sorteada na primeira vez
-    this.live = { seq: 0, mode: 'show', deck: null, index: -1, alert: '', alertStage: '', voice: '', timer: null, countdown: null, alertPos: this.db.settings.alertPos === 'top' ? 'top' : 'bottom', stageMsg: '', raffle: null, audio: null, pdf: null, video: { playing: false, t0: 0, pos: 0, loop: false, volume: 1 }, ppt: { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, error: '', busy: false } };
+    this.live = { seq: 0, mode: 'show', deck: null, index: -1, alert: '', alertStage: '', voice: '', timer: null, countdown: null, alertPos: this.db.settings.alertPos === 'top' ? 'top' : 'bottom', stageMsg: '', raffle: null, audio: null, pdf: null, video: { playing: false, t0: 0, pos: 0, loop: false, volume: 1, base: { volume: 1, loop: false } }, ppt: { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, error: '', busy: false } };
     this.host = { pick: async () => [], displays: () => [], addresses: () => [], lyrics: null };
     this.fonts = new Fonts(() => this.libDir); this.backup = new Backup(this);
     this.ppt = null; this.bibleCache = new Map(); this.indexCache = new Map();
@@ -213,7 +213,7 @@ class Engine extends EventEmitter {
     Object.assign(db, {
       songs: this.read('songs', []), hymns: this.read('hymns', []), media: this.read('media', []), themes: { ...defaultThemes, ...this.read('themes', {}) }, roteiro: this.read('roteiro', []),
       raffle: { names: '', from: 1, to: 100, source: 'names', norepeat: true, anim: 'roll', dur: 5, history: [], ...this.read('raffle', {}) }, bibles: this.read('bibles', []), presets: this.read('presets', []), styles: this.read('styles', {}),
-      cultos: { active: '', list: [], ...this.read('cultos', {}) }, alerts: this.read('alerts', null) || DEFAULT_ALERTS.map((x) => ({ ...x })), names: this.read('names', {}), fits: this.read('fits', {}), pdfs: this.read('pdfs', []),
+      cultos: { active: '', list: [], ...this.read('cultos', {}) }, alerts: this.read('alerts', null) || DEFAULT_ALERTS.map((x) => ({ ...x })), names: this.read('names', {}), fits: this.read('fits', {}), sounds: this.read('sounds', {}), pdfs: this.read('pdfs', []),
     });
     // A segunda versão lado a lado saiu do painel (a troca é pelos botões): quem estava com ela ligada volta para uma só, uma única vez.
     if (this.db.settings.oneBible !== 1) { this.db.settings.oneBible = 1; this.db.settings.bible2 = ''; this.save('settings'); }
@@ -637,7 +637,7 @@ class Engine extends EventEmitter {
     const s = this.db.settings;
     return {
       songs: this.db.songs.map((x) => ({ id: x.id, title: x.title, artist: x.artist || '' })).sort((a, b) => a.title.localeCompare(b.title, 'pt')),
-      hymns: this.db.hymns.map((h) => ({ n: h.n, t: h.t })), media: this.mediaList().map((m) => ({ id: m.id, name: m.name, file: m.file || '', kind: m.kind, yt: m.yt, service: m.service, dir: m.dir || '', auto: !!m.auto, own: !!m.local, missing: !m.auto && m.kind !== 'youtube' && m.kind !== 'stream' && !fs.existsSync(m.path) })),
+      hymns: this.db.hymns.map((h) => ({ n: h.n, t: h.t })), media: this.mediaList().map((m) => ({ id: m.id, name: m.name, file: m.file || '', kind: m.kind, sound: this.db.sounds[m.id], yt: m.yt, service: m.service, dir: m.dir || '', auto: !!m.auto, own: !!m.local, missing: !m.auto && m.kind !== 'youtube' && m.kind !== 'stream' && !fs.existsSync(m.path) })),
       cultos: { active: this.db.cultos.active, list: this.db.cultos.list.map((c) => ({ id: c.id, name: c.name, count: c.items.length, days: c.days || [], weeks: c.weeks || [], icon: c.icon || '', color: c.color || '', time: c.time || '', wall: c.wall || null })) }, presets: this.db.presets, styles: this.db.styles, alerts: this.db.alerts,
       fonts: this.fonts.families(), pdfs: this.db.pdfs.map((p) => ({ id: p.id, name: p.name, pages: p.pages })),
       themes: this.db.themes, build: this.build, seenBuild: this.db.settings.seenBuild, roteiro: this.db.roteiro.map((x) => x.spec && x.spec.type === 'ppt' ? { ...x, cover: this.coverOf(x.spec.path) } : x), raffle: this.db.raffle, versions: this.versions(), biblesHidden: BIBLES.length - this.versions().filter((v) => v.builtin).length, books: Core.BK,
@@ -665,6 +665,12 @@ class Engine extends EventEmitter {
   hasIntro(deck) { const live = this.live; return this.db.settings.introBlank !== false && deck.slides.length > 0 && (deck.type === 'song' || deck.type === 'hymn' || (deck.type === 'bible' && !live.ppt.active && !live.pdf)); }
   /** Se o item tem "quem canta" marcado por slide, a indicação do palco acompanha o slide no ar. */
   applyVoice() { const live = this.live, deck = live.deck; if (deck && deck.hasVoices) { const slide = deck.slides[live.intro ? live.intro.at : live.index]; live.voice = (slide && slide.voice) || ''; } }
+  /** Volume e loop de quem entra no ar: os configurados para a mídia ou, sem configuração, os gerais. */
+  mediaSound(deck) {
+    const video = this.live.video, slide = deck && deck.slides[0], own = slide && slide.media && deck.type === 'media' && this.db.sounds[slide.media.id] || {};
+    video.volume = own.mute ? 0 : Number.isFinite(own.volume) ? own.volume : video.base.volume; video.loop = typeof own.loop === 'boolean' ? own.loop : video.base.loop;
+    video.own = Object.keys(own).length > 0;
+  }
   startVideo() {
     this.applyVoice();
     const slide = this.live.deck && this.live.deck.slides[this.live.index];
@@ -838,7 +844,7 @@ class Engine extends EventEmitter {
         if (a.spec && a.spec.type === 'media') { const st = db.media.find((x) => x.id === a.spec.id && x.kind === 'stream'); if (st) return this.streamOpen(st); const m = db.media.find((x) => x.id === a.spec.id && x.kind === 'youtube' && x.yt.channel); if (m) { await this.command('youtube.check', { id: m.id }); if (!m.yt.v) return { error: 'Esse canal não está ao vivo agora.' }; } }
         const deck = this.buildDeck(a.spec);
         if (!deck) return { error: 'Item não encontrado.' };
-        this.startDeck(deck, Number.isInteger(a.index) ? a.index : 0); this.changed();
+        this.mediaSound(deck); this.startDeck(deck, Number.isInteger(a.index) ? a.index : 0); this.changed();
         return { ok: true };
       }
       case 'goto': if (live.deck && Number.isInteger(a.index) && live.deck.slides[a.index]) { live.resume = null; live.intro = null; live.index = a.index; live.mode = 'show'; this.startVideo(); this.changed(); } return { ok: true };
@@ -895,8 +901,10 @@ class Engine extends EventEmitter {
         if (a.do === 'restart') { video.pos = 0; video.t0 = now; }
         if (a.do === 'stop') { video.pos = 0; video.t0 = now; video.playing = false; }
         if (a.do === 'seek' && Number.isFinite(a.pos)) { video.pos = Math.max(0, a.pos); video.t0 = now - video.pos * 1000; }
-        if (typeof a.loop === 'boolean') video.loop = a.loop;
-        if (Number.isFinite(a.volume)) video.volume = Math.min(1, Math.max(0, a.volume));
+        // Mídia com volume próprio: mexer durante a projeção vale só para agora; o configurado continua guardado.
+        const own = video.own && live.deck;
+        if (typeof a.loop === 'boolean') { video.loop = a.loop; if (!own) video.base.loop = a.loop; }
+        if (Number.isFinite(a.volume)) { video.volume = Math.min(1, Math.max(0, a.volume)); if (!own) video.base.volume = video.volume; }
         this.changed(); return { ok: true };
       }
 
@@ -1114,6 +1122,17 @@ class Engine extends EventEmitter {
         db.cultos.list = db.cultos.list.filter((c) => c.id !== db.cultos.active);
         if (!db.cultos.list.length) db.cultos.list.push({ id: newId(), name: 'Culto de hoje', items: [] });
         db.cultos.active = db.cultos.list[0].id; db.roteiro = db.cultos.list[0].items; this.save('roteiro'); this.updateWall(); this.changed(); return { ok: true };
+      }
+      case 'media.sound': {
+        // Volume, mudo e loop configurados antes de projetar; ficam guardados com a mídia. Se ela já está no ar, vale na hora.
+        const media = this.mediaById(str(a.id, 60)); if (!media || !['video', 'audio', 'youtube'].includes(media.kind)) return { error: 'Mídia não encontrada.' };
+        const sound = db.sounds[media.id] || { volume: live.video.base.volume, mute: false, loop: live.video.base.loop };
+        if (Number.isFinite(a.volume)) sound.volume = Math.min(1, Math.max(0, a.volume));
+        if (typeof a.mute === 'boolean') sound.mute = a.mute;
+        if (typeof a.loop === 'boolean') sound.loop = a.loop;
+        db.sounds[media.id] = sound; this.save('sounds');
+        if (live.deck && live.deck.id === 'media:' + media.id) { this.mediaSound(live.deck); this.changed(); }
+        return { ok: true, sound };
       }
       case 'media.fit': {
         // Como a imagem ou o vídeo ocupa a tela: caber inteiro, preencher (corta as sobras) ou esticar. Vale na hora, mesmo já projetado.

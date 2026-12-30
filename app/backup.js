@@ -148,7 +148,7 @@ class Backup {
       const files = Object.keys(parts).filter((k) => use[k]).flatMap((k) => parts[k]), all = total(files);
       if (files.some((f) => path.resolve(f.path) === path.resolve(target))) return { error: 'Escolha outro nome para o backup.' };
       await this.free(path.dirname(target), all);
-      const data = { app: 'DS-Projetor', version: 3, date: new Date().toISOString(), songs: db.songs, hymns: db.hymns, themes: db.themes, presets: db.presets, styles: db.styles, alerts: db.alerts, raffle: db.raffle, bibles: db.bibles, names: db.names, fits: db.fits, settings: Object.fromEntries(SETTINGS.filter((k) => db.settings[k] !== undefined).map((k) => [k, db.settings[k]])),
+      const data = { app: 'DS-Projetor', version: 3, date: new Date().toISOString(), songs: db.songs, hymns: db.hymns, themes: db.themes, presets: db.presets, styles: db.styles, alerts: db.alerts, raffle: db.raffle, bibles: db.bibles, names: db.names, fits: db.fits, sounds: db.sounds, settings: Object.fromEntries(SETTINGS.filter((k) => db.settings[k] !== undefined).map((k) => [k, db.settings[k]])),
         cultos: { active: db.cultos.active, list: db.cultos.list }, media: media.filter((m) => !m.entry || use[m.kind === 'image' ? 'image' : 'video']), pdfs: use.pdf ? db.pdfs : [], ppt: use.ppt ? ppt : {} };
       const temp = target + '.parte', zip = new ZipWriter(temp), meter = this.meter('Guardando', all);
       try {
@@ -237,7 +237,7 @@ class Backup {
     for (const b of bibles) { fs.writeFileSync(path.join(engine.libDir, 'bibles', b.k + '.json'), b.text); db.bibles.push({ k: b.k, a: b.a, n: b.n }); got.bibles++; }
     if (bibles.length) engine.save('bibles');
     for (const m of newMedia) { const old = db.media.find((x) => x.id === m.id); if (old) Object.assign(old, { path: m.path, local: m.local }); else db.media.push(m); got.media++; }
-    if (newMedia.length) { engine.save('media'); const names = obj(data.names), fits = obj(data.fits); for (const m of newMedia) { if (names[m.id] && !db.names[m.id]) db.names[m.id] = str(names[m.id], 200); if (['contain', 'cover', 'fill'].includes(fits[m.id]) && !db.fits[m.id]) db.fits[m.id] = fits[m.id]; } engine.save('names'); engine.save('fits'); }
+    if (newMedia.length) { engine.save('media'); const names = obj(data.names), fits = obj(data.fits), sounds = obj(data.sounds); for (const m of newMedia) { const snd = sounds[m.id]; if (snd && typeof snd === 'object' && Number.isFinite(snd.volume) && !db.sounds[m.id]) db.sounds[m.id] = { volume: Math.min(1, Math.max(0, snd.volume)), mute: !!snd.mute, loop: !!snd.loop }; if (names[m.id] && !db.names[m.id]) db.names[m.id] = str(names[m.id], 200); if (['contain', 'cover', 'fill'].includes(fits[m.id]) && !db.fits[m.id]) db.fits[m.id] = fits[m.id]; } engine.save('names'); engine.save('fits'); engine.save('sounds'); }
     if (newPdfs.length) { db.pdfs.push(...newPdfs); got.pdf = newPdfs.length; engine.save('pdfs'); }
 
     if (want.themes) {
