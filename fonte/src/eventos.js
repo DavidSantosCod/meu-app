@@ -1,6 +1,6 @@
 // O que aparece na tela dos eventos do mundo, dos combos e do desafio da semana
 import * as T from 'three'
-import { P, Luz, brilho, chao2, chaoBrilho, matBolha } from './mundo3d.js'
+import { piso, P, Luz, brilho, chao2, chaoBrilho, matBolha } from './mundo3d.js'
 import { COMBOS } from './dados.js'
 import { EVENTOS } from './acontece.js'
 const mt = (c, e) => new T.MeshLambertMaterial({ color: c, flatShading: true, emissive: e || 0 }), lz = (c, o = 1) => new T.MeshBasicMaterial({ color: c, transparent: o < 1, opacity: o, side: T.DoubleSide, depthWrite: o === 1 })
@@ -28,7 +28,7 @@ const VIDA = [new T.SpriteMaterial({ color: '#17301f', depthTest: false }), new 
 class Coisa {
   constructor(t) { this.t0 = t; this.raiz = new T.Group(); this.m = FAZ[t](); this.raiz.add(this.m.g); this.t = 0; this.x = null; this.raiz.add(chaoBrilho(t === 'portal' ? '#a04dff' : '#ffd98a', t === 'portal' ? 9 : 6, .55)); if (t === 'portal') this.raiz.rotation.y = Math.PI / 4; else { this.f = new T.Sprite(VIDA[0]); this.b = new T.Sprite(VIDA[1]); this.f.scale.set(2.3, .26, 1); this.f.renderOrder = 9; this.b.renderOrder = 10; this.f.position.y = this.b.position.y = this.m.alt; this.raiz.add(this.f, this.b) } }
   estado(x, z, r, v, an) { if (this.x == null || Math.hypot(x - this.x, z - this.z) > 6) { this.x = x; this.z = z; this.r = r } this.ax = x; this.az = z; this.ar = r; this.an = an; if (v < (this.v ?? 1) - .001) this.dor = .15; this.v = v }
-  passo(dt) { this.t += dt; const k = 1 - Math.exp(-9 * dt); this.x += (this.ax - this.x) * k; this.z += (this.az - this.z) * k; if (this.t0 !== 'portal') { let d = (this.ar - this.r) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; this.r += d * k * .5; this.raiz.rotation.y = this.r } this.raiz.position.set(this.x, 0, this.z); this.dor = Math.max(0, (this.dor || 0) - dt); this.m.g.position.x = this.dor ? Math.sin(this.t * 70) * .06 : 0; this.m.passo(this.t, dt, this.an); if (this.b) { this.b.scale.set(Math.max(.01, 2.2 * this.v), .17, 1); this.b.center.set(.5 / Math.max(.01, this.v), .5) } }
+  passo(dt) { this.t += dt; const k = 1 - Math.exp(-9 * dt); this.x += (this.ax - this.x) * k; this.z += (this.az - this.z) * k; if (this.t0 !== 'portal') { let d = (this.ar - this.r) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; this.r += d * k * .5; this.raiz.rotation.y = this.r } this.raiz.position.set(this.x, piso.y(this.x, this.z), this.z); this.dor = Math.max(0, (this.dor || 0) - dt); this.m.g.position.x = this.dor ? Math.sin(this.t * 70) * .06 : 0; this.m.passo(this.t, dt, this.an); if (this.b) { this.b.scale.set(Math.max(.01, 2.2 * this.v), .17, 1); this.b.center.set(.5 / Math.max(.01, this.v), .5) } }
 }
 
 export function criarEventos(X) { // X: { J, cena, fx, aviso, tocar, premiar, sujou, numero, lugar, giro, progresso }

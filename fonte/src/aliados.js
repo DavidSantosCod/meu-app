@@ -1,6 +1,6 @@
 // Espiritos do evocador: modelos feitos por codigo (e o lobo e o dragao de fx), animados sem deformar nada
 import * as T from 'three'
-import { feito, P, Luz, brilho, chao2, Monstro } from './mundo3d.js'
+import { piso, feito, P, Luz, brilho, chao2, Monstro } from './mundo3d.js'
 const mt = (c, e = 0, op = 1) => new T.MeshLambertMaterial({ color: c, emissive: e || 0, flatShading: true, transparent: op < 1, opacity: op }), lz = (c, op = 1) => new T.MeshBasicMaterial({ color: c, transparent: op < 1, opacity: op })
 const me = (g, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; return o }
 const gota = () => { const g = new T.IcosahedronGeometry(.3, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > 0) { p.setY(i, y * 2.3); p.setX(i, p.getX(i) * (1 - y * 1.6) + y * y * 1.2); p.setZ(i, p.getZ(i) * (1 - y * 1.6)) } } g.computeVertexNormals(); return g }
@@ -34,7 +34,7 @@ export class Aliado {
   bater() { this.bt = .4; this.m?.bater() } ferir() { this.dor = .18; this.m?.ferir() }
   passo(dt) {
     this.t += dt; this.nasce = Math.min(1, this.nasce + dt * 3.2); const k = 1 - Math.exp(-12 * dt), t = this.t; this.x += (this.ax - this.x) * k; this.z += (this.az - this.z) * k; let d = (this.ar - this.r) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; this.r += d * k
-    this.am = (this.am || 0) + ((this.anda ? 1 : 0) - (this.am || 0)) * k; this.bt = Math.max(0, (this.bt || 0) - dt); this.dor = Math.max(0, (this.dor || 0) - dt); const c = this.corpo, m = this.am, u = Math.sin(this.bt / .4 * Math.PI), e = this.nasce * (2 - this.nasce); this.raiz.position.set(this.x, 0, this.z)
+    this.am = (this.am || 0) + ((this.anda ? 1 : 0) - (this.am || 0)) * k; this.bt = Math.max(0, (this.bt || 0) - dt); this.dor = Math.max(0, (this.dor || 0) - dt); const c = this.corpo, m = this.am, u = Math.sin(this.bt / .4 * Math.PI), e = this.nasce * (2 - this.nasce); this.raiz.position.set(this.x, piso.y(this.x, this.z), this.z)
     if (this.m) { const g = this.m; if (!g.raiz.parent) this.raiz.add(g.raiz); g.estado(this.x, this.z, this.r, 1, 1, this.anda, 0); g.x = this.x; g.z = this.z; g.r = this.r; g.passo(dt); g.raiz.position.set(0, 0, 0); g.raiz.scale.setScalar(e * .8) }
     else {
       c.rotation.set(0, this.r, this.dor ? Math.sin(t * 60) * .12 : 0, 'YXZ'); c.scale.setScalar(e); c.position.set(Math.sin(this.r) * u * .5, this.y, Math.cos(this.r) * u * .5)

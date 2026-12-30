@@ -1,6 +1,10 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 52, data: '30/12/2026', titulo: 'Pontes firmes e mira automática no mouse', itens: [
+    'As pontes agora são sólidas: o herói, os monstros e os pets sobem no arco das tábuas em vez de afundar, e o corrimão segura dos dois lados. Ainda dá para pular por cima.',
+    'Atacar com o mouse mira sozinho no monstro mais próximo. Se o ponteiro estiver em cima de um monstro ao alcance, ele tem a preferência. As habilidades seguem a mesma regra.',
+    'Em Ajustes, dá para voltar a mirar no ponteiro.'] },
   { v: 51, data: '30/12/2026', titulo: 'Botão para as outras poções', itens: [
     'Novo botão ao lado dos buffs, com Alt+4: bebe de uma vez as poções de velocidade, defesa, força e sol que você escolher.',
     'No automático, elas são bebidas de novo assim que o efeito acaba e há monstro por perto. Botão direito liga e desliga; no celular, segure o ícone.',

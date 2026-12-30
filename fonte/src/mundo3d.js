@@ -9,7 +9,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
-import { trilhas, LIM } from './mapa.js'
+import { trilhas, LIM, pisoDe } from './mapa.js'
 import { PETS, rng, MONSTROS, CLASSES, RARIDADES, HAB, ELEM, MATERIAIS, REGIOES, formaDe, visual , habDe, FORMAS, SETS_NOVOS } from './dados.js'
 
 export const M = {} // modelos carregados
@@ -89,7 +89,9 @@ const L = (cor, o = {}) => new T.MeshLambertMaterial({ color: cor, flatShading: 
 const caixa = (w, h, d, m, x = 0, y = 0, z = 0) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; return b }
 
 let mundoFixo // a vila e as regioes nao mudam: monta uma vez e reaproveita ao voltar das dungeons
+export const piso = { y: () => 0 } // altura do piso (pontes); todo boneco pergunta aqui
 export function montarZona(mapa) {
+  piso.y = mapa.pontes ? (x, z) => pisoDe(mapa, x, z) : () => 0
   const pronto = !mapa.zona && mundoFixo, fixo = pronto ? mundoFixo : new T.Group(), raiz = new T.Group(), lotes = {}, mx = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler()
   if (!pronto) for (const [n, x, y, z, rot, esc, ey] of mapa.pecas) {
     const p = geos[n]; if (!p) { const F = feitos[n]; if (!F) { console.warn('sem modelo', n); continue } mx.compose(new T.Vector3(x, y, z), q.setFromEuler(e.set(0, rot, 0)), new T.Vector3(esc || 1, esc || 1, esc || 1)); for (const [gg, m] of F.g) { const k = m + Math.floor((x + 200) / 26) + '_' + Math.floor((z + 200) / 26); (lotes[k] ||= { m: mats[m], g: [], b: m === 'brilho' }).g.push(simples(gg).translate(F.p.x, F.p.y, F.p.z).applyMatrix4(mx)) } continue }
@@ -322,7 +324,7 @@ export class Heroi {
   passo(dt) {
     this.t += dt; const rl = this.rola; this.tocar(this.vel > .6 && !rl ? 'correr' : 'parado'); if (this.atual === 'correr') this.ac.correr.timeScale = Math.max(.7, this.vel / 5.4)
     this.mix.update(dt); this.giro = Math.max(0, this.giro - dt); this.pulo = Math.max(0, this.pulo - dt)
-    this.raiz.position.set(this.x, 0, this.z); this.raiz.rotation.y = this.r + (this.giro ? (this.giro / this.girod) * Math.PI * 4 : 0); this.eixo.rotation.x = 0; this.eixo.position.y = EIXO + Math.sin(this.pulo / this.pulod * Math.PI) * (this.pulah || 1.1)
+    this.raiz.position.set(this.x, piso.y(this.x, this.z), this.z); this.raiz.rotation.y = this.r + (this.giro ? (this.giro / this.girod) * Math.PI * 4 : 0); this.eixo.rotation.x = 0; this.eixo.position.y = EIXO + Math.sin(this.pulo / this.pulod * Math.PI) * (this.pulah || 1.1)
     const mv = this.mv; let agacha = 0; if (mv) { mv.t += dt; const k = Math.min(1, mv.t / mv.d), e = Math.sin(k * Math.PI), pl = Math.min(1, e * 1.7); if (rl || k >= 1) this.mv = null; else { agacha = (mv.ag || 0) * (mv.y ? Math.max(0, k < .3 ? 1 - k / .3 : k > .7 ? (k - .7) / .15 * (1 - k) / .15 : 0) : pl) + (mv.sobe ? Math.max(0, 1 - k * 3.4) : 0); if (mv.gir) this.raiz.rotation.y += suave(k) * Math.PI * 2 * mv.gir; if (mv.y) this.eixo.position.y += mv.y * (mv.d > .85 ? pl : e); if (mv.inc) this.eixo.rotation.x = mv.inc * pl; if (mv.recuo) this.eixo.rotation.x -= Math.max(0, 1 - Math.abs(k - .62) * 7) * .3; if (mv.treme) this.eixo.position.x = Math.sin(this.t * 70) * .02 * pl; else this.eixo.position.x = 0 } } else this.eixo.position.x = 0
     if (!this.arma) { this.raiz.updateMatrixWorld(true); return }
     { const cd = !!(this.fl2 & 64); if (cd !== !!this.noChao) { this.noChao = cd; this.arma.visible = !cd; if (this.escudo) this.escudo.visible = !cd; this.rola = null; this.caiu = 0 } if (cd) { this.caiu = Math.min(1, (this.caiu || 0) + dt * 2.6); const k = suave(this.caiu); this.eixo.rotation.x = -k * 1.5; this.eixo.position.y = EIXO + (.3 - EIXO) * k; this.raiz.updateMatrixWorld(true); for (const q of ['Left', 'Right']) { this.dobra(this.o[q + 'Arm'], (q === 'Left' ? -.5 : .5) * k, 2); this.dobra(this.o[q + 'UpLeg'], (q === 'Left' ? -.35 : -.1) * k) } if (this.flecha) this.flecha.visible = false; if (this.fl != null) { this.fl = null; this.malha.material.emissive.setHex(0) } return } }
@@ -417,7 +419,7 @@ export class Monstro {
     else if (je === 'rasteja') { const w = Math.sin(tt * 15) * m; c.position.y += Math.abs(w) * .03; c.rotation.z += w * .03; p.pe_e.rotation.y = w * .3; p.pe_d.rotation.y = w * .3 }
     else { const f = peso ? 5 : 9, w = Math.sin(tt * f) * m; c.position.y += Math.abs(Math.cos(tt * f)) * .05 * m * s; c.rotation.z += w * .07; const pa = peso ? .32 : .6; if (p.pe_e) { p.pe_e.rotation.x = w * pa; p.pe_d.rotation.x = -w * pa } const r = Math.sin(tt * 1.8) * .05; if (p.braco_e) { p.braco_e.rotation.set(-w * .5 - bt * 1.5 - ca * 2.1 + (exp ? .5 : 0), 0, -r); p.braco_d.rotation.set(w * .5 - bt * 1.5 - ca * 2.1 + (exp ? .5 : 0), 0, r) } }
     if (this.st & 512 && !this.alvo) { this.alvo = chao2('onda', '#ff3a6a', .75 * Math.min(2.2, this.tam) + .3, .95); this.alvo.position.y = .1; this.raiz.add(this.alvo) } if (this.alvo) { this.alvo.visible = !!(this.st & 512); this.alvo.material.opacity = .7 + Math.sin(tt * 6) * .25 }
-    this.raiz.position.set(this.x, 0, this.z); this.raiz.rotation.y = obj && this.tipo !== 'orbe' ? 0 : this.r
+    this.raiz.position.set(this.x, piso.y(this.x, this.z), this.z); this.raiz.rotation.y = obj && this.tipo !== 'orbe' ? 0 : this.r
     if (chefe) { const v = esc && this.tipo !== 'colosso'; if (v && !this.bolha) { this.bolha = new T.Mesh(new T.IcosahedronGeometry(this.alt * .62, 3), matBolha(this.cor)); this.bolha.position.y = this.alt * .5; this.raiz.add(this.bolha) } if (this.bolha) { this.bolha.visible = !!v; this.bolha.material.uniforms.t.value = tt } }
     const v = this.pct < .999 && !chefe && this.tipo !== 'pilar' && this.tipo !== 'braseiro' && this.tipo !== 'orbe'; this.f.visible = this.b.visible = v; if (v) { this.b.scale.set(Math.max(.01, this.w * this.pct), .12, 1); this.b.center.set(.5 / Math.max(.01, this.pct), .5) }
     if (this.fl != null) { this.fl -= Math.max(dt, .016); if (this.fl <= 0) this.fl = null } const em = this.fl != null ? 0x888888 : gel ? 0x2a78c8 : exp ? 0x5a4a10 : this.st & 4 ? 0x501800 : this.st & 64 ? 0x1a4a10 : 0; if (em !== this.em) this.mat.emissive.setHex(this.em = em)
@@ -509,7 +511,7 @@ export class Pet {
     if (je === 'pata') { const w = Math.sin(t * 15) * .75 * an; if (p.pata_a) { p.pata_a.rotation.x = w; p.pata_b.rotation.x = -w } c.position.y += Math.abs(Math.cos(t * 15)) * .06 * an; if (p.rabo) { p.rabo.rotation.y = Math.sin(t * (this.fest ? 18 : 4)) * .35; p.rabo.rotation.x = an * .5 } p.cabeca.rotation.set(Math.sin(t * 2) * .05 - an * .08, Math.sin(t * .9) * .25 * (1 - an), 0) }
     else if (je === 'pula') { const h = Math.abs(Math.sin(t * 7)); c.position.y += h * .4 * an + Math.abs(Math.sin(t * 2.4)) * .04; c.rotation.x = Math.cos(t * 14) * .12 * an }
     else { c.position.y += .85 + Math.sin(t * 2.6) * .1; c.rotation.x = an * .3; const f = Math.sin(t * (an > .4 ? 16 : 11)) * .7; if (p.asa_e) { p.asa_e.rotation.z = f; p.asa_d.rotation.z = -f } if (p.rabo) p.rabo.rotation.y = Math.sin(t * 3) * .3; if (this.tipo === 'dragao' && Math.random() < dt * 5) P.solta(this.x - Math.sin(this.r) * .6, 1.4, this.z - Math.cos(this.r) * .6, { vy: .9, cor: '#ffb52a', t: .5, s0: .2, s1: 0 }) }
-    this.raiz.position.set(this.x, 0, this.z); this.raiz.rotation.y = this.r
+    this.raiz.position.set(this.x, piso.y(this.x, this.z), this.z); this.raiz.rotation.y = this.r
   }
 }
 // miniatura de chefe para o pedestal da casa

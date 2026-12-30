@@ -156,3 +156,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **v49**: celestial na cor do elemento (`paleta`) e campo em volta com as 5 roupas +16 (`setCeu`, `campoCeu`).
 - **v50**: soulshot estoura em todo dano (`dano[8]` = repetido, estouro leve).
 - **v51**: poções de efeito guardadas (`ELIXIRES`, `mat.x_*`) com botão e automático próprios (`#a-elix`, `h.aut.el`, `h.aut.foraE`).
+- **v52**: pontes com piso (`pisoDe`, `chao.y`) e corrimão (`corrimao` em `mover`); mira automática no mouse (`sobCursor`, `cfg.alvo`).

@@ -6,6 +6,18 @@ import { mapaEspecial } from './arenas.js'
 // ---------------- mundo de fora: ilhas do mar do sul, lagoas do pantano e passarelas. LIM = metade do tamanho do mundo
 export const LIM = 122, FORA = ['pantano', 'ilhas', 'cristal', 'ossos']
 const ILHAS = [[0, 78, 7], [18, 84, 8], [-19, 82, 8], [22, 102, 9], [-21, 101, 9], [0, 100, 8], [44, 88, 8], [-46, 90, 9]]
+// Pontes: o modelo (escala 1.35) e um arco com corrimao dos dois lados. l = ao longo, w = de lado, a partir do meio.
+const BAIXA = .25, MEIO = 2.85, CORR = 1.48, POR_FORA = 1.7
+// altura do piso: rampa curta na ponta e o arco das tabuas
+export function pisoDe(m, x, z) { for (const [a, b, h] of m.pontes || []) { const l = Math.abs(h ? x - a : z - b), w = Math.abs(h ? z - b : x - a); if (l < MEIO + .5 && w < POR_FORA) return l > MEIO ? .17 * (1 - (l - MEIO) / .5) : .17 + .245 * (1 - (l / MEIO) ** 2.4) } return 0 }
+// corrimao: quem esta em cima nao sai pelos lados, quem esta fora nao entra por eles
+function corrimao(m, x, z, nx, nz, r) {
+  for (const [a, b, h] of m.pontes || []) {
+    if (Math.abs(nx - a) > 5 || Math.abs(nz - b) > 5) continue; const l = h ? nx - a : nz - b; if (Math.abs(l) > MEIO + .12) continue
+    const w0 = h ? z - b : x - a, w = h ? nz - b : nx - a, q = Math.min(r, .4), s = Math.sign(w0) || 1; let v = w
+    if (Math.abs(w0) < 1.58) v = Math.max(q - CORR, Math.min(CORR - q, w)); else if (w * s < POR_FORA + q * .7) v = s * (POR_FORA + q * .7); if (v !== w) { if (h) nz = b + v; else nx = a + v }
+  } return [nx, nz]
+}
 const PASSA = [[0, 68.6, 0], [8.5, 81, 1], [-9, 80, 1], [20, 92.5, 0], [-20, 91, 0], [10.5, 101, 1], [-10, 101, 1]]
 const PEDRAS = [[27.9, 86], [31, 86.3], [34.1, 86.7], [-30.8, 95.2], [-33.4, 94.8], [-36, 94.3], [92.6, 17.4], [94.6, 19.6]]
 const LAGOAS = [[92, -14, 6], [99, 21, 7.4], [80, 44, 5.4], [112, 42, 6], [84, -58, 6.4], [108, -46, 5]] // a segunda tem uma ilhota com bau
@@ -67,11 +79,11 @@ export function mapaVila() {
   S('poco', -5.8, 6.8, 2.5, 'Jogar 50 de ouro'); P('mundo/arco', -23.4, 22.6, 2.3, 1, 0); blocos.push([-24.3, 21.6, .5], [-22.5, 23.6, .5]); S('arco', -23.4, 22.6, 2.4, 'Olhar o arco')
   // o rio em volta da vila, com quatro pontes; pulando da para atravessar em qualquer lugar
   const pontes = [[33, 5, 1], [2, 33, 0], [8.6, -33, 0], [-33, 4, 1]], anel = (x, z) => Math.max(Math.abs(x), Math.abs(z)) + 1.2 * Math.sin(x * .21) + 1.0 * Math.sin(z * .27), LAGO = [53, -13, 7.6], pedras = [[47.6, -11.4, 1], [50.2, -15, .95]]
-  for (const [x, z, h] of pontes) P('mundo/ponte', x, z, h ? Math.PI / 2 : 0, 1.35)
-  for (const [x, z, h] of PASSA) P('mundo/ponte', x, z, h ? Math.PI / 2 : 0, 1.35)
+  for (const [x, z, h] of pontes) P('mundo/ponte', x, z, h ? Math.PI / 2 : 0, 1.35, 0, -BAIXA)
+  for (const [x, z, h] of PASSA) P('mundo/ponte', x, z, h ? Math.PI / 2 : 0, 1.35, 0, -BAIXA)
   for (const [x, z] of PEDRAS) P('mundo/pedra', x, z, x, 1.75)
   for (const [x, z, q] of pedras) P('mundo/pedra', x, z, x, 1.7 * q); P('mundo/palmeira', 54.2, -14.2, 1, 1, .3)
-  const estrelas = [], clareiras = [], naPonte = (x, z) => [...pontes, ...PASSA].some(([a, b, h]) => h ? Math.abs(z - b) < 1.35 && Math.abs(x - a) < 3.4 : Math.abs(x - a) < 1.35 && Math.abs(z - b) < 3.4)
+  const estrelas = [], clareiras = [], naPonte = (x, z) => [...pontes, ...PASSA].some(([a, b, h]) => h ? Math.abs(z - b) < 1.55 && Math.abs(x - a) < 3.4 : Math.abs(x - a) < 1.55 && Math.abs(z - b) < 3.4)
   const agua = (x, z) => { const d = anel(x, z); if (d > 31.8 && d < 34.4) return !naPonte(x, z); const l = Math.hypot(x - LAGO[0], z - LAGO[1]); if (l < LAGO[2] && l > 2.7) return !pedras.some(p => Math.hypot(x - p[0], z - p[1]) < .95); return fundo2(x, z) && !PEDRAS.some(p => Math.hypot(x - p[0], z - p[1]) < 1) && !naPonte(x, z) }, fundo2 = (x, z) => { if (Math.max(Math.abs(x), Math.abs(z)) > 84 && (Math.abs(x) ** 5 + Math.abs(z) ** 5) ** .2 > LIM - 3 + 2.2 * Math.sin((x - z) * .09) + 1.4 * Math.sin((x + z) * .16 + 1) + .8 * Math.sin((x - z) * .31)) return true; if (x > 72) { for (let k = 0; k < LAGOAS.length; k++) { const q = LAGOAS[k], l = Math.hypot(x - q[0], z - q[1]) + Math.sin(x * .9) * .35 + Math.cos(z * .8) * .35; if (l < q[2] && !(k === 1 && l < 2.6)) return true } } return z > 66 + Math.sin(x * .17) * 2 && z > Math.abs(x) - 3 + 2.6 * Math.sin(x * .19) + 1.7 * Math.sin(z * .37 + 1) && !ILHAS.some(i => Math.hypot(x - i[0], z - i[1]) + Math.sin(x * .8 + z * .5) * .4 < i[2]) },
     // onde o chao afunda (rio, lago, mar), sem descontar pontes e pedras
     fundo = (x, z) => { const d = anel(x, z), l = Math.hypot(x - LAGO[0], z - LAGO[1]); return d > 31.8 && d < 34.4 || l < LAGO[2] - .4 && l > 2.9 || fundo2(x, z) }
@@ -179,6 +191,8 @@ export function mapaVila() {
     if (!ac) { console.warn('sem lugar para a lanterna', g); continue } P('luz/lanterna', ac[0], ac[1], .8, 1.15, .75); S('lanterna', ac[0], ac[1], 2.8, 'Acender a lanterna', { reg: g }); for (let i = ninhos.length - 1; i >= 0; i--) if (Math.hypot(ninhos[i].x - ac[0], ninhos[i].z - ac[1]) < 8) ninhos.splice(i, 1)
   }
   arrumaVila(pecas, blocos, seg, moedas, ninhos)
+  // nenhum enfeite em cima das pontes
+  const tapa = (x, z, r) => [...pontes, ...PASSA].some(([a, b, h]) => Math.abs(h ? x - a : z - b) < 3.6 + r && Math.abs(h ? z - b : x - a) < 1.2 + r); for (let i = blocos.length; i--;) { const [x, z, r] = blocos[i]; if (!tapa(x, z, r)) continue; blocos.splice(i, 1); for (let k = pecas.length; k--;) if (pecas[k][1] === x && pecas[k][3] === z && pecas[k][0] !== 'mundo/ponte') pecas.splice(k, 1) }
   return {
     zona: 0, setores: SETORES, pecas, blocos, dentro: (x, z) => base(x, z) && !agua(x, z), dentroAr: base, lim: LIM, agua, fundo, regiao, anel, pontes: [...pontes, ...PASSA], estrelas, lago: LAGO, inicio: [2.4, 2.4], segredos: seg, moedas, ocultos, entradas, coletas, armadilhas: [],
     brilhos, acoes: [{ t: 'descer', x: -17, z: -25.2, raio: 2.4, texto: 'Entrar na dungeon' }, ...lugares], baus, chefes: [], ninhos,
@@ -278,7 +292,7 @@ export function mover(m, x, z, dx, dz, r = .45, ar) {
     const ex = nx - bx, ez = nz - bz, d2 = ex * ex + ez * ez, R = br + r
     if (d2 < R * R) { const d = Math.sqrt(d2) || .01, tx = bx + ex / d * R, tz = bz + ez / d * R; if (livre(tx, tz)) { nx = tx; nz = tz } else { nx = x; nz = z } }
   }
-  return [nx, nz]
+  return !ar && m.pontes ? corrimao(m, x, z, nx, nz, r) : [nx, nz]
 }
 // Dungeon secreta: um andar pequeno sem descida, com um bau de tesouro no fim
 export function mapaSecreta(sem, z) { const S = SECRETAS[z], m = mapaDungeon(sem * 13 + z, S.eq), d = m.acoes[1]; if (m.npc) { m.blocos = m.blocos.filter(b => !(b[0] === m.npc.x && b[1] === m.npc.z)); m.npc = null } m.zona = z; m.secreta = z; m.nivel = S.eq; m.acoes = [{ ...m.acoes[0], texto: 'Sair para o mundo' }]; m.baus.forEach(b => { b.nv = S.eq + 1 }); m.baus.push({ x: d.x - .6, z: d.z + .8, bom: true, nv: S.eq + 3, tesouro: 1, rot: Math.PI / 4 }); m.blocos.push([d.x - .6, d.z + .8, .8]); return m }
