@@ -470,6 +470,7 @@
   function renderMid() {
     if (!S) return;
     if (peek && !onBoard()) peekClose();
+    document.documentElement.classList.toggle('board-on', onBoard());
     mediaPreview();
     var head = $('midhead'), grid = $('grid'), h = '';
     if (tab === 'bible' && bibleNav && db) { renderBibleNav(head, grid); return; }
@@ -550,7 +551,7 @@
     var plus = document.querySelector('#midhead [data-a="add-sel"]'); if (plus) plus.textContent = '＋ ' + cultoName();
     if (S && onBoard()) renderMid();
     var c = db.cultos, hint = 'Vazio. Use o botão ＋ nas listas (músicas, harpa, mídia) para montar a lista. Arraste para mudar a ordem; clique duplo projeta.';
-    var rotHtml = '<h4><span>CULTO ESCOLHIDO</span><button class="g" data-a="culto-board">Abrir lista grande</button></h4><div class="cultos">' + c.list.map(function (x) { var on = x.id === c.active, col = x.color || '#5d6d7e', when = cultoWhen(x); return '<button data-a="culto-pick" data-id="' + esc(x.id) + '" class="' + (on ? 'on' : '') + '" style="--cc:' + col + '" title="' + esc(x.name + (when ? ' — ' + when : '')) + '">' + cultoFace(x, 'i') + '<b>' + esc(x.name) + '</b><small>' + esc(when || 'sem dia marcado') + ' · ' + x.count + (x.count === 1 ? ' item' : ' itens') + '</small></button>'; }).join('') + '</div><div class="tools" style="display:flex;gap:4px;justify-content:flex-end"><button class="g" data-a="culto-dlg" data-m="new" title="Novo culto">＋ Novo</button><button class="g" data-a="culto-dlg" data-m="rename" title="Configurar o culto escolhido: nome, dias, semanas do mês, ícone e tela padrão">⚙ Configurar</button><button class="g" data-a="culto-del" title="Excluir este culto">🗑</button></div><h4><span>O QUE VAI SER PROJETADO</span><button class="g" data-a="attach" title="Pôr uma apresentação, um PDF ou um link nesta lista">📎 Anexar</button></h4>' + (db.roteiro.map(function (item) { return '<div class="row' + (addedIds.indexOf(item.id) >= 0 ? ' new' : '') + (itemLive(item) ? ' sel' : '') + '" draggable="true" data-a="rot" data-id="' + esc(item.id) + '">' + rotThumb(item) + '<b title="' + esc(item.title) + '">' + esc(itemName(item)) + '</b><button class="g" data-a="rot-del" data-id="' + esc(item.id) + '">✕</button></div>'; }).join('') || '<p class="mu">' + hint + '</p>');
+    var rotHtml = '<h4><span>CULTO ESCOLHIDO</span></h4><button id="bigbtn" data-a="culto-board" title="Mostra no meio da tela tudo o que vai ser projetado">☰ <span>Abrir lista grande</span></button><div class="cultos">' + c.list.map(function (x) { var on = x.id === c.active, col = x.color || '#5d6d7e', when = cultoWhen(x); return '<button data-a="culto-pick" data-id="' + esc(x.id) + '" class="' + (on ? 'on' : '') + '" style="--cc:' + col + '" title="' + esc(x.name + (when ? ' — ' + when : '')) + '">' + cultoFace(x, 'i') + '<b>' + esc(x.name) + '</b><small>' + esc(when || 'sem dia marcado') + ' · ' + x.count + (x.count === 1 ? ' item' : ' itens') + '</small></button>'; }).join('') + '</div><div class="tools" style="display:flex;gap:4px;justify-content:flex-end"><button class="g" data-a="culto-dlg" data-m="new" title="Novo culto">＋ Novo</button><button class="g" data-a="culto-dlg" data-m="rename" title="Configurar o culto escolhido: nome, dias, semanas do mês, ícone e tela padrão">⚙ Configurar</button><button class="g" data-a="culto-del" title="Excluir este culto">🗑</button></div><h4><span>O QUE VAI SER PROJETADO</span><button class="g" data-a="attach" title="Pôr uma apresentação, um PDF ou um link nesta lista">📎 Anexar</button></h4>' + (db.roteiro.map(function (item) { return '<div class="row' + (addedIds.indexOf(item.id) >= 0 ? ' new' : '') + (itemLive(item) ? ' sel' : '') + '" draggable="true" data-a="rot" data-id="' + esc(item.id) + '">' + rotThumb(item) + '<b title="' + esc(item.title) + '">' + esc(itemName(item)) + '</b><button class="g" data-a="rot-del" data-id="' + esc(item.id) + '">✕</button></div>'; }).join('') || '<p class="mu">' + hint + '</p>');
     // Só redesenha quando muda: as miniaturas de vídeo não ficam recarregando a cada atualização.
     if (rotHtml !== renderRot.last) { renderRot.last = rotHtml; $('rot').innerHTML = rotHtml; }
   }
@@ -1221,6 +1222,7 @@
     var rot = e.target.closest('[data-a="rot"]'); if (rot) { DS.cmd('roteiro.open', { id: rot.dataset.id }); return; }
     var hit = e.target.closest('.lvr'); if (hit && lv) liveUse(+hit.dataset.i, true);
   });
+  document.addEventListener('pointerup', function () { var a = document.activeElement; if (a && /^(pk-vol|vol|vol2)$/.test(a.id)) setTimeout(function () { a.blur(); }, 0); });
   document.addEventListener('input', function (e) {
     var t = e.target;
     if (dlg && dlg.input && t.closest('#modal')) { dlg.input(t); return; }

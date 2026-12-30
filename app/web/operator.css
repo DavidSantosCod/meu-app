@@ -208,3 +208,5 @@ html.resizing,html.resizing *{cursor:col-resize!important;user-select:none!impor
 #pk-side{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;justify-content:center}#pk-side h5{margin:0}#pk-side>b{font-size:16px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}#pk-side p{margin:0;font-size:12.5px;line-height:1.45}#pk-side p:empty,#pk-nav:empty{display:none}#pk-nav{align-items:center}
 #peek .tools{gap:8px}
 #pk-snd{display:flex;align-items:center;gap:10px}#pk-snd[hidden]{display:none}#pk-snd button{min-width:118px}#pk-snd input{flex:0 1 190px;min-width:70px}#pk-snd b{min-width:42px;font-size:13px}#pk-snd.quiet input{opacity:.55}
+#bigbtn{width:100%;padding:12px;font-size:15px;font-weight:700;background:#2f6fb5;color:#fff;border-color:transparent}#bigbtn:hover{background:#3a80cc}
+.board-on #bigbtn{background:var(--card);color:var(--mute);font-weight:600;padding:8px;font-size:13px}.board-on #bigbtn span{font-size:0}.board-on #bigbtn span:after{content:'Lista grande aberta';font-size:13px}
