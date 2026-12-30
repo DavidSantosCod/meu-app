@@ -1,7 +1,7 @@
 {
- "build": 54,
+ "build": 55,
  "file": "app.zip",
- "sha256": "dbaef361f1b0bbddedb6ab538a1e04c05e08db819302e708a9857ae4e3ce8f2e",
+ "sha256": "4e1054d3c639822e5d3e5b3d84c20f97c4ea178f102fb52590f3577025c28dd4",
  "date": "2026-12-30",
- "notes": "Trocar rápido entre vídeos não trava mais; listas mais leves, com foto no lugar de cada vídeo."
+ "notes": "Prévia da lista do culto com botão de mutar e volume ali mesmo."
 }

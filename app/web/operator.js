@@ -409,7 +409,7 @@
   function peekOpen(item) {
     peekClose();
     var me = peek = { id: item.id, at: item.index || 0, deck: null, stage: null }, box = document.createElement('div'); box.id = 'peek'; $('grid').parentNode.insertBefore(box, $('grid').nextSibling);
-    box.innerHTML = '<div id="pk-view"></div><div id="pk-side"><h5>Prévia · só aqui</h5><b>' + esc(itemName(item)) + '</b><p class="mu" id="pk-note"></p><div class="tools" id="pk-nav"></div><div class="tools"><button class="p" data-a="rot-go" data-id="' + esc(item.id) + '">▶ Projetar</button><button data-a="peek-close">Fechar prévia</button></div></div>';
+    box.innerHTML = '<div id="pk-view"></div><div id="pk-side"><h5>Prévia · só aqui</h5><b>' + esc(itemName(item)) + '</b><p class="mu" id="pk-note"></p><div class="tools" id="pk-nav"></div><div id="pk-snd" hidden></div><div class="tools"><button class="p" data-a="rot-go" data-id="' + esc(item.id) + '">▶ Projetar</button><button data-a="peek-close">Fechar prévia</button></div></div>';
     boardMarks();
     var row = $('grid').querySelector('[data-a="rot-peek"].on'); if (row) row.closest('.bitem').scrollIntoView({ block: 'nearest' });
     if (item.spec.type === 'ppt' || item.spec.type === 'gslides') { peekDraw(item); return; }
@@ -418,6 +418,25 @@
       if (deck.error) { $('pk-note').textContent = deck.error; return; }
       me.deck = deck; peekDraw(item);
     });
+  }
+  /** Som só da prévia: começa mudo, e o volume escolhido vale para as próximas prévias. Não mexe no som da projeção. */
+  var peekVol = 0.6;
+  function peekSound(player) {
+    peek.player = player; peek.muted = true;
+    $('pk-snd').hidden = false;
+    $('pk-snd').innerHTML = '<button data-a="peek-mute"></button><input type="range" id="pk-vol" min="0" max="1" step="0.05" title="Volume da prévia"><b></b>';
+    if (player) { player.volume = peekVol; player.muted = true; player.addEventListener('volumechange', function () { if (!peek || peek.player !== player) return; peek.muted = player.muted; peekVol = player.volume; peekSoundShow(); }); }
+    peekSoundShow();
+  }
+  function peekSoundShow() {
+    var box = $('pk-snd'), quiet = peek.muted || !peekVol; if (!box || !box.firstChild) return;
+    box.children[0].textContent = quiet ? '🔇 Ligar som' : '🔊 Mutar'; box.children[0].classList.toggle('on', !quiet); box.children[1].value = peekVol; box.children[2].textContent = quiet ? 'mudo' : Math.round(peekVol * 100) + '%'; box.classList.toggle('quiet', quiet);
+  }
+  function peekSoundSet(muted, volume) {
+    if (!peek) return; peek.muted = muted; peekVol = volume;
+    if (peek.player) { peek.player.volume = volume; peek.player.muted = muted; }
+    else if ($('ytprev')) [['setVolume', [Math.round(volume * 100)]], [muted ? 'mute' : 'unMute', []]].forEach(function (x) { $('ytprev').contentWindow.postMessage(JSON.stringify({ event: 'command', func: x[0], args: x[1] }), 'https://www.youtube.com'); });
+    peekSoundShow();
   }
   function peekDraw(item) {
     var view = $('pk-view'), note = $('pk-note'), nav = $('pk-nav'), deck = peek.deck, total = 1, h = '';
@@ -428,8 +447,8 @@
     } else {
       total = deck.slides.length; peek.at = Math.max(0, Math.min(total - 1, peek.at));
       var m = deck.slides[0] && deck.slides[0].media, k = m && m.kind;
-      if (k === 'video' || k === 'audio') { view.innerHTML = '<' + k + ' controls muted' + (k === 'video' ? ' autoplay loop playsinline' : '') + ' src="/media/' + esc(m.id) + '"></' + k + '>'; note.textContent = 'Começa sem som. Se ligar o alto-falante, o som sai neste computador.'; }
-      else if (k === 'youtube') { view.innerHTML = ytPreview(m); ytWatch(m, false); note.textContent = 'Toca sem som, só aqui.'; }
+      if (k === 'video' || k === 'audio') { view.innerHTML = '<' + k + ' controls muted' + (k === 'video' ? ' autoplay loop playsinline' : '') + ' src="/media/' + esc(m.id) + '"></' + k + '>'; note.textContent = 'O som da prévia sai neste computador.'; peekSound(view.firstChild); }
+      else if (k === 'youtube') { view.innerHTML = ytPreview(m); ytWatch(m, false); note.textContent = 'O som da prévia sai neste computador.'; if ($('ytprev')) peekSound(null); }
       else if (k === 'stream') { view.innerHTML = '<span>🔗</span>'; note.textContent = 'Este link abre no navegador quando for projetado, por isso não tem prévia.'; }
       else {
         if (!peek.stage) { view.innerHTML = ''; peek.stage = Stage(view, {}); }
@@ -1169,6 +1188,7 @@
       DS.cmd('preset.save', { name: dk.title.slice(0, 60), theme: q.t }).then(function (r) { if (!r.ok) return; return DS.cmd('style.set', { deck: dk.id, preset: r.id }).then(function () { return DS.cmd('theme.set', { kind: q.g.kind, theme: JSON.parse(q.orig) }); }).then(loadDb).then(function () { qtLoad(); if (sel) select(sel.spec, mark); toast('Este visual agora é só de “' + dk.title + '”'); }); });
     },
     'rot-peek': function (el) { if (peek && peek.id === el.dataset.id) { peekClose(); return; } var item = db.roteiro.find(function (x) { return x.id === el.dataset.id; }); if (item) peekOpen(item); },
+    'peek-mute': function () { if (!peek) return; var quiet = peek.muted || !peekVol; peekSoundSet(!quiet, quiet && !peekVol ? 0.6 : peekVol); },
     'peek-close': function () { peekClose(); },
     'peek-step': function (el) { var item = peek && db.roteiro.find(function (x) { return x.id === peek.id; }); if (!item) return; peek.at += +el.dataset.d; peekDraw(item); },
     'rot-go': function (el) { lastRot = el.dataset.id; if (onBoard() && tab === 'ppt') { tab = 'songs'; renderTabs(); renderPanel(); } if (peek && el.closest('#peek')) peekClose(); DS.cmd('roteiro.open', { id: el.dataset.id }); },
@@ -1206,11 +1226,14 @@
     if (dlg && dlg.input && t.closest('#modal')) { dlg.input(t); return; }
     if (t.dataset.al) { alertVals[t.dataset.al] = t.value; alertFill(); return; }
     if (t.id === 'q') { query[tab] = t.value; if (tab === 'bible') liveSearch(); else renderList(); }
+    else if (t.id === 'pk-vol') peekSoundSet(Number(t.value) === 0, Number(t.value));
     else if (t.id === 'rdur') { db.raffle.dur = Number(t.value); $('rdurv').textContent = t.value + ' s'; }
     else if (t.id === 'vol' || t.id === 'vol2') { DS.cmd('video', { volume: Number(t.value) }); if (t.id === 'vol2' && t.nextElementSibling) t.nextElementSibling.textContent = Math.round(t.value * 100) + '%'; }
   });
   document.addEventListener('change', function (e) {
     var t = e.target;
+    // Soltou o volume: as setas voltam a passar os slides.
+    if (/^(pk-vol|vol|vol2)$/.test(t.id)) { t.blur(); return; }
     if (t.id === 'ver' || t.id === 'livever') { if (db.versions.length) pickVersion(t.value); }
     else if (t.dataset.bv) { var line = t.closest('.bvrow'); DS.cmd('bible.rename', { k: line.dataset.k, a: line.querySelector('[data-bv="a"]').value, n: line.querySelector('[data-bv="n"]').value }).then(function (r) { loadDb().then(function () { if (!r.ok) { bibleDlg(); return; } if (tab === 'bible') renderPanel(); if (sel && sel.type === 'bible') select(sel.spec, mark); else renderMid(); saved('Nome salvo'); }); }); }
     else if (/^(rtitle|rnames|rfrom|rto|rnorep|rdur)$/.test(t.id)) saveRaffle();
