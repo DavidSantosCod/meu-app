@@ -3,7 +3,7 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); }, esc = DS.esc;
   var S = null, db = null, host = { pin: '', displays: [], addresses: [], port: 0, update: { build: 0, ready: 0 } }, local = false, audioKey = '';
-  var tab = 'songs', sel = null, mark = -1, query = { songs: '', hymns: '', bible: '' }, bibleBook = -1, bibleNav = '', alertTpl = '', alertVals = {}, hits = null, dlg = null, dragId = null;
+  var tab = 'songs', sel = null, mark = -1, query = { songs: '', hymns: '', bible: '' }, bibleBook = -1, bibleNav = '', alertTpl = '', alertVals = {}, dlg = null, dragId = null;
   var liveStage = Stage($('pvlive'), { still: false, onTube: function (x) { tubeNote(x); } }), nextStage = Stage($('pvnext'), { still: true, thumb: true });
   var TABS = [['songs', 'Músicas'], ['hymns', 'Harpa'], ['bible', 'Bíblia'], ['media', 'Mídia'], ['ppt', 'PPT e PDF'], ['raffle', 'Sorteio'], ['notes', 'Avisos']];
   var ICON = { song: '♪', hymn: 'H', bible: '✝', media: '▣', pdf: '📄', ppt: 'P', gslides: '🔗', text: 'T' };
@@ -88,7 +88,7 @@
     var h = '', s = db.settings;
     if (tab === 'songs') h = '<div class="tools"><input id="q" placeholder="Título, artista ou um trecho da letra" value="' + esc(query.songs) + '"></div><div class="tools"><button class="p" data-a="song-new">+ Nova música</button><button data-a="song-web">🌐 Buscar na internet</button><button data-a="song-import">Importar TXT / JSON</button><button data-a="std" title="Deixa todas as letras com 2 linhas por slide, em caixa alta e com boa leitura">🔠 2 linhas em CAIXA ALTA</button></div><div class="list" id="list"></div>';
     else if (tab === 'hymns') h = '<div class="tools"><input id="q" placeholder="Número, título ou um trecho do hino" value="' + esc(query.hymns) + '"></div><div class="tools"><button class="p" data-a="hymn-import">Importar Harpa (TXT / JSON)</button><button data-a="hymn-new">+ Hino</button></div><div class="tools"><select id="hsplit" title="Como dividir os hinos em slides">' + opt(0, 'Dividir: por estrofe', db.themes.hymn.maxLines) + opt(2, 'Dividir: 2 linhas por slide', db.themes.hymn.maxLines) + opt(4, 'Dividir: 4 linhas por slide', db.themes.hymn.maxLines) + '</select></div><div class="list" id="list"></div>';
-    else if (tab === 'bible') h = '<div class="tools"><select id="ver">' + (db.versions.length ? '' : '<option>Nenhuma Bíblia instalada</option>') + db.versions.map(function (v) { return opt(v.k, v.a + ' · ' + v.n, s.bible); }).join('') + '</select><button class="g" data-a="bible-import" title="Importar outra versão em JSON">＋</button><button class="g" data-a="bible-manage" title="Renomear ou remover versões">⚙</button></div><div class="tools"><input id="q" placeholder="jo 3 16  ·  jo 3 16-18  ·  ou palavras" value="' + esc(query.bible) + '"><button class="p" data-a="bible-go">Projetar</button></div><div class="mu">Enter projeta a referência. “jo 3 16-18” junta os versículos num slide; nos versículos, Shift+clique faz o mesmo. Palavras soltas fazem uma busca.</div><div class="list" id="list"></div>';
+    else if (tab === 'bible') h = '<div class="tools"><select id="ver">' + (db.versions.length ? '' : '<option>Nenhuma Bíblia instalada</option>') + db.versions.map(function (v) { return opt(v.k, v.a + ' · ' + v.n, s.bible); }).join('') + '</select><button class="g" data-a="bible-import" title="Importar outra versão em JSON">＋</button><button class="g" data-a="bible-manage" title="Renomear ou remover versões">⚙</button></div><div class="tools"><input id="q" autocomplete="off" spellcheck="false" placeholder="jo  ·  jo 3 16  ·  ou palavras" value="' + esc(query.bible) + '"><button class="p" data-a="bible-go">Projetar</button></div><div class="mu">Vá digitando: livro, referência ou palavras. <b>↑ ↓</b> escolhe, <b>Enter</b> projeta. “jo 3 16-18” junta os versículos num slide; Shift+clique faz o mesmo. <b>Ctrl+B</b> traz para cá.</div><div class="list" id="list"></div>';
     else if (tab === 'media') h = '<div class="tools"><button class="p" data-a="media-add">+ Arquivos de outro lugar</button><button data-a="web-media" title="Vídeos e imagens grátis, e o Canva">🌐 Baixar da internet</button>' + (s.hasFolder ? '<button data-a="media-scan" title="Procurar de novo na pasta da igreja">⟳ Atualizar pasta</button>' : '<button data-a="dlg" data-d="config">Escolher pasta da igreja…</button>') + '</div><div class="tools"><input id="yturl" placeholder="Link do YouTube, Netflix, Prime, Globoplay…"><button data-a="yt-add">Adicionar</button></div><div class="mu">' + (s.hasFolder ? 'Tudo o que estiver na pasta da igreja aparece aqui sozinho.' : 'Escolha a pasta da igreja para as imagens e vídeos dela aparecerem aqui sozinhos.') + ' Nada é copiado: o arquivo é usado de onde está.</div><div class="list" id="list"></div>';
     else if (tab === 'ppt') h = '<h5 style="margin-top:0">PDF</h5><div class="tools"><button class="p" data-a="pdf-add">📄 Adicionar PDF…</button></div><div id="pdfs">' + pdfRows() + '</div><h5>PowerPoint e outros</h5><div class="tools"><button class="p" data-a="cmd" data-c="ppt.pick">Abrir no PowerPoint…</button><button data-a="cmd" data-c="ppt.attach">Usar o PowerPoint já aberto</button></div><div class="tools"><button data-a="cmd" data-c="ppt.libre">Abrir no LibreOffice…</button><button data-a="cmd" data-c="ppt.other" title="A apresentação já está em tela cheia em outro programa">Outro programa já aberto</button></div><div class="tools"><input id="gsurl" placeholder="Link do Google Slides"><button data-a="gs-open">Abrir</button></div><div id="pptinfo"></div><label class="f"><span>Tema do versículo</span><select id="ppttheme">' + opt('', 'Padrão da Bíblia', s.pptTheme) + db.presets.map(function (p) { return opt(p.id, p.name, s.pptTheme); }).join('') + '</select></label><div class="mu" style="line-height:1.6">A apresentação roda no programa dela, na tela do projetor. Projetar um versículo ou hino cobre o slide <b>sem fechar nada</b>; <b>Voltar à apresentação</b> (Esc) mostra o slide onde parou.<br>No PowerPoint, o programa lê os slides e sugere os versículos citados em cada um.</div>';
     else if (tab === 'raffle') { var r = db.raffle; h = '<label class="f"><span>Título na tela</span><input id="rtitle" value="' + esc(r.title || 'Sorteio') + '"></label><div class="seg"><button data-a="rsrc" data-s="names" class="' + (r.source !== 'numbers' ? 'on' : '') + '">Nomes</button><button data-a="rsrc" data-s="numbers" class="' + (r.source === 'numbers' ? 'on' : '') + '">Números</button></div>' + (r.source === 'numbers' ? '<div class="tools"><label class="f" style="flex:1"><span style="flex:0 0 auto">De</span><input id="rfrom" type="number" value="' + r.from + '"></label><label class="f" style="flex:1"><span style="flex:0 0 auto">até</span><input id="rto" type="number" value="' + r.to + '"></label></div>' : '<textarea id="rnames" rows="9" placeholder="Um nome por linha">' + esc(r.names) + '</textarea>') + '<label class="f"><input type="checkbox" id="rnorep"' + (r.norepeat ? ' checked' : '') + '> Não repetir quem já foi sorteado</label><h5>Animação</h5><div class="rfan">' + Stage.RAFFLES.map(function (x) { return '<button data-a="raffle-anim" data-k="' + x[0] + '" class="' + ((r.anim || 'roll') === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><label class="f"><span>Duração</span><input type="range" id="rdur" min="2" max="30" step="1" value="' + (r.dur || 5) + '"><b id="rdurv" style="flex:0 0 40px;text-align:right">' + (r.dur || 5) + ' s</b></label><div class="tools"><button data-a="raffle-try" title="Mostra só aqui, com um resultado de mentira">👁 Ver sem projetar</button></div><div class="tools"><button class="p" data-a="raffle-go" style="flex:1;padding:12px">🎲 Sortear</button><button data-a="cmd" data-c="raffle.clear">Tirar da tela</button></div><h5>Já sorteados <button class="g" data-a="raffle-reset">limpar</button></h5><div class="hist list" id="rhist"></div>'; }
@@ -123,7 +123,7 @@
       q = DS.plain(query.hymns.trim());
       h = db.hymns.filter(function (x) { return !q || String(x.n).indexOf(q) === 0 || DS.plain(x.t).indexOf(q) >= 0; }).map(function (x) { return '<div class="row" data-a="pick" data-spec=\'' + esc(JSON.stringify({ type: 'hymn', id: x.n })) + '\'><i>' + x.n + '</i><b>' + esc(x.t) + '</b><button class="g" data-a="hymn-edit" data-id="' + x.n + '" title="Editar">✎</button><button class="g plus" data-a="add" title="Adicionar ao culto de hoje">＋</button></div>'; }).join('') || '<p class="mu" style="padding:10px;line-height:1.6">' + (db.hymns.length ? 'Nada encontrado.' : 'A Harpa ainda não foi importada.<br>Use o mesmo arquivo TXT ou JSON do seu app Bíblia e Harpa. No TXT, cada hino começa com o número e o título (“15 - Título”), linha em branco entre as estrofes e “Coro” antes do coro.') + '</p>';
     } else if (tab === 'bible') {
-      if (hits) h = '<p class="mu" style="padding:4px 8px">' + (hits.total ? hits.total + ' versículo(s)' + (hits.total > hits.hits.length ? ', mostrando os primeiros ' + hits.hits.length : '') : 'Nada encontrado.') + ' <button class="g" data-a="hits-close">voltar aos livros</button></p>' + hits.hits.map(function (x) { return '<div class="hit" data-a="hit" data-b="' + x.b + '" data-c="' + x.c + '" data-v="' + x.v + '"><b>' + esc(x.ref) + '</b>' + esc(x.text) + '</div>'; }).join('');
+      if (lv) h = liveHtml();
       else {
         // Mesmos grupos e cores da tela grande; os capítulos abrem logo abaixo do grupo do livro escolhido.
         h = GROUPS.map(function (g) {
@@ -142,7 +142,7 @@
     box.innerHTML = h;
     if (tab === 'media') watchThumbs(box);
     if (tab === 'songs' || tab === 'hymns') lyricHits(tab === 'songs' ? 'song' : 'hymn', query[tab], Array.prototype.map.call(box.querySelectorAll('.row[data-spec]'), function (row) { return String(JSON.parse(row.dataset.spec).id); }));
-    if (tab === 'bible' && bibleBook >= 0 && !hits) { chapters(); var bk = box.querySelector('.books .on'); if (bk) bk.scrollIntoView({ block: 'nearest' }); }
+    if (tab === 'bible' && bibleBook >= 0 && !lv) { chapters(); var bk = box.querySelector('.books .on'); if (bk) bk.scrollIntoView({ block: 'nearest' }); }
     renderPanelMarks();
   }
   /* Miniaturas da lista de mídia: feitas uma vez, em tamanho pequeno, só quando a linha aparece na tela, duas por vez. */
@@ -308,7 +308,7 @@
   function biblesChanged() { return loadDb().then(function () { if ($('bv-list')) bibleDlg(); if (tab === 'bible') renderPanel(); if (sel && sel.type === 'bible') { if (db.versions.length) select(Object.assign({}, sel.spec, { v: db.settings.bible }), mark); else { sel = null; bibleNav = 'books'; renderMid(); } } else renderMid(); }); }
   function pickVersion(k) {
     var set = { bible: k }; if (k === db.settings.bible2) set.bible2 = db.settings.bible;
-    return DS.cmd('settings.set', set).then(loadDb).then(function () { if (tab === 'bible') renderPanel(); if (sel && sel.type === 'bible') select(Object.assign({}, sel.spec, { v: k }), mark); else renderMid(); });
+    return DS.cmd('settings.set', set).then(loadDb).then(function () { if (tab === 'bible') { renderPanel(); if (lv) liveSearch(true); } if (sel && sel.type === 'bible') select(Object.assign({}, sel.spec, { v: k }), mark); else renderMid(); });
   }
   function renderBibleNav(head, grid) {
     var h = '';
@@ -798,14 +798,75 @@
     if (!$('rf-prev')) { var d = openDlg('<h3><span>Prévia do sorteio</span><button class="g" data-a="close">✕</button></h3><div class="body"><div id="rf-prev" class="pvbox"></div><p class="mu">É só um ensaio: ninguém foi sorteado e nada aparece na projeção.</p></div><div class="foot"><button data-a="raffle-try">⟲ De novo</button><button class="p" data-a="close">Fechar</button></div>', true); d.stage = Stage($('rf-prev'), {}); d.close = function () { d.stage.destroy(); }; }
     dlg.stage.update({ mode: 'show', raffle: { id: 'ensaio' + Date.now(), title: r.title || 'Sorteio', sample: names, cast: names, winner: names[Math.floor(Math.random() * names.length)], anim: anim, t0: DS.now(), dur: (r.dur || 5) * 1000, numbers: r.source === 'numbers' } });
   }
-  function bibleGo(show) {
-    var q = query.bible.trim(); if (!q) return;
-    var version = db.settings.bible;
-    // "jo 3 16 nvi": a última palavra pode ser a sigla (ou o nome) de uma versão.
+  /* ---------- busca da Bíblia enquanto digita ---------- */
+  var lv = null, lvTimer = null, lvTurn = 0;
+  /** Separa a sigla da versão no fim ("jo 3 16 nvi") do que está sendo procurado. */
+  function bibleAsk() {
+    var q = query.bible.trim(), version = db.settings.bible;
     db.versions.some(function (v) { return [v.a, v.n].some(function (name) { var tail = ' ' + DS.plain(name), whole = DS.plain(q); if (!name || whole.slice(-tail.length) !== tail) return false; var rest = q.slice(0, q.length - tail.length).trim(); if (!Core.ref(rest)) return false; q = rest; version = v.k; return true; }); });
-    if (!version) { toast('Nenhuma Bíblia instalada.', true); return; }
-    if (Core.ref(q)) DS.cmd('bible.ref', { q: q, v: version, show: show }).then(function (r) { if (r.ok) { hits = null; bibleBook = r.spec.b; select(r.spec, show ? -1 : r.index); renderList(); } });
-    else DS.get('/api/bible/search?v=' + encodeURIComponent(version) + '&q=' + encodeURIComponent(q)).then(function (r) { hits = r.hits ? r : { total: 0, hits: [] }; renderList(); });
+    return { q: q, v: version };
+  }
+  function liveSearch(now) {
+    clearTimeout(lvTimer); var turn = ++lvTurn;
+    if (!query.bible.trim()) { lv = null; renderList(); return Promise.resolve(); }
+    return new Promise(function (done) {
+      lvTimer = setTimeout(function () {
+        var ask = bibleAsk();
+        DS.get('/api/bible/live?v=' + encodeURIComponent(ask.v) + '&q=' + encodeURIComponent(ask.q)).then(function (r) {
+          if (turn !== lvTurn || tab !== 'bible' || r.error) return done();
+          var rows = r.books.map(function (b) { return { book: b }; }).concat(r.refs, r.hits);
+          lv = { typed: query.bible, v: ask.v, q: ask.q, rows: rows, books: r.books.length, refs: r.refs.length, total: r.total, pos: rows.length ? 0 : -1 };
+          renderList(); $('list').scrollTop = 0; livePeek(); done();
+        });
+      }, now ? 0 : 130);
+    });
+  }
+  /** Marca as palavras procuradas dentro do versículo. */
+  function litWords(text) {
+    var words = DS.plain(lv.q).split(/[^a-z0-9']+/).filter(Boolean), t = String(text).normalize('NFC'), p = DS.plain(t); if (p.length !== t.length || !words.length) return esc(t);
+    return t.replace(/[A-Za-zÀ-ÿ0-9']+/g, function (w, at) { var x = p.slice(at, at + w.length), k = words.indexOf(x); if (k >= 0) return '\u0001' + w + '\u0002'; var last = words[words.length - 1]; return x.indexOf(last) === 0 ? '\u0001' + w.slice(0, last.length) + '\u0002' + w.slice(last.length) : w; }).split(/(\u0001[^\u0002]*\u0002)/).map(function (x) { return x[0] === '\u0001' ? '<mark>' + esc(x.slice(1, -1)) + '</mark>' : esc(x); }).join('');
+  }
+  function liveHtml() {
+    var h = '', hitAt = lv.books + lv.refs, color = function (b) { return GROUPS.filter(function (g) { return b >= g[0] && b <= g[1]; })[0][4]; };
+    if (!lv.rows.length) return '<p class="mu" style="padding:8px">Nada encontrado para “' + esc(lv.typed.trim()) + '”.</p>';
+    if (lv.books) h += '<h6 class="lvh">Livros</h6><div class="lvb">' + lv.rows.slice(0, lv.books).map(function (x, i) { return '<button data-a="lv" data-i="' + i + '" class="' + (i === lv.pos ? 'on' : '') + '" style="--g:' + color(x.book) + '">' + esc(db.books[x.book].n) + '</button>'; }).join('') + '</div>';
+    lv.rows.slice(lv.books).forEach(function (x, n) {
+      var i = n + lv.books; if (i === hitAt) h += '<h6 class="lvh">' + lv.total + (lv.total === 1 ? ' versículo' : ' versículos') + (lv.total > 80 ? ' · mostrando 80, digite mais palavras' : '') + '</h6>';
+      h += '<div class="lvr' + (i === lv.pos ? ' on' : '') + '" data-a="lv" data-i="' + i + '" style="--g:' + color(x.b) + '"><b>' + esc(x.ref) + '</b><span>' + (i < hitAt ? esc(x.text) : litWords(x.text)) + '</span></div>';
+    });
+    return h;
+  }
+  /** O capítulo do item destacado já abre no meio da tela (sem projetar nada). */
+  function livePeek() {
+    clearTimeout(livePeek.t); var x = lv && lv.rows[lv.pos]; if (!x) return;
+    livePeek.t = setTimeout(function () {
+      if (!lv || tab !== 'bible') return;
+      if (x.book != null) { if (lv.books === 1 || Core.book(lv.q) === x.book) { bibleBook = x.book; bibleNav = 'chapters'; renderMid(); } return; }
+      bibleBook = x.b; select({ type: 'bible', v: lv.v, b: x.b, c: x.c }, x.v);
+    }, 180);
+  }
+  function liveMove(d) {
+    if (!lv || !lv.rows.length) return; lv.pos = Math.max(0, Math.min(lv.rows.length - 1, lv.pos + d)); liveMark(); livePeek();
+  }
+  /** Só muda o destaque: refazer a lista entre um clique e outro perderia o duplo clique. */
+  function liveMark() {
+    Array.prototype.forEach.call(document.querySelectorAll('#list [data-a="lv"]'), function (el) { var on = +el.dataset.i === lv.pos; el.classList.toggle('on', on); if (on) el.scrollIntoView({ block: 'nearest' }); });
+  }
+  /** Abre (ou projeta) um item da lista. Livro: completa o nome e espera o capítulo. */
+  function liveUse(i, show) {
+    var x = lv.rows[i], input = $('q'); if (!x) return; clearTimeout(livePeek.t); lvTurn++;
+    if (x.book != null) { query.bible = db.books[x.book].n + ' '; if (input) { input.value = query.bible; input.focus(); } bibleBook = x.book; bibleNav = 'chapters'; renderMid(); liveSearch(true); return; }
+    var spec = { type: 'bible', v: lv.v, b: x.b, c: x.c }; if (x.e > x.v) { spec.from = x.v; spec.to = x.e; }
+    lv.pos = i; bibleBook = x.b; liveMark();
+    // Projetou: o cursor sai do campo, e as setas passam a comandar a projeção.
+    if (show) { if (input) input.blur(); project(spec, Math.max(0, x.v)).then(function () { select(spec, -1); }); } else select(spec, x.v);
+  }
+  function bibleGo(show) {
+    if (!query.bible.trim()) return;
+    if (!db.versions.length) { toast('Nenhuma Bíblia instalada.', true); return; }
+    if (lv && lv.typed === query.bible) { if (lv.rows.length) liveUse(Math.max(0, lv.pos), show); return; }
+    // Enter antes de a lista chegar: referência completa vai direto; palavra solta só mostra a lista.
+    var straight = !!Core.ref(bibleAsk().q); liveSearch(true).then(function () { if (straight && lv && lv.rows.length) liveUse(0, show); });
   }
   var actions = {
     tab: function (el) { fromBoard = false; if (el.dataset.t === 'ppt' && tab !== 'ppt' && S.ppt.active && sel && sel.type === 'pdf' && !(S.deck && S.deck.id === sel.id)) sel = null; tab = el.dataset.t; if (tab === 'bible' && !(sel && sel.type === 'bible')) bibleNav = 'books'; renderTabs(); renderPanel(); renderMid(); var q = $('q'); if (q) q.focus(); },
@@ -963,7 +1024,7 @@
     'bible-del-all': function () { var own = db.versions.filter(function (v) { return !v.builtin; }); if (confirm('Remover TODAS as Bíblias (' + db.versions.length + ')?\n\nAs que vieram com o programa podem voltar depois.' + (own.length ? '\nAs importadas são apagadas e precisam ser importadas de novo: ' + own.map(function (v) { return v.a; }).join(', ') + '.' : ''))) DS.cmd('bible.remove', { all: true }).then(function (r) { if (r.ok) biblesChanged().then(function () { saved('Bíblias removidas'); }); }); },
     'bible-restore': function () { DS.cmd('bible.restore').then(function (r) { if (r.ok) biblesChanged().then(function () { saved('As Bíblias do programa voltaram'); }); }); },
     'bible-go': function () { bibleGo(true); },
-    'hits-close': function () { hits = null; renderList(); },
+    lv: function (el) { if (lv) liveUse(+el.dataset.i, false); },
     hit: function (el) { bibleBook = +el.dataset.b; select({ type: 'bible', v: db.settings.bible, b: +el.dataset.b, c: +el.dataset.c }, +el.dataset.v); },
     book: function (el) { bibleBook = +el.dataset.b; bibleNav = 'chapters'; renderList(); renderMid(); },
     bkbig: function (el) { bibleBook = +el.dataset.b; if (CHAPTERS[bibleBook] === 1) { bibleNav = ''; select({ type: 'bible', v: db.settings.bible, b: bibleBook, c: 0 }); } else { bibleNav = 'chapters'; renderMid(); } renderList(); },
@@ -1027,13 +1088,13 @@
     if (e.target.closest('button')) return;
     var row = e.target.closest('[data-a="pick"]'); if (row) { project(JSON.parse(row.dataset.spec), 0); return; }
     var rot = e.target.closest('[data-a="rot"]'); if (rot) { DS.cmd('roteiro.open', { id: rot.dataset.id }); return; }
-    var hit = e.target.closest('[data-a="hit"]'); if (hit) project({ type: 'bible', v: db.settings.bible, b: +hit.dataset.b, c: +hit.dataset.c }, +hit.dataset.v);
+    var hit = e.target.closest('.lvr'); if (hit && lv) liveUse(+hit.dataset.i, true);
   });
   document.addEventListener('input', function (e) {
     var t = e.target;
     if (dlg && dlg.input && t.closest('#modal')) { dlg.input(t); return; }
     if (t.dataset.al) { alertVals[t.dataset.al] = t.value; alertFill(); return; }
-    if (t.id === 'q') { query[tab] = t.value; if (tab !== 'bible') renderList(); }
+    if (t.id === 'q') { query[tab] = t.value; if (tab === 'bible') liveSearch(); else renderList(); }
     else if (t.id === 'rdur') { db.raffle.dur = Number(t.value); $('rdurv').textContent = t.value + ' s'; }
     else if (t.id === 'vol' || t.id === 'vol2') { DS.cmd('video', { volume: Number(t.value) }); if (t.id === 'vol2' && t.nextElementSibling) t.nextElementSibling.textContent = Math.round(t.value * 100) + '%'; }
   });
@@ -1064,6 +1125,9 @@
     if (e.key === 'Enter' && (e.target.id === 'at-url' || e.target.id === 'at-name')) { e.preventDefault(); actions['attach-link-go'](document.querySelector('[data-a="attach-link-go"]')); return; }
     if (e.key === 'Enter' && e.target.id === 'yturl') { actions['yt-add'](); return; }
     if (e.key === 'Enter' && e.target.id === 'webq') { e.preventDefault(); findLyrics(); return; }
+    if (e.target.id === 'q' && tab === 'bible' && lv && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); liveMove(e.key === 'ArrowDown' ? 1 : -1); return; }
+    if (e.target.id === 'q' && tab === 'bible' && e.key === 'Escape' && query.bible) { e.preventDefault(); e.target.value = query.bible = ''; liveSearch(); return; }
+    if (e.ctrlKey && !dlg && /^b$/i.test(e.key)) { e.preventDefault(); actions.tab({ dataset: { t: 'bible' } }); var bq = $('q'); if (bq) bq.select(); return; }
     if (e.key === 'Enter' && e.target.id === 'q') {
       if (tab === 'bible') bibleGo(!e.shiftKey);
       else { var first = $('list').querySelector('.row[data-spec]'); if (first) { var spec = JSON.parse(first.dataset.spec); if (e.ctrlKey) project(spec, 0); select(spec); } }

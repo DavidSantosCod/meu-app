@@ -1,7 +1,7 @@
 {
- "build": 48,
+ "build": 49,
  "file": "app.zip",
- "sha256": "07d84ff5f0f70e1329237d8053ab1d1615276ca5f6b8ac003faf67aee23c5802",
+ "sha256": "cec0c72b8db3ba57259c240b31c6a06307b353a0fb8e4accaeec12736e1a436f",
  "date": "2026-12-30",
- "notes": "Margem dos lados separada da margem de cima e embaixo, com a área da letra desenhada na prévia; contorno e estilo mudam na hora."
+ "notes": "Bíblia com busca enquanto digita: livros, referências e palavras aparecem na hora. Setas escolhem, Enter projeta, Ctrl+B vai direto para a busca."
 }

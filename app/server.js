@@ -97,6 +97,7 @@ function start(engine, { webDir, port, pptDir }) {
       if (route === '/api/song') { const song = engine.db.songs.find((s) => s.id === url.searchParams.get('id')); return song ? json(res, 200, song) : json(res, 404, { error: 'Música não encontrada.' }); }
       if (route === '/api/hymn') { const hymn = engine.db.hymns.find((h) => h.n === Number(url.searchParams.get('n'))); return hymn ? json(res, 200, { n: hymn.n, t: hymn.t, split: hymn.split || '', text: hymn.s.map((s) => (s.c ? 'Coro\n' : '') + s.x).join('\n\n') }) : json(res, 404, { error: 'Hino não encontrado.' }); }
       if (route === '/api/lyrics/search') return json(res, 200, engine.lyricSearch(url.searchParams.get('kind') === 'hymn' ? 'hymn' : 'song', url.searchParams.get('q') || ''));
+      if (route === '/api/bible/live') return json(res, 200, engine.bibleLive(url.searchParams.get('v') || '', String(url.searchParams.get('q') || '').slice(0, 120)));
       if (route === '/api/bible/search') return json(res, 200, engine.bibleSearch(url.searchParams.get('v') || engine.db.settings.bible, String(url.searchParams.get('q') || '').slice(0, 120)));
       if (route === '/fontes.css') { res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(engine.fonts.css()); return; }
       if (route.startsWith('/fontes/')) { let name = ''; try { name = decodeURIComponent(route.slice(8)); } catch { name = ''; } const file = engine.fonts.file(name); if (!file) { res.writeHead(404); res.end(); return; } return sendFile(req, res, file, 'max-age=604800'); }

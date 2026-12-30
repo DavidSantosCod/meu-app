@@ -352,6 +352,31 @@ class Engine extends EventEmitter {
     if (!book || !book[c]) return null;
     return { v: key, b, c, book: Core.BK[b].n, chapters: book.length, verses: book[c] };
   }
+  /** Busca enquanto digita: "jo" mostra os livros; "jo 3 16", o versículo em cada livro que combina; palavras, os trechos. */
+  bibleLive(asked, query) {
+    const key = this.version(asked), q = String(query || '').normalize('NFC').trim(), out = { books: [], refs: [], hits: [], total: 0 }; if (!key || !q) return out;
+    const m = /^([1-3]|i{1,3}(?=\s))?\s*[ªº°]?\s*([a-zà-ú][a-zà-ú\s]*?)\.?\s*(?:(\d{1,3})(?:\s*[:.,\s]\s*(?:(\d{1,3})(?:\s*[-–]\s*(\d{1,3})?)?)?)?)?$/i.exec(q);
+    let books = [];
+    if (m) {
+      const num = m[1] ? String(m[1]).replace(/^i+$/i, (x) => String(x.length)) : '', part = Core.plain(m[2]).replace(/\s+/g, ''), exact = Core.book((num ? num + ' ' : '') + m[2]);
+      const flat = Core.BK.map((b, i) => { const n = /^(\d) (.+)$/.exec(b.n); return { i, num: n ? n[1] : '', name: Core.plain(n ? n[2] : b.n).replace(/\s+/g, ''), abbr: Core.plain(b.a).replace(/^\d/, '') }; });
+      books = flat.filter((b) => (!num || b.num === num) && (b.name.startsWith(part) || b.abbr === part)).sort((x, y) => (x.num ? 1 : 0) - (y.num ? 1 : 0) || x.i - y.i).map((b) => b.i);
+      if (exact >= 0) books = [exact, ...books.filter((b) => b !== exact)];
+    }
+    if (m && m[3] && books.length) {
+      const c = Number(m[3]) - 1, v = m[4] ? Number(m[4]) - 1 : -1, e = m[5] ? Number(m[5]) - 1 : -1;
+      for (const b of books) { const chapter = this.chapter(key, b, c); if (!chapter || (v >= 0 && !chapter.verses[v])) continue; const last = e > v ? Math.min(e, chapter.verses.length - 1) : -1; out.refs.push({ b, c, v, e: last, ref: `${Core.BK[b].n} ${c + 1}${v >= 0 ? ':' + (v + 1) + (last > v ? '-' + (last + 1) : '') : ''}`, text: chapter.verses[Math.max(0, v)] || '' }); }
+      return out;
+    }
+    out.books = books;
+    // Trechos: todas as palavras no versículo, a última podendo estar pela metade. Quem tem a frase na ordem (ou a palavra exata) vem primeiro.
+    const words = Core.plain(q).split(/[^a-z0-9']+/).filter(Boolean); if (words.join('').length < 3) return out;
+    const tests = words.map((w, i) => new RegExp('(^|[^a-z0-9])' + w + (i === words.length - 1 ? '' : '(?![a-z0-9])'))), phrase = ' ' + words.join(' ') + ' ', front = [], rest = [];
+    for (const x of this.bibleIndex(key)) if (tests.every((r) => r.test(x[3]))) ((' ' + x[3].replace(/[^a-z0-9']+/g, ' ') + ' ').includes(phrase) ? front : rest).push(x);
+    const data = this.bible(key), all = [...front, ...rest]; out.total = all.length;
+    out.hits = all.slice(0, 80).map((x) => ({ b: x[0], c: x[1], v: x[2], e: -1, ref: `${Core.BK[x[0]].n} ${x[1] + 1}:${x[2] + 1}`, text: data.b[x[0]][x[1]][x[2]] }));
+    return out;
+  }
   bibleSearch(key, query) {
     const reference = Core.ref(query);
     if (reference && this.chapter(key, reference.b, reference.c)) return { ref: reference };
