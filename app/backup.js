@@ -224,8 +224,8 @@ class Backup {
       const byId = new Map(db.songs.map((s) => [s.id, s])), key = (s) => plain(str(s.title, 200) + '|' + str(s.artist, 200)), byName = new Map(db.songs.map((s) => [key(s), s]));
       for (const s of arr(data.songs)) {
         if (!s.title || typeof s.text !== 'string') continue;
-        const item = { ...(s.split != null ? { split: s.split } : {}), id: ID.test(s.id) ? s.id : newId(), title: str(s.title, 200), artist: str(s.artist, 200), text: str(s.text, 200000) }, old = byId.get(item.id) || byName.get(key(item));
-        if (old) { if (old.id !== s.id) songMap[s.id] = old.id; if (over && (old.text !== item.text || old.title !== item.title || old.artist !== item.artist || old.split !== item.split)) { Object.assign(old, item, { id: old.id }); got.songs++; } } else { db.songs.push(item); byId.set(item.id, item); byName.set(key(item), item); got.songs++; }
+        const item = { ...(s.split != null ? { split: s.split } : {}), ...(s.repeat ? { repeat: true } : {}), id: ID.test(s.id) ? s.id : newId(), title: str(s.title, 200), artist: str(s.artist, 200), text: str(s.text, 200000) }, old = byId.get(item.id) || byName.get(key(item));
+        if (old) { if (old.id !== s.id) songMap[s.id] = old.id; if (over && (old.text !== item.text || old.title !== item.title || old.artist !== item.artist || old.split !== item.split || !!old.repeat !== !!item.repeat)) { Object.assign(old, item, { id: old.id }); got.songs++; } } else { db.songs.push(item); byId.set(item.id, item); byName.set(key(item), item); got.songs++; }
       }
       engine.save('songs');
     }

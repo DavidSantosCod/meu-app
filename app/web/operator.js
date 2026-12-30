@@ -322,7 +322,7 @@
     var cur = DS.current(S), stream = S.ppt.active && S.ppt.kind === 'stream', ppt = S.ppt.active && !stream, video = cur && cur.media && cur.media.kind !== 'image', v = S.video;
     $('bar').innerHTML = '<button class="p" data-a="project-now" title="Coloca no ar o item escolhido">▶ Projetar<kbd>F5</kbd></button><button class="nav" data-a="cmd" data-c="prev">◀<kbd>←</kbd></button><button class="nav" data-a="cmd" data-c="next">▶<kbd>→</kbd></button><button data-a="cmd" data-c="home" title="Tira a letra e deixa a tela padrão do culto">Tela do culto<kbd>' + (ppt ? 'T' : 'Esc') + '</kbd></button><button data-a="qt" class="' + (qt ? 'on' : '') + '" title="Mudar letra, cor e fundo com a projeção no ar">🎨 Ajustar<kbd>V</kbd></button><div class="sp"></div>' +
       (S.deck && S.deck.type === 'bible' && db ? '<select id="livever" title="Trocar a versão do versículo que está no ar">' + db.versions.map(function (x) { return opt(x.k, x.a, S.deck.spec.v); }).join('') + '</select>' : '') +
-      (S.deck && (S.deck.type === 'song' || S.deck.type === 'hymn') ? '<button data-a="live-edit" title="Corrigir a letra que está no ar; ao salvar, a projeção atualiza na hora">✎ Letra</button>' : '') +
+      (S.deck && (S.deck.type === 'song' || S.deck.type === 'hymn') ? '<button data-a="live-edit" title="Corrigir a letra que está no ar; ao salvar, a projeção atualiza na hora">✎ Letra</button><button data-a="cmd" data-c="chorus" title="Vai para o coro; no fim dele, a seta segue para a próxima estrofe"' + (S.deck.slides.some(function (x) { return x.chorus; }) ? ' class="p"' : '') + '>🎵 Coro<kbd>R</kbd></button>' : '') +
       (stream ? streamButtons().replace('<div class="mctl">', '').replace(/<\/div>$/, '') : '') +
       (S.pdf && !(S.deck && S.deck.type === 'pdf') ? '<button class="p" data-a="cmd" data-c="pdf.back" title="Volta ao PDF na página em que estava">↩ Voltar ao PDF · pág. ' + (S.pdf.index + 1) + '<kbd>P</kbd></button><button class="g" data-a="cmd" data-c="pdf.forget" title="Terminei com o PDF: tirar este botão">✕</button>' : '') +
       (video ? '<button data-a="video" data-do="' + (v.playing ? 'pause' : 'play') + '">' + (v.playing ? '⏸ Pausar' : '▶ Tocar') + '</button><button data-a="video" data-do="restart" title="Volta ao começo">⟲ Reiniciar</button><button data-a="video" data-do="stop" title="Para e volta ao começo">⏹ Parar</button><button data-a="video-loop" class="' + (v.loop ? 'on' : '') + '" title="Repetir sem parar">🔁 Loop</button><span title="Volume">🔊</span><input type="range" id="vol" min="0" max="1" step="0.05" value="' + v.volume + '" title="Volume" style="width:90px"><div class="sp"></div>' : '') +
@@ -435,15 +435,44 @@
     else t[k] = el.value;
     qtSend();
   }
+  document.addEventListener('input', function (e) { if (e.target.id === 's-text' || e.target.id === 'h-text') { clearTimeout(drawStanzas.t); drawStanzas.t = setTimeout(drawStanzas, 200); } });
   document.addEventListener('input', function (e) { if (qt && e.target.dataset && e.target.dataset.qt) qtInput(e.target); });
   // Solta o foco depois de escolher, para as setas do teclado voltarem a passar os slides.
   document.addEventListener('change', function (e) { if (qt && e.target.dataset && e.target.dataset.qt) { e.target.blur(); qtDraw(); } });
   var SPLITS = [['2', '2 linhas'], ['4', '4 linhas'], ['stanza', 'Por estrofe'], ['manual', 'Manual']];
   var SPLIT_HELP = { '2': 'Cada slide mostra no máximo 2 linhas na tela; frase comprida é dividida nas duas (sem misturar estrofes).', '4': 'Cada slide leva 4 linhas da letra (sem misturar estrofes).', stanza: 'Cada estrofe vira um slide. Linha em branco separa as estrofes.', manual: 'Você decide: coloque uma linha com --- onde o slide deve trocar.' };
+  /* Marcar o coro: uma lista com as partes da letra; um clique põe ou tira a linha "Coro" antes da parte. */
+  var CORO = /^\s*[\[(]?\s*(coro|refr[aã]o|estribilho|chorus)\s*[\])]?\s*[:.]?\s*$/i, CORO_IN = /^\s*[\[(]?\s*(coro|refr[aã]o|estribilho)\s*[\])]?\s*[:.\-–]\s*(\S.*)$/i;
+  function stanzaBox(repeat) { return '<div class="stz"><h5>Qual parte é o coro?</h5><p class="mu">Clique em <b>Marcar como coro</b> na parte certa. Na projeção, a tecla <kbd>R</kbd> ou o botão <b>🎵 Coro</b> volta para ele a qualquer momento.</p><div id="stz"></div>' + (arguments.length === 0 ? '' : '<label class="f"><input type="checkbox" id="s-repeat"' + (repeat ? ' checked' : '') + '> Repetir o coro sozinho depois de cada estrofe, como na Harpa</label>') + '</div>'; }
+  function lyricBox() { return $('s-text') || $('h-text'); }
+  /** Partes da letra com a linha onde começam. Na divisão manual a parte vai até o ---; nas outras, até a linha em branco. */
+  function stanzaParts() {
+    var on = $('s-split') && $('s-split').querySelector('.on'), manual = on && on.dataset.s === 'manual', out = [], cur = null;
+    lyricBox().value.split('\n').forEach(function (line, i) {
+      if (manual ? /^\s*-{3,}\s*$/.test(line) : !line.trim()) { cur = null; return; }
+      if (!line.trim()) return;
+      var mark = CORO.test(line), inline = !mark && CORO_IN.exec(line);
+      if (!cur || (mark && !manual) || (inline && !manual)) { cur = { at: i, coro: mark || !!inline, mark: mark, inline: !!inline, lines: [] }; out.push(cur); if (mark) return; }
+      cur.lines.push(inline ? inline[2] : line.trim());
+    });
+    return out.filter(function (p) { return p.lines.length; });
+  }
+  function drawStanzas() {
+    if (!$('stz') || !lyricBox()) return;
+    var parts = stanzaParts(), n = 0;
+    $('stz').innerHTML = parts.map(function (p, i) { return '<div class="stp' + (p.coro ? ' on' : '') + '"><b>' + (p.coro ? 'Coro' : ++n) + '</b><span>' + esc(p.lines.slice(0, 2).join(' / ')) + (p.lines.length > 2 ? '…' : '') + '</span><button data-a="stz" data-i="' + i + '">' + (p.coro ? '✔ É o coro' : 'Marcar como coro') + '</button></div>'; }).join('') || '<p class="mu">Escreva a letra acima; as partes aparecem aqui.</p>';
+  }
+  function toggleStanza(i) {
+    var box = lyricBox(), parts = stanzaParts(), p = parts[i]; if (!p) return;
+    var key = function (x) { return x.lines.join(' ').toLowerCase().replace(/[^a-zà-ú0-9 ]/g, '').replace(/\s+/g, ' ').trim(); }, same = parts.filter(function (x) { return x.coro === p.coro && key(x) === key(p); }), L = box.value.split('\n');
+    // De baixo para cima, para as posições não mudarem; o coro repetido em outros pontos da letra é marcado junto.
+    same.reverse().forEach(function (x) { if (!x.coro) L.splice(x.at, 0, 'Coro'); else if (x.mark) L.splice(x.at, 1); else L[x.at] = CORO_IN.exec(L[x.at])[2]; });
+    box.value = L.join('\n'); drawStanzas(); if (same.length > 1) toast(same.length + ' partes iguais ' + (p.coro ? 'desmarcadas' : 'marcadas como coro'));
+  }
   function songDlg(song) {
     song = song || { id: '', title: '', artist: '', text: '' };
     var split = song.split || newSplit();
-    openDlg('<h3><span>' + (song.id ? 'Editar música' : 'Nova música') + '</span></h3><div class="body"><label class="f"><span>Título</span><input id="s-title" autofocus value="' + esc(song.title) + '"></label><label class="f"><span>Artista</span><input id="s-artist" value="' + esc(song.artist) + '"></label><label class="f"><span>Dividir os slides</span><div class="seg" id="s-split" style="flex:1;margin:0">' + SPLITS.map(function (x) { return '<button data-a="song-split" data-s="' + x[0] + '" class="' + (x[0] === split ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></label><p class="mu" id="s-help" style="margin:0 0 8px">' + SPLIT_HELP[split] + '</p><textarea id="s-text" rows="15" placeholder="Cole a letra aqui.&#10;&#10;Escreva “Coro” numa linha sozinha antes do refrão.">' + esc(song.text) + '</textarea></div><div class="foot">' + (song.id ? '<button class="w" data-a="song-del" data-id="' + song.id + '" style="margin-right:auto">Excluir</button>' : '') + '<button data-a="close">Cancelar</button><button class="p" data-a="song-save" data-id="' + song.id + '">Salvar</button></div>');
+    openDlg('<h3><span>' + (song.id ? 'Editar música' : 'Nova música') + '</span></h3><div class="body"><label class="f"><span>Título</span><input id="s-title" autofocus value="' + esc(song.title) + '"></label><label class="f"><span>Artista</span><input id="s-artist" value="' + esc(song.artist) + '"></label><label class="f"><span>Dividir os slides</span><div class="seg" id="s-split" style="flex:1;margin:0">' + SPLITS.map(function (x) { return '<button data-a="song-split" data-s="' + x[0] + '" class="' + (x[0] === split ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></label><p class="mu" id="s-help" style="margin:0 0 8px">' + SPLIT_HELP[split] + '</p><textarea id="s-text" rows="15" placeholder="Cole a letra aqui.&#10;&#10;Escreva “Coro” numa linha sozinha antes do refrão.">' + esc(song.text) + '</textarea>' + stanzaBox(song.repeat) + '</div><div class="foot">' + (song.id ? '<button class="w" data-a="song-del" data-id="' + song.id + '" style="margin-right:auto">Excluir</button>' : '') + '<button data-a="close">Cancelar</button><button class="p" data-a="song-save" data-id="' + song.id + '">Salvar</button></div>'); drawStanzas();
   }
   /** Antes de importar, pergunta como dividir a letra em slides. */
   function importDlg(kind) {
@@ -452,7 +481,7 @@
   }
   function hymnDlg(hymn) {
     hymn = hymn || { n: '', t: '', text: '' };
-    openDlg('<h3><span>' + (hymn.n ? 'Editar hino' : 'Novo hino') + '</span></h3><div class="body"><label class="f"><span>Número</span><input id="h-n" type="number" min="1" autofocus value="' + esc(hymn.n) + '"></label><label class="f"><span>Título</span><input id="h-t" value="' + esc(hymn.t) + '"></label><label class="f"><span>Dividir os slides</span><div class="seg" id="h-split" style="flex:1;margin:0">' + [['', 'Padrão da Harpa'], ['2', '2 linhas'], ['4', '4 linhas'], ['stanza', 'Por estrofe']].map(function (x) { return '<button data-a="hymn-split" data-s="' + x[0] + '" class="' + (x[0] === (hymn.split || '') ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></label><textarea id="h-text" rows="16" placeholder="Linha em branco entre as estrofes.&#10;Escreva “Coro” numa linha sozinha antes do coro.">' + esc(hymn.text) + '</textarea></div><div class="foot">' + (hymn.n ? '<button class="w" data-a="hymn-del" data-id="' + hymn.n + '" style="margin-right:auto">Excluir</button>' : '') + '<button data-a="close">Cancelar</button><button class="p" data-a="hymn-save" data-old="' + esc(hymn.n) + '">Salvar</button></div>');
+    openDlg('<h3><span>' + (hymn.n ? 'Editar hino' : 'Novo hino') + '</span></h3><div class="body"><label class="f"><span>Número</span><input id="h-n" type="number" min="1" autofocus value="' + esc(hymn.n) + '"></label><label class="f"><span>Título</span><input id="h-t" value="' + esc(hymn.t) + '"></label><label class="f"><span>Dividir os slides</span><div class="seg" id="h-split" style="flex:1;margin:0">' + [['', 'Padrão da Harpa'], ['2', '2 linhas'], ['4', '4 linhas'], ['stanza', 'Por estrofe']].map(function (x) { return '<button data-a="hymn-split" data-s="' + x[0] + '" class="' + (x[0] === (hymn.split || '') ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></label><textarea id="h-text" rows="16" placeholder="Linha em branco entre as estrofes.&#10;Escreva “Coro” numa linha sozinha antes do coro.">' + esc(hymn.text) + '</textarea>' + stanzaBox() + '</div><div class="foot">' + (hymn.n ? '<button class="w" data-a="hymn-del" data-id="' + hymn.n + '" style="margin-right:auto">Excluir</button>' : '') + '<button data-a="close">Cancelar</button><button class="p" data-a="hymn-save" data-old="' + esc(hymn.n) + '">Salvar</button></div>'); drawStanzas();
   }
   function qrDraw(canvas, text) { var q = qrcode(0, 'M'); q.addData(text); q.make(); var n = q.getModuleCount(), k = 6, m = 3; canvas.width = canvas.height = (n + m * 2) * k; var x = canvas.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, canvas.width, canvas.width); x.fillStyle = '#000'; for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) if (q.isDark(i, j)) x.fillRect((j + m) * k, (i + m) * k, k, k); }
   /** Tempo das animações: 1× é o normal, mais que isso demora mais, menos passa mais rápido. */
@@ -766,9 +795,10 @@
     video: function (el) { DS.cmd('video', { do: el.dataset.do }); },
     'video-loop': function () { DS.cmd('video', { loop: !S.video.loop }); },
     'song-new': function () { songDlg(); },
-    'song-split': function (el) { Array.prototype.forEach.call($('s-split').children, function (b) { b.classList.toggle('on', b === el); }); $('s-help').textContent = SPLIT_HELP[el.dataset.s]; },
+    'song-split': function (el) { Array.prototype.forEach.call($('s-split').children, function (b) { b.classList.toggle('on', b === el); }); $('s-help').textContent = SPLIT_HELP[el.dataset.s]; drawStanzas(); },
+    stz: function (el) { toggleStanza(+el.dataset.i); },
     'song-edit': function (el) { DS.get('/api/song?id=' + encodeURIComponent(el.dataset.id)).then(function (s) { if (!s.error) songDlg(s); }); },
-    'song-save': function (el) { DS.cmd('song.save', { id: el.dataset.id, title: $('s-title').value, artist: $('s-artist').value, text: $('s-text').value, split: $('s-split').querySelector('.on').dataset.s }).then(function (r) { if (r.ok) { closeDlg(); saved('Música salva'); loadDb().then(function () { renderList(); select({ type: 'song', id: r.id }); }); } }); },
+    'song-save': function (el) { DS.cmd('song.save', { id: el.dataset.id, title: $('s-title').value, artist: $('s-artist').value, text: $('s-text').value, repeat: $('s-repeat').checked, split: $('s-split').querySelector('.on').dataset.s }).then(function (r) { if (r.ok) { closeDlg(); saved('Música salva'); loadDb().then(function () { renderList(); select({ type: 'song', id: r.id }); }); } }); },
     'song-del': function (el) { if (confirm('Excluir esta música?')) DS.cmd('song.delete', { id: el.dataset.id }).then(function () { closeDlg(); if (sel && sel.spec.id === el.dataset.id) select(null); }); },
     'song-import': function () { importDlg('song'); },
     'import-split': function (el) { Array.prototype.forEach.call($('i-split').children, function (b) { b.classList.toggle('on', b === el); }); },
@@ -895,6 +925,7 @@
     else if (k === 'Escape') { if (S.ppt.active && S.ppt.kind !== 'stream') setMode('hide'); else goHome(); }
     else if (k === 'h' || k === 'H') setMode(S.mode === 'hide' && !S.ppt.active ? 'show' : 'hide');
     else if (k === 't' || k === 'T') goHome();
+    else if ((k === 'r' || k === 'R') && S.deck) DS.cmd('chorus');
     else if (k === 'b' || k === 'B') setMode(S.mode === 'black' ? 'show' : 'black');
     else if (k === 'c' || k === 'C' || k === 'f' || k === 'F') setMode(S.mode === 'clear' ? 'show' : 'clear');
     else if (k === 'v' || k === 'V') qtToggle();

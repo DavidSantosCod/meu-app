@@ -342,7 +342,7 @@ class Engine extends EventEmitter {
   }
 
   /* ---------- decks ---------- */
-  stanzaSlides(text, maxLines, manual) {
+  stanzaSlides(text, maxLines, manual, repeat) {
     const out = [];
     let number = 0;
     if (manual) {
@@ -356,7 +356,11 @@ class Engine extends EventEmitter {
       }
       return out;
     }
-    for (const stanza of Core.stanzas(str(text).split(/\r?\n/))) {
+    let stanzas = Core.stanzas(str(text).split(/\r?\n/));
+    // "Repetir o coro": como na Harpa, se a letra traz o coro uma vez só, ele volta depois de cada estrofe.
+    const choruses = stanzas.filter((s) => s.c);
+    if (repeat && choruses.length === 1) { let verses = 0; stanzas = stanzas.flatMap((s) => s.c ? (verses ? [] : [s]) : (verses++, [s, choruses[0]])); }
+    for (const stanza of stanzas) {
       const lines = stanza.x.split('\n');
       const label = stanza.c ? 'Coro' : String(++number);
       if (maxLines === 2) { for (const two of twoLines(lines)) out.push({ text: two, label, chorus: !!stanza.c, nowrap: true }); continue; }
@@ -438,7 +442,7 @@ class Engine extends EventEmitter {
       const song = this.db.songs.find((s) => s.id === spec.id);
       if (!song) return null;
       const theme = song.bg ? { ...themes.song, bg: { ...themes.song.bg, ...song.bg } } : themes.song;
-      return { id: 'song:' + song.id, type: 'song', spec: { type: 'song', id: song.id }, title: song.title, subtitle: song.artist || '', theme, slides: this.stanzaSlides(song.text, song.split === '2' ? 2 : song.split === '4' ? 4 : 0, song.split === 'manual') };
+      return { id: 'song:' + song.id, type: 'song', spec: { type: 'song', id: song.id }, title: song.title, subtitle: song.artist || '', theme, slides: this.stanzaSlides(song.text, song.split === '2' ? 2 : song.split === '4' ? 4 : 0, song.split === 'manual', song.repeat) };
     }
     if (spec.type === 'hymn') {
       const hymn = this.db.hymns.find((h) => h.n === Number(spec.id));
@@ -518,7 +522,7 @@ class Engine extends EventEmitter {
   setDeck(deck, index) {
     const live = this.live;
     this.markPdf();
-    live.deck = deck; live.index = Math.max(-1, Math.min(deck.slides.length - 1, index));
+    live.resume = null; live.deck = deck; live.index = Math.max(-1, Math.min(deck.slides.length - 1, index));
     live.mode = 'show';
     this.startVideo();
   }
@@ -530,11 +534,26 @@ class Engine extends EventEmitter {
     const video = this.live.video;
     if (slide && slide.media && slide.media.kind !== 'image') { video.playing = true; video.t0 = Date.now(); video.pos = 0; } else { video.playing = false; video.pos = 0; }
   }
+  /** Vai para o começo do coro. Lembra a estrofe seguinte, para o "próximo" continuar dali quando o coro acabar. */
+  toChorus() {
+    const live = this.live, slides = live.deck ? live.deck.slides : [], n = slides.length, isCh = (i) => i >= 0 && i < n && slides[i].chorus;
+    if (!slides.some((s) => s.chorus)) return { error: 'Esta letra não tem coro marcado. Clique em ✎ Letra e marque qual parte é o coro.' };
+    const starts = slides.map((_, i) => i).filter((i) => isCh(i) && !isCh(i - 1)), endOf = (i) => { while (isCh(i + 1)) i++; return i; }, at = Math.max(0, live.index);
+    if (isCh(at)) { live.index = starts.filter((i) => i <= at).pop(); } else {
+      let after = at + 1; while (after < n && !slides[after].chorus && slides[after].label === slides[at].label) after++;
+      const start = isCh(after) ? after : starts.filter((i) => i < at).pop() ?? starts[0];
+      live.resume = start === after ? null : { start, end: endOf(start), at: after }; live.index = start;
+    }
+    live.mode = 'show'; live.raffle = null; this.changed(); return { ok: true };
+  }
   step(delta) {
     const live = this.live;
     if (live.mode === 'hide' && live.ppt.active) return this.pptCall(delta > 0 ? 'next' : 'prev');
     if (!live.deck) return;
-    const index = live.index + delta;
+    let index = live.index + delta;
+    // Terminou o coro chamado pela tecla R: segue para a estrofe que viria depois, em vez de repetir o que já foi cantado.
+    if (live.resume && delta > 0 && live.index === live.resume.end) { if (live.resume.at >= live.deck.slides.length) return; index = live.resume.at; }
+    if (live.resume && (delta < 0 ? index < live.resume.start : index === live.resume.at)) live.resume = null;
     if (index < 0) return;
     if (index >= live.deck.slides.length) {
       if (live.deck.type !== 'bible') return;
@@ -654,7 +673,8 @@ class Engine extends EventEmitter {
         this.setDeck(deck, Number.isInteger(a.index) ? a.index : 0); this.changed();
         return { ok: true };
       }
-      case 'goto': if (live.deck && Number.isInteger(a.index) && live.deck.slides[a.index]) { live.index = a.index; live.mode = 'show'; this.startVideo(); this.changed(); } return { ok: true };
+      case 'goto': if (live.deck && Number.isInteger(a.index) && live.deck.slides[a.index]) { live.resume = null; live.index = a.index; live.mode = 'show'; this.startVideo(); this.changed(); } return { ok: true };
+      case 'chorus': return this.toChorus();
       case 'next': await this.step(1); return { ok: true };
       case 'prev': await this.step(-1); return { ok: true };
       case 'mode': if (['show', 'clear', 'black', 'hide'].includes(a.mode)) { live.mode = a.mode; if (a.mode !== 'show' && a.mode !== 'clear' && live.video.playing) { live.video.pos = (Date.now() - live.video.t0) / 1000; live.video.playing = false; } this.changed(); } return { ok: true };
@@ -718,6 +738,7 @@ class Engine extends EventEmitter {
         let song = db.songs.find((s) => s.id === a.id);
         if (!song) { song = { id: newId() }; db.songs.push(song); }
         Object.assign(song, { title, artist: str(a.artist, 200).trim(), text: str(a.text).replace(/\r/g, ''), split: ['2', '4', 'stanza', 'manual'].includes(a.split) ? a.split : song.split || 'stanza' });
+        if (typeof a.repeat === 'boolean') { if (a.repeat) song.repeat = true; else delete song.repeat; }
         if (a.bg === null) delete song.bg; else if (a.bg && typeof a.bg === 'object') song.bg = a.bg;
         this.save('songs'); this.refreshDeck(); return { ok: true, id: song.id };
       }
@@ -1089,6 +1110,7 @@ class Engine extends EventEmitter {
     if (!live.deck) return;
     const deck = this.buildDeck(live.deck.spec);
     if (!deck) return;
+    if (live.resume && deck.slides.length !== live.deck.slides.length) live.resume = null;
     live.deck = deck; live.index = Math.min(live.index, deck.slides.length - 1); this.applyVoice(); this.changed();
   }
   importSongs(text, fileName, split) {
@@ -1107,6 +1129,14 @@ class Engine extends EventEmitter {
       const flat = (v) => Array.isArray(v) ? v.map(flat).filter(Boolean).join('\n\n') : v && typeof v === 'object' ? flat(pick(v, ['full_text', 'text', 'texto', 'letra', 'lyrics', 'paragraphs', 'slides', 'verses']) || '') : String(v == null ? '' : v);
       for (const item of list) if (item && typeof item === 'object') add(pick(item, ['title', 'titulo', 'título', 'name', 'nome']), pick(item, ['artist', 'artista', 'author', 'autor']), flat(pick(item, ['lyrics', 'letra', 'text', 'texto', 'full_text', 'paragraphs', 'slides', 'verses'])));
     } else {
+      // Um arquivo com várias músicas: separadas por uma linha de ===== ou por cada nova linha "Título: ...".
+      text = text.replace(/\ufeff/g, '');
+      const heads = (text.match(/^[ \t]*(t[ií]tulo|title)[ \t]*:/gim) || []).length, bars = /^[ \t]*={3,}[ \t]*$/m.test(text);
+      if (heads > 1 || bars) {
+        const parts = (bars ? text.split(/^[ \t]*={3,}[ \t]*$/m) : text.split(/^(?=[ \t]*(?:t[ií]tulo|title)[ \t]*:)/im)).filter((p) => p.replace(/\ufeff/g, '').trim() && (heads < 2 || /^[ \t]*(t[ií]tulo|title)[ \t]*:/im.test(p)));
+        if (parts.length > 1) { for (const part of parts) added += this.importSongs(part.replace(/\ufeff/g, '').trim(), fileName, split); return added; }
+        text = parts[0] || '';
+      }
       // TXT: aceita o cabeçalho "Título: ... / Artista: ..." usado em exportações (Holyrics e outros); sem ele, o nome do arquivo vira o título.
       const lines = text.replace(/^\ufeff/, '').replace(/\r/g, '').split('\n');
       let title = fileName.replace(/\.[^.]+$/, ''), artist = '', at = 0;
