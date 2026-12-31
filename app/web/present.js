@@ -1,24 +1,79 @@
 /* Passador de slides: o slide em tela cheia no celular ou tablet. Toque à direita avança, à esquerda volta; projeta versículo e volta ao slide. */
 (function () {
   'use strict';
-  var esc = DS.esc, S = null, box = null, typing = false, gate = false, awake = null, lock = null, lastTap = 0, drawn = '';
+  var esc = DS.esc, version = '', S = null, box = null, typing = false, gate = false, awake = null, lock = null, lastTap = 0, drawn = '';
   var css = document.createElement('style');
   css.textContent = '#pr{position:fixed;inset:0;z-index:8;background:#000;color:#fff;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;overflow:hidden}#pr video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:1}' +
-    '#pr .st{position:relative;flex:1;min-height:0;background:#000}#pr .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}#pr .in img{max-width:100%;max-height:100%;min-height:0;object-fit:contain;pointer-events:none}#pr .tx{padding:4vmin 13vmin;text-align:center;white-space:pre-wrap;font-weight:600;line-height:1.3;max-height:100%;overflow:hidden}#pr .tx small{display:block;color:#ecd08a;font-size:.62em;margin-bottom:.5em}#pr .big{font-size:22vmin;font-weight:800;line-height:1}#pr .nt{color:#a9a9b0;font-size:15px;margin-top:10px;text-align:center;padding:0 40px}' +
+    '#pr .st{position:relative;flex:1;min-height:0;background:#000}#pr .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}#pr .in>img{width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none}#pr .tx{padding:4vmin 13vmin;text-align:center;white-space:pre-wrap;font-weight:600;line-height:1.3;max-height:100%;overflow:hidden}#pr .tx small{display:block;color:#ecd08a;font-size:.62em;margin-bottom:.5em}#pr .big{font-size:22vmin;font-weight:800;line-height:1}#pr .nt{color:#a9a9b0;font-size:15px;margin-top:10px;text-align:center;padding:0 40px}' +
     '#pr .z{position:absolute;top:0;bottom:0;display:flex;align-items:center;font-size:40px;color:#fff;text-shadow:0 0 8px #000;transition:background .25s}#pr .z b{opacity:.4}#pr .zl{left:0;width:40%;padding-left:max(10px,env(safe-area-inset-left))}#pr .zr{right:0;width:60%;justify-content:flex-end;padding-right:max(10px,env(safe-area-inset-right))}#pr .z.hit{transition:none}#pr .zl.hit{background:linear-gradient(90deg,rgba(255,255,255,.28),transparent)}#pr .zr.hit{background:linear-gradient(270deg,rgba(255,255,255,.28),transparent)}' +
-    '#pr .nx{display:none}@media(orientation:portrait){#pr .in.two{justify-content:flex-start;padding-top:calc(24px + env(safe-area-inset-top))}#pr .in.two img{max-height:54%}#pr .nx{display:block;width:56%;margin-top:22px;color:#a9a9b0;font-size:12px;letter-spacing:.1em}#pr .nx img{display:block;width:100%;max-height:none!important;margin-top:6px;opacity:.75;border-radius:6px}}' +
+    '#pr .nx{display:none}@media(orientation:portrait){#pr .in.two{justify-content:flex-start;padding-top:calc(24px + env(safe-area-inset-top))}#pr .in.two>img{height:auto;max-height:54%}#pr .nx{display:block;width:56%;margin-top:22px;color:#a9a9b0;font-size:12px;letter-spacing:.1em}#pr .nx img{display:block;width:100%;margin-top:6px;opacity:.75;border-radius:6px}}' +
     '#pr .bar{position:relative;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:#161618}#pr .bar button{padding:12px 14px;color:#fff;background:#2f2f33;min-height:46px}#pr .bar button.go{background:#2f6fb5}#pr .bar button.bk{background:#f5a623;color:#1b1300}#pr .bar .n{color:#c9c9cf;font-weight:700;padding:0 4px;white-space:nowrap}#pr .bar .sp{flex:1}#pr .bar input{flex:1;min-width:120px;background:#0f0f10;color:#fff;border:1px solid #444;user-select:text;-webkit-user-select:text}' +
-    '#pr .gate{position:absolute;inset:0;z-index:3;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}#pr .gate b{font-size:24px}';
+    '#pr .gate{position:absolute;inset:0;z-index:3;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}#pr .gate b{font-size:24px}' +
+    '.vk{position:absolute;inset:0;z-index:4;background:#111113;color:#fff;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}.vk.solo{position:fixed;z-index:8}.vk .hd{display:flex;align-items:center;gap:8px;padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));background:#1b1b1e}.vk .hd b{flex:1;min-width:0;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vk button{color:#fff;background:#2f2f33;border-radius:12px;min-height:46px;padding:8px 12px}.vk .hd button.on{background:#2f6fb5}' +
+    '.vk .bd{flex:1;overflow-y:auto;padding:10px max(10px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}.vk h6{margin:4px 2px 8px;font-size:12px;letter-spacing:.1em;color:#a9a9b0;text-transform:uppercase}.vk .gr{display:grid;gap:7px;margin-bottom:14px}.vk .bk{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}.vk .bk button{padding:8px 4px;line-height:1.15;overflow:hidden}.vk .bk big{display:block;font-size:19px;font-weight:800}.vk .bk small{display:block;font-size:10.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.vk .nu{grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}.vk .nu button{font-size:20px;font-weight:700;min-height:54px;padding:4px}.vk .ci{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}.vk .ci button{background:#2f6fb5}@media(min-width:1100px){.vk .bk{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.vk .bk button{min-height:66px}.vk .bk big{font-size:24px}.vk .bk small{font-size:13px}.vk .nu{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}.vk .nu button{font-size:26px;min-height:68px}}';
   document.head.appendChild(css);
+  /* ---------- versículo por botões: livro, capítulo, versículo ---------- */
+  var GROUPS = [[0, 4, 'Pentateuco', '#7a5a2e'], [5, 16, 'Históricos', '#8a4a3a'], [17, 21, 'Poéticos', '#3f7a52'], [22, 26, 'Profetas maiores', '#96602a'], [27, 38, 'Profetas menores', '#7d6a2f'], [39, 42, 'Evangelhos', '#2f6f8f'], [43, 43, 'Atos', '#a0463c'], [44, 56, 'Cartas de Paulo', '#5b5296'], [57, 64, 'Cartas gerais', '#7a4a86'], [65, 65, 'Apocalipse', '#8c3344']];
+  var CHAPS = [50, 40, 27, 36, 34, 24, 21, 4, 31, 24, 22, 25, 29, 36, 10, 13, 10, 42, 150, 31, 12, 8, 66, 52, 5, 48, 12, 14, 3, 9, 1, 4, 7, 3, 3, 3, 2, 14, 4, 28, 16, 24, 21, 28, 16, 16, 13, 6, 6, 4, 4, 5, 3, 6, 4, 3, 1, 13, 5, 5, 3, 5, 1, 1, 1, 22];
+  var books = null, side = null;
+  function loadBooks() { return books ? Promise.resolve(books) : DS.get('/api/db').then(function (d) { return (books = d.books || []); }); }
+  /** opts: cited (citações prontas), pick(b, c, v), type() e close(). */
+  function picker(host, solo, opts) {
+    var el = document.createElement('div'), at = { b: -1, c: -1, n: 0 }, busy = 0; el.className = 'vk' + (solo ? ' solo' : ''); host.appendChild(el);
+    function head(title, extra) { return '<div class="hd"><button data-k="' + (at.b < 0 ? 'x' : 'back') + '">' + (at.b < 0 ? '✕' : '←') + '</button><b>' + title + '</b>' + (extra || '') + '</div>'; }
+    function nums(n, key) { var h = '<div class="gr nu">'; for (var i = 0; i < n; i++) h += '<button data-k="' + key + '" data-n="' + i + '">' + (i + 1) + '</button>'; return h + '</div>'; }
+    function show() {
+      var h;
+      if (at.b < 0) {
+        if (side == null) side = opts.cited.length && opts.cited[0].b < 39 ? 0 : 1;
+        h = head('Livro', '<button data-k="side" data-n="0" class="' + (side ? '' : 'on') + '">Antigo</button><button data-k="side" data-n="1" class="' + (side ? 'on' : '') + '">Novo</button>' + (opts.type ? '<button data-k="type" title="Digitar">⌨</button>' : '')) + '<div class="bd">';
+        if (opts.cited.length) h += '<h6>Citados nesta apresentação</h6><div class="ci">' + opts.cited.map(function (x) { return '<button data-k="cited" data-r="' + x.b + ',' + x.c + ',' + x.v + '">✝ ' + esc(x.label) + '</button>'; }).join('') + '</div>';
+        GROUPS.forEach(function (g) { if ((g[0] >= 39) !== !!side) return; h += '<h6>' + g[2] + '</h6><div class="gr bk">'; for (var b = g[0]; b <= g[1] && books[b]; b++) h += '<button data-k="book" data-n="' + b + '" style="background:' + g[3] + '"><big>' + esc(books[b].a) + '</big><small>' + esc(books[b].n) + '</small></button>'; h += '</div>'; });
+        h += '</div>';
+      } else if (at.c < 0) h = head(esc(books[at.b].n) + ' · capítulo') + '<div class="bd">' + nums(CHAPS[at.b], 'chap') + '</div>';
+      else h = head(esc(books[at.b].n) + ' ' + (at.c + 1) + ' · versículo') + '<div class="bd">' + (at.n ? nums(at.n, 'verse') : '<h6>Carregando…</h6>') + '</div>';
+      el.innerHTML = h;
+    }
+    /** Quantos versículos tem o capítulo, na versão em uso. */
+    function chapter(c) {
+      var turn = ++busy; at.c = c; at.n = 0; show();
+      DS.get('/api/deck?spec=' + encodeURIComponent(JSON.stringify({ type: 'bible', v: opts.version || '', b: at.b, c: c }))).then(function (d) { if (turn !== busy) return; if (d.error) { DS.onError(d.error); at.c = -1; } else at.n = d.slides.length; show(); });
+    }
+    function shut() { el.remove(); if (opts.close) opts.close(); }
+    el.addEventListener('click', function (e) {
+      e.stopPropagation(); var t = e.target.closest('[data-k]'); if (!t) return; var k = t.dataset.k, n = +t.dataset.n, q;
+      if (k === 'x') shut();
+      else if (k === 'back') { busy++; if (at.c >= 0 && CHAPS[at.b] > 1) at.c = -1; else at.b = at.c = -1; show(); }
+      else if (k === 'side') { side = n; show(); }
+      else if (k === 'type') { shut(); opts.type(); }
+      else if (k === 'book') { at.b = n; at.c = -1; if (CHAPS[n] === 1) chapter(0); else show(); }
+      else if (k === 'chap') chapter(n);
+      else if (k === 'verse') { q = [at.b, at.c, n]; shut(); opts.pick(q[0], q[1], q[2]); }
+      else if (k === 'cited') { q = t.dataset.r.split(','); shut(); opts.pick(+q[0], +q[1], +q[2]); }
+    });
+    loadBooks().then(show); return shut;
+  }
+  /** Todas as citações da apresentação aberta, sem repetir, na ordem dos slides. */
+  function cited() {
+    var out = [], seen = {}, add = function (list) { (list || []).forEach(function (x) { if (!seen[x.label] && out.length < 24) { seen[x.label] = 1; out.push(x); } }); };
+    if (ppt()) { add(S.ppt.refs && S.ppt.refs[S.ppt.slide]); Object.keys(S.ppt.refs || {}).sort(function (a, b) { return a - b; }).forEach(function (k) { add(S.ppt.refs[k]); }); }
+    else if (S.deck && S.deck.type === 'pdf') S.deck.slides.forEach(function (x) { add(x.refs); });
+    return out;
+  }
   function ppt() { return S.ppt.active && S.ppt.kind !== 'stream'; }
   /** O slide da apresentação está mesmo na tela (sem versículo ou outra coisa por cima)? */
   function onSlide() { return ppt() && S.mode === 'hide'; }
-  function img(n) { return '<img src="/ppt/' + n + '.png?' + encodeURIComponent(S.ppt.file) + '" alt="">'; }
+  function src(n, small) { return '/ppt/' + (!small && S.ppt.big && S.ppt.big[n] ? 'g' + n + '.jpg?' : n + '.png?') + encodeURIComponent(S.ppt.file); }
+  function img(n, small) { return '<img src="' + src(n, small) + '" alt="">'; }
+  /** Deixa o próximo e o anterior já carregados, para a troca ser na hora. */
+  var ready = {};
+  function preload() { if (!box || !onSlide()) return; [1, -1].forEach(function (d) { var n = S.ppt.slide + d, u; if (n < 1 || n > S.ppt.thumbs) return; u = src(n); if (!ready[u]) { if (Object.keys(ready).length > 12) ready = {}; ready[u] = new Image(); ready[u].src = u; } }); }
   function back() { if (ppt() && !onSlide()) return { cmd: 'ppt.back', text: '↩ Voltar ao slide' + (S.ppt.slide ? ' ' + S.ppt.slide : '') }; if (S.pdf && !(S.deck && S.deck.type === 'pdf')) return { cmd: 'pdf.back', text: '↩ Voltar à página ' + (S.pdf.index + 1) }; return null; }
   function stage() {
     var p = S.ppt, deck = S.deck, cur = DS.current(S), m = cur && cur.media, i;
     if (onSlide()) {
-      if (p.thumbs && p.slide && p.slide <= p.thumbs) return '<div class="in' + (p.slide < p.thumbs ? ' two' : '') + '">' + img(p.slide) + (p.slide < p.thumbs ? '<div class="nx">A SEGUIR' + img(p.slide + 1) + '</div>' : '') + '</div>';
+      if (p.thumbs && p.slide && p.slide <= p.thumbs) return '<div class="in' + (p.slide < p.thumbs ? ' two' : '') + '">' + img(p.slide) + (p.slide < p.thumbs ? '<div class="nx">A SEGUIR' + img(p.slide + 1, true) + '</div>' : '') + '</div>';
       return '<div class="in"><div class="big">' + (p.slide || '▶') + '</div><div class="nt">' + (p.slide ? 'Slide ' + p.slide + (p.total ? ' de ' + p.total : '') : esc(p.file) + '<br>Toque dos lados para passar os slides') + '</div></div>';
     }
     if (!deck) return '<div class="in"><div class="nt">Nada no ar agora.</div></div>';
@@ -40,7 +95,7 @@
     var s = stage(), b = bar(), st = box.querySelector('.in');
     if (s !== drawn || !st) { drawn = s; if (st) st.remove(); box.querySelector('.st').insertAdjacentHTML('afterbegin', s); }
     var el = box.querySelector('.bar'); if (el.dataset.h !== b) { el.dataset.h = b; el.innerHTML = b; if (typing) box.querySelector('#pr-ref').focus(); }
-    fit();
+    fit(); preload();
   }
   /** Tela cheia, deitado se der, e sem apagar a tela. O bloqueio oficial só existe em https; na rede local, um vídeo preto por trás segura a tela acesa. */
   function full() {
@@ -77,7 +132,7 @@
       else if (d.cmd2) DS.cmd(d.cmd2);
       else if (d.pr === 'close') close();
       else if (d.pr === 'full') full();
-      else if (d.pr === 'type') { typing = true; draw(); }
+      else if (d.pr === 'type') picker(box, false, { cited: cited(), version: version, pick: function (b, c, v) { DS.cmd('ppt.verse', { b: b, c: c, v: v }); }, type: function () { typing = true; draw(); } });
       else if (d.pr === 'untype') { typing = false; draw(); }
       else if (d.pr === 'ref') send();
     });
@@ -88,6 +143,6 @@
   document.addEventListener('fullscreenchange', draw); window.addEventListener('resize', draw);
   document.addEventListener('visibilitychange', function () { if (box && !gate && document.visibilityState === 'visible') { var q = awake.play(); if (q && q.catch) q.catch(function () {}); if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { lock = l; }, function () {}); } });
   // Passador bluetooth ou teclado também servem.
-  document.addEventListener('keydown', function (e) { if (!box || gate) return; if (typing) { if (e.key === 'Enter') send(); return; } if (/^(ArrowRight|PageDown| )$/.test(e.key)) { e.preventDefault(); step(1, box.querySelector('.zr')); } else if (/^(ArrowLeft|PageUp)$/.test(e.key)) { e.preventDefault(); step(-1, box.querySelector('.zl')); } });
-  window.Present = { open: open, close: close, update: function (state) { S = state; draw(); }, img: img };
+  document.addEventListener('keydown', function (e) { if (!box || gate || document.querySelector('.vk')) return; if (typing) { if (e.key === 'Enter') send(); return; } if (/^(ArrowRight|PageDown| )$/.test(e.key)) { e.preventDefault(); step(1, box.querySelector('.zr')); } else if (/^(ArrowLeft|PageUp)$/.test(e.key)) { e.preventDefault(); step(-1, box.querySelector('.zl')); } });
+  window.Present = { version: function (v) { version = v; }, pick: function (pick) { picker(document.body, true, { cited: [], version: version, pick: pick }); }, open: open, close: close, update: function (state) { S = state; draw(); }, img: img };
 })();

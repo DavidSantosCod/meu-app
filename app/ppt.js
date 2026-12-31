@@ -94,6 +94,7 @@ while ($true) {
       }
       # Textos e miniaturas vem depois, um pedido por vez, para os comandos de passar slide nao esperarem.
       'texts' { $w = Win; if ($null -ne $w) { Texts $w.Presentation $r.dir } }
+      'big' { $w = Win; if ($null -ne $w) { $p = $w.Presentation; $n = [int]$r.arg; $h = [int](1600 * $p.PageSetup.SlideHeight / $p.PageSetup.SlideWidth); $p.Slides.Item($n).Export((Join-Path $r.dir "g$n.jpg"), 'JPG', 1600, $h) } }
       'thumb' { $w = Win; if ($null -ne $w) { $p = $w.Presentation; $n = [int]$r.arg; $h = [int](480 * $p.PageSetup.SlideHeight / $p.PageSetup.SlideWidth); $p.Slides.Item($n).Export((Join-Path $r.dir "$n.png"), 'PNG', 480, $h); $script:thumbs = $n } }
       # Primeiro slide como capa, sem mostrar nada na tela.
       'cover' {

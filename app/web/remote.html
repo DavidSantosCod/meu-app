@@ -63,7 +63,7 @@ button.p,button.on,button.w{color:#fff}
   $('pinok').onclick = function () { var v = $('pinv').value.trim(); DS.get('/api/auth?k=' + encodeURIComponent(v)).then(function (r) { if (r.ok) { DS.key(v); $('pin').style.display = 'none'; } else { $('pinv').value = ''; DS.onError('Senha incorreta.'); } }); };
   DS.get('/api/auth?k=' + encodeURIComponent(DS.key())).then(function (r) { if (!r.ok) askPin(); });
 
-  function loadDb() { return DS.get('/api/db').then(function (d) { db = d; document.documentElement.classList.toggle('light', d.settings.uiTheme === 'light'); if (tab !== 'c') render(); }); }
+  function loadDb() { return DS.get('/api/db').then(function (d) { db = d; Present.version(d.settings.bible); document.documentElement.classList.toggle('light', d.settings.uiTheme === 'light'); if (tab !== 'c') render(); }); }
   function slideText(s) { return s.media ? s.media.name : s.text; }
   function modeRow() {
     var ppt = S.ppt.active;
@@ -79,7 +79,7 @@ button.p,button.on,button.w{color:#fff}
     $('title').textContent = ppt ? (S.ppt.kind === 'stream' ? '' : 'PPT: ') + S.ppt.file : deck ? deck.title : 'Nada na tela';
     $('sub').textContent = ppt ? S.ppt.kind === 'stream' ? S.ppt.playing ? 'tocando' : 'pausado' : 'slide ' + S.ppt.slide + ' de ' + S.ppt.total : deck ? (S.intro ? 'só o fundo, toque em ▶ para a letra' : (S.index + 1) + ' de ' + deck.slides.length) + ' · ' + ({ show: 'no ar', clear: 'sem letra', black: 'tela preta', hide: 'escondido' }[S.mode]) : 'escolha algo no roteiro';
     if (tab === 'c') {
-      h += '<div class="card now"><small>AGORA</small>' + (ppt && S.ppt.kind !== 'stream' && S.ppt.thumbs >= S.ppt.slide && S.ppt.slide ? Present.img(S.ppt.slide) : '') + esc(ppt ? S.ppt.kind === 'stream' ? S.ppt.file : 'Slide ' + S.ppt.slide + ' de ' + S.ppt.total : cur ? (cur.footer ? cur.footer.split('  ·')[0] + '\n' : '') + slideText(cur) : '—') + '</div>';
+      h += '<div class="card now"><small>AGORA</small>' + (ppt && S.ppt.kind !== 'stream' && S.ppt.thumbs >= S.ppt.slide && S.ppt.slide ? Present.img(S.ppt.slide, true) : '') + esc(ppt ? S.ppt.kind === 'stream' ? S.ppt.file : 'Slide ' + S.ppt.slide + ' de ' + S.ppt.total : cur ? (cur.footer ? cur.footer.split('  ·')[0] + '\n' : '') + slideText(cur) : '—') + '</div>';
       if (!ppt) h += '<div class="card next"><small>A SEGUIR</small>' + esc(nxt ? slideText(nxt) : '—') + '</div>';
       if (S.ppt.active && S.ppt.kind !== 'stream' || deck) h += '<div class="row"><button id="tela">⛶ Passar em tela cheia</button></div>';
       h += '<div class="row big"><button data-cmd="prev">◀</button><button class="p" data-cmd="next">▶</button></div>' + (deck && !ppt && deck.slides.some(function (x) { return x.chorus; }) ? '<div class="row"><button data-cmd="chorus">🎵 Ir para o coro</button></div>' : '') + modeRow() + (S.ppt.active && S.ppt.kind === 'stream' ? '<div class="row"><button class="p" data-cmd="stream.media">' + (S.ppt.playing ? '⏸ Pausar' : '▶ Tocar') + '</button><button data-cmd="ppt.close">✕ Fechar ' + esc(S.ppt.file) + '</button></div>' : '') + (S.pdf && !(deck && deck.type === 'pdf') ? '<div class="row"><button class="p" data-cmd="pdf.back">↩ Voltar ao PDF · página ' + (S.pdf.index + 1) + '</button></div>' : '') + (cur && cur.refs || []).map(function (x) { return '<div class="row"><button data-verse="' + x.b + ',' + x.c + ',' + x.v + '">✝ Projetar ' + esc(x.label) + '</button></div>'; }).join('');
@@ -92,7 +92,7 @@ button.p,button.on,button.w{color:#fff}
     } else if (tab === 'm' || tab === 'h') {
       h += '<input id="q" placeholder="' + (tab === 'm' ? 'Buscar música' : 'Número ou título do hino') + '" value="' + esc(query) + '" ' + (tab === 'h' ? 'inputmode="search"' : '') + '><div id="list" style="margin-top:10px"></div>';
     } else if (tab === 'b') {
-      h += '<p class="mu">Digite a referência, por exemplo <b>jo 3 16</b> ou <b>salmos 23</b>.</p><div class="row"><input id="ref" placeholder="Livro capítulo versículo" enterkeyhint="go"><button class="p" id="refgo" style="flex:0 0 110px">Projetar</button></div><div class="row"><select id="ver" style="width:100%;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px">' + db.versions.map(function (v) { return '<option value="' + esc(v.k) + '"' + (v.k === db.settings.bible ? ' selected' : '') + '>' + esc(v.a + ' · ' + v.n) + '</option>'; }).join('') + '</select></div>';
+      h += '<div class="row"><button class="p" id="porbotao" style="padding:18px">📖 Escolher livro, capítulo e versículo</button></div><p class="mu">Ou digite a referência, por exemplo <b>jo 3 16</b> ou <b>salmos 23</b>.</p><div class="row"><input id="ref" placeholder="Livro capítulo versículo" enterkeyhint="go"><button class="p" id="refgo" style="flex:0 0 110px">Projetar</button></div><div class="row"><select id="ver" style="width:100%;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px">' + db.versions.map(function (v) { return '<option value="' + esc(v.k) + '"' + (v.k === db.settings.bible ? ' selected' : '') + '>' + esc(v.a + ' · ' + v.n) + '</option>'; }).join('') + '</select></div>';
       if (deck && deck.type === 'bible') h += '<h3>' + esc(deck.title) + '</h3>' + slideList(deck, S.index);
     } else {
       if (db.pdfs && db.pdfs.length) h += '<h3>PDF</h3>' + db.pdfs.map(function (p) { return '<div class="it" data-pick=\'' + esc(JSON.stringify({ type: 'pdf', id: p.id })) + '\'><i>📄</i><span>' + esc(p.name) + '</span><em>' + p.pages + ' pág.</em></div>'; }).join('');
@@ -131,6 +131,7 @@ button.p,button.on,button.w{color:#fff}
     else if (d.pick) DS.get('/api/deck?spec=' + encodeURIComponent(d.pick)).then(function (deck) { if (deck.error) return DS.onError(deck.error); picked = deck; main.scrollTop = 0; render(); });
     else if (d.back) { picked = null; render(); }
     else if (d.addr) DS.cmd('roteiro.add', { spec: picked.spec }).then(function (r) { if (r.ok) { t.textContent = '✓ No culto'; } });
+    else if (t.id === 'porbotao') Present.pick(function (b, c, v) { DS.cmd('deck.open', { spec: { type: 'bible', v: db.settings.bible, b: b, c: c }, index: v }); });
     else if (t.id === 'tela') Present.open();
     else if (t.id === 'refgo') { var q = $('ref').value.trim(); if (q) DS.cmd('bible.ref', { q: q, v: $('ver').value }).then(function (r) { if (r.ok) { $('ref').value = ''; $('ref').blur(); render(); } }); }
     else if (t.id === 'alerton') DS.cmd('alert', { text: $('alert').value });

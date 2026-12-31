@@ -737,7 +737,7 @@ class Engine extends EventEmitter {
     return out;
   }
   /** Terminou a apresentação: além de esquecer dela, a projeção volta a aparecer (com a tela do culto, se não houver letra no ar). */
-  resetPpt() { this.pptScan = (this.pptScan || 0) + 1; if (this.live.mode === 'hide') this.live.mode = 'show'; Object.assign(this.live.ppt, { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, refs: {}, media: '', playing: false, item: '', seen: false }); }
+  resetPpt() { this.pptScan = (this.pptScan || 0) + 1; if (this.live.mode === 'hide') this.live.mode = 'show'; Object.assign(this.live.ppt, { active: false, kind: 'powerpoint', file: '', path: '', slide: 0, total: 0, thumbs: 0, big: {}, refs: {}, media: '', playing: false, item: '', seen: false }); }
   /** A pessoa saiu pelo próprio PowerPoint (Esc, fim dos slides, janela fechada). */
   pptEnded() { const own = this.live.ppt.kind === 'powerpoint'; this.resetPpt(); this.live.ppt.error = ''; this.changed(); this.coversSoon(); if (own && this.ppt) this.ppt.call('close').catch(() => {}); }
   /** De tempos em tempos: em que slide está e se a apresentação ainda está na tela. */
@@ -759,6 +759,9 @@ class Engine extends EventEmitter {
       await this.ppt.call('texts'); if (!go()) return;
       try { ppt.refs = this.findRefs(JSON.parse(fs.readFileSync(path.join(this.ppt.dir, 'textos.json'), 'utf8').replace(/^\ufeff/, '')).t || []); this.changed(); } catch { /* sem texto extraído */ }
       for (let n = 1; n <= ppt.total && go(); n++) { await this.ppt.call('thumb', n); if (!go()) return; ppt.thumbs = n; if (n === 1 && ppt.path) { try { this.keepCover(ppt.path, '.png', fs.readFileSync(path.join(this.ppt.dir, '1.png'))); } catch { /* fica sem capa */ } } if (n % 3 === 0 || n === ppt.total) this.changed(); }
+      // Depois, em tamanho grande para o passador em tela cheia, começando pelo slide de agora. Sem pressa, para não atrasar a passagem.
+      const first = Math.max(1, ppt.slide), order = Array.from({ length: ppt.total }, (_, i) => (first - 1 + i) % ppt.total + 1);
+      for (const n of order) { await new Promise((r) => setTimeout(r, 120)); while (go() && ppt.busy) await new Promise((r) => setTimeout(r, 200)); if (!go()) return; await this.ppt.call('big', n); if (!go()) return; ppt.big = { ...ppt.big, [n]: 1 }; this.changed(); }
     } catch { /* a apresentação foi fechada no meio */ }
   }
   /* ---------- streamings no navegador do computador ---------- */
@@ -827,7 +830,7 @@ class Engine extends EventEmitter {
       if (action === 'open') ppt.path = String(arg || ''); else if (action === 'attach') ppt.path = '';
       if (action === 'close') this.resetPpt();
       else Object.assign(ppt, { kind: 'powerpoint', active: !!result.running, file: result.name || ppt.file, slide: result.slide || 0, total: result.total || 0, thumbs: result.thumbs != null ? result.thumbs : ppt.thumbs });
-      if (action === 'open' || action === 'attach') { ppt.refs = {}; if (ppt.active) setTimeout(() => this.pptScanAll(), 50); }
+      if (action === 'open' || action === 'attach') { ppt.refs = {}; ppt.big = {}; if (ppt.active) setTimeout(() => this.pptScanAll(), 50); }
       if ((action === 'open' || action === 'attach') && ppt.active) this.live.mode = 'hide';
       if (!ppt.active && this.live.mode === 'hide' && action !== 'close' && action !== 'status') ppt.error = 'A apresentação não está em modo de exibição.';
       return result;

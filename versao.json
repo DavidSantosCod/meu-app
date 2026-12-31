@@ -1,7 +1,7 @@
 {
- "build": 63,
+ "build": 64,
  "file": "app.zip",
- "sha256": "423d13c45251c060183f477a738d6d034830abe46db40212f1cba98f7b8e358b",
+ "sha256": "598c1027e2c828065c8d8b3a41b3c083b7c7f368aa5966ce0da0285ed7a490f3",
  "date": "2026-12-31",
- "notes": "Passador de slides em tela cheia no celular, com versículo e voltar ao slide."
+ "notes": "Slide em tela toda no passador e versículo por botões."
 }
