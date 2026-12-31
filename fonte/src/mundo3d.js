@@ -1,4 +1,5 @@
 import { vestirCeu, campoCeu, paleta } from './celestial.js'
+import { CAPAS, capaDoSet } from './capas.js'
 import { tabuleta, flamula, calcamento } from './tabuletas.js'
 import { escudoDe, TEM_ESCUDO } from './escudos.js'
 import { armaDe, EST_NOVAS, FORMAS_N } from './armas.js'
@@ -250,7 +251,7 @@ export class Heroi {
       const r = rostoDe(genero), c = new T.Mesh(r.q, r.mat); c.castShadow = true; prender(c, O.Head); const ch = chapeuDoSet(vis.s); ch.scale.setScalar(r.larg / .63 * .97); ch.position.set(r.x, r.topo - .125, r.z - .035); ch.rotation.x = -.36; prender(ch, O.Head)
     } else if (pele) {} else if (vis.s) for (const [p, b] of [['elmo', 'Head'], ['ombro_e', 'LeftArm'], ['ombro_d', 'RightArm'], ['peito', 'Spine2'], ['saia', 'Hips'], ['luva_e', 'LeftForeArm'], ['luva_d', 'RightForeArm'], ['bota_e', 'LeftLeg'], ['bota_d', 'RightLeg']]) prender(feito(`set/${p}_${vis.s}_${classe}`), O[b] || O.Spine1)
     else { if (classe === 2) { const ch = chapeuDe(vis.k === 3 ? '#7a3fd0' : genero ? null : '#4f8a34'); ch.scale.setScalar(.98); ch.position.set(pos(O.Head).x, 1.79, pos(O.Head).z - .02); ch.rotation.x = -.3; prender(ch, O.Head) } if (classe === 1 && !vis.c) { const q = peca('armas/quiver'), b = O.Spine2 || O.Spine1; q.scale.setScalar(.95); q.position.copy(pos(b)).add(V3(-.05, .08, -.3)); q.rotation.set(.1, 0, .5); prender(q, b) } }
-    if (vis.c) { const c = this.capa = new T.Group(), m = feito('set/capa_' + vis.c); c.position.copy(m.position); m.position.set(0, 0, 0); c.add(m); prender(c, O.Spine2 || O.Spine1); this.capaQ = c.quaternion.clone() }
+    if (vis.c) { const c = this.capa = new T.Group(), m0 = feito('set/capa_' + (CAPAS[vis.c] ? 'gosma' : vis.c)), m = capaDoSet(vis.c) || m0; c.position.copy(m0.position); m.position.set(0, 0, 0); c.add(m); prender(c, O.Spine2 || O.Spine1); this.capaQ = c.quaternion.clone() }
     if (globalThis.__cartum) cartum(this.raiz)
     this.encanto(vis); if (vis.a > 15) this.campo = campoCeu(this, vis.a, vis.l ? ELEM[vis.l[0]]?.cor : null)
     const A = this.aura = brilho(0xffffff, 3); A.position.y = .5; A.visible = false; this.raiz.add(A); if (vis.s) { this.cs = feitosCor[vis.s]; const c = chaoBrilho(this.cs, 3.2, .38); this.raiz.add(c); this.halo = c }

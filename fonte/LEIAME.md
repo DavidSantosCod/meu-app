@@ -158,3 +158,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **v51**: poções de efeito guardadas (`ELIXIRES`, `mat.x_*`) com botão e automático próprios (`#a-elix`, `h.aut.el`, `h.aut.foraE`).
 - **v52**: pontes com piso (`pisoDe`, `chao.y`) e corrimão (`corrimao` em `mover`); mira automática no mouse (`sobCursor`, `cfg.alvo`).
 - **v53**: clicar no monstro persegue e ataca (`src/cacada.js`, `cfg.segue`); campo +16 fere e dá `laco` à dupla (`campoCeu`, `lacoCeu`); espíritos com nível e 4 formas (`h.espN`, `ESPIRITOS`, `lutaEsp`, `ENF` em aliados.js; figuras: `node espiritos.mjs`).
+- **v54**: capas por conjunto em `src/capas.js` (`CAPAS`: cor, barra, desenho, enfeites; fotos: `node t113.mjs saida.png genero classe angulo`); ordem por conjunto e botões no baú (`botoesOrdem`, `emOrdem`).
