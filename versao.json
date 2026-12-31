@@ -1,7 +1,7 @@
 {
- "build": 65,
+ "build": 66,
  "file": "app.zip",
- "sha256": "da9d4983eedcfee506f01a3c60c401962f1dfed6efecb46b8cea04ebc9584603",
+ "sha256": "f25fbb9677d88010cc6b28905eaf67477f9e831fd37847d5452ea3ab11766b37",
  "date": "2026-12-31",
- "notes": "Mostra se o firewall barra o celular e libera com um botão."
+ "notes": "Busca de versículo por trecho no celular."
 }
