@@ -336,4 +336,4 @@ body:has(#evento:not([hidden])):not(:has(.destaque)) #avisos{top:19%}body.toque:
 .evf small { font-size: .7rem; font-weight: 700; display: block; padding-bottom: .15rem }
 #rotulos .es { font-size: .8rem; color: #c8ffe6; opacity: .9 }
 /* quatro botoes de organizar cabem na tela pequena */
-@media (max-height: 500px), (max-width: 640px) { .ord span { display: none } .ord button { padding: .22rem .2rem .28rem; min-width: 0; font-size: .82rem } }
+@media (max-height: 500px), (max-width: 1180px) { .ord span { display: none } .ord button { padding: .22rem .2rem .28rem; min-width: 0; font-size: .82rem } }

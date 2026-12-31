@@ -159,3 +159,5 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **v52**: pontes com piso (`pisoDe`, `chao.y`) e corrimão (`corrimao` em `mover`); mira automática no mouse (`sobCursor`, `cfg.alvo`).
 - **v53**: clicar no monstro persegue e ataca (`src/cacada.js`, `cfg.segue`); campo +16 fere e dá `laco` à dupla (`campoCeu`, `lacoCeu`); espíritos com nível e 4 formas (`h.espN`, `ESPIRITOS`, `lutaEsp`, `ENF` em aliados.js; figuras: `node espiritos.mjs`).
 - **v54**: capas por conjunto em `src/capas.js` (`CAPAS`: cor, barra, desenho, enfeites; fotos: `node t113.mjs saida.png genero classe angulo`); ordem por conjunto e botões no baú (`botoesOrdem`, `emOrdem`).
+- **v55**: 18 chapéus de mago com formatos próprios (`src/chapeus.js`), encaixe em `encaixaChapeu`/`sobChapeu` (mundo3d.js). Fotos: `node t116.mjs saida.png genero angulo altura`; ícones: `node icones_chapeu.mjs`.
+- Retratos `mago_*`: mudou um chapéu? Rode `node chapeus_retrato.mjs && python3 skin/pinta_chapeu.py` e `node icones_chapeu.mjs` (o `skin/pinta_mago.py` antigo só empresta funções).

@@ -1,6 +1,10 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 55, data: '31/12/2026', titulo: 'Chapéus novos para os magos', itens: [
+    'Os 18 conjuntos ganharam chapéus com formatos diferentes: a gosma coroada, o vulcão, a cartola do Ceifador, a cabeça de dragão, o gorro de gelo, o capuz da Sombra, o chapéu de pirata, o toucado do Faraó e mais.',
+    'Os chapéus agora assentam na testa, no tamanho certo da cabeça, sem o cabelo atravessar.',
+    'O retrato do inventário e os ícones também mostram o chapéu certo de cada conjunto. O retrato do mago da Fênix, que não abria, foi consertado.'] },
   { v: 54, data: '31/12/2026', titulo: 'Capas dos conjuntos', itens: [
     'Cada um dos 18 conjuntos agora tem a própria capa, na cor e no estilo dele: penas na Fênix, escamas no Dragão, pelo na Geada e no Caçador de Feras, barra em chamas no Magma e mais.',
     'A capa aparece igual ao desenho dela na mochila, mesmo usada sem o resto do conjunto.',

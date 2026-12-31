@@ -3,7 +3,7 @@ import { CAPAS, capaDoSet } from './capas.js'
 import { tabuleta, flamula, calcamento } from './tabuletas.js'
 import { escudoDe, TEM_ESCUDO } from './escudos.js'
 import { armaDe, EST_NOVAS, FORMAS_N } from './armas.js'
-import { chapeuDoSet, TEM_CHAPEU } from './chapeus.js'
+import { chapeuDoSet, TEM_CHAPEU, COBRE } from './chapeus.js'
 import { cartum } from './cartum.js'
 import { COREO, poses } from './coreo.js'
 import * as T from 'three'
@@ -66,11 +66,18 @@ const pesoCabeca = (m, re) => { const g = m.geometry, J = g.attributes.skinIndex
 const malhaDe = c => { let m; c.traverse(o => { if (o.isSkinnedMesh) m ||= o }); return m }
 function recorta(m, re, dentro) { const g = m.geometry, p = pesoCabeca(m, re), ix = g.index.array, o = []; for (let i = 0; i < ix.length; i += 3) if ((p(ix[i]) + p(ix[i + 1]) + p(ix[i + 2]) > 1.5) === dentro) o.push(ix[i], ix[i + 1], ix[i + 2]); return o }
 const rostos = []
-function rostoDe(g) { // a cabeca do heroi vira uma peca solta, nas medidas do jogo, para prender no osso
+export function rostoDe(g) { // a cabeca do heroi vira uma peca solta, nas medidas do jogo, para prender no osso
   if (rostos[g]) return rostos[g]; const H = M.herois[g], c = clone(H.cena), m = malhaDe(c), r = new T.Group(); c.scale.multiplyScalar(H.esc); c.position.y = -H.y * H.esc; r.add(c); r.updateMatrixWorld(true); m.skeleton.update(); const ix = recorta(m, /(Head|Neck)/, true), mapa = new Map(), pos = [], uv = [], nx = [], v = new T.Vector3(), U = m.geometry.attributes.uv
   for (const i of ix) { let k = mapa.get(i); if (k == null) { k = mapa.size; mapa.set(i, k); m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); pos.push(v.x, v.y, v.z); uv.push(U.getX(i), U.getY(i)) } nx.push(k) }
   const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); q.setIndex(nx); q.computeVertexNormals(); q.computeBoundingBox(); const topo = q.boundingBox.max.y; let sx = 0, sz = 0, n = 0, l0 = 9, l1 = -9; for (let i = 0; i < pos.length; i += 3) if (pos[i + 1] > topo - .32) { sx += pos[i]; sz += pos[i + 2]; n++; l0 = Math.min(l0, pos[i]); l1 = Math.max(l1, pos[i]) }
   return rostos[g] = { q, mat: m.material, topo, x: sx / n, z: sz / n, larg: l1 - l0 }
+}
+// O chapeu assenta na linha da testa (alta na frente, baixa na nuca), e o cabelo que ficaria por cima dela e recolhido para dentro da copa
+export const TILT = -.2, encaixaChapeu = (ch, r) => { ch.position.set(-.005, r.topo - .315, .004); ch.rotation.x = TILT }, sobs = {}
+export function sobChapeu(g, modo) {
+  const k = g + (modo || ''); if (sobs[k]) return sobs[k]; const r = rostoDe(g), q = r.q.clone(), p = q.attributes.position, c = Math.cos(TILT), s = Math.sin(TILT), sv = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x) }
+  for (let i = 0; i < p.count; i++) { let x = p.getX(i) + .005, Y = p.getY(i) - r.topo + .315, Z = p.getZ(i) - .004, y = Y * c + Z * s, z = -Y * s + Z * c; const d = Math.hypot(x / .325, z / .345), tr = modo ? sv(.12, -.02, z) : 0, lim = Math.max(sv(-.09, -.02, y), tr); if (d > 1 && lim) { const e = 1 - lim + lim / d; x *= e; z *= e } if (y > .05) y = .05 + (y - .05) * .25; Y = y * c - z * s; Z = y * s + z * c; p.setXYZ(i, x - .005, Y + r.topo - .315, Z + .004) }
+  q.computeVertexNormals(); return sobs[k] = q
 }
 const nomeReal = o => (o.userData?.name || o.name).replace(/^(vila|dungeon|armas)_?\/?/, '$1/')
 function prepararClipes(g) { // mantem o corpo no lugar: quem anda e o jogo
@@ -248,7 +255,7 @@ export class Heroi {
     if (/^arco/.test(f)) { this.flecha = flechaMesh(); this.flecha.visible = false; this.raiz.add(this.flecha) }
     this.pele = !!pele; if (pele && classe === 2 && TEM_CHAPEU.includes(vis.s)) {
       const m = malhaDe(g), k = vis.s + '_' + genero; if (!semElmo[k]) { const q = m.geometry.clone(); q.setIndex(recorta(m, /Head/, false)); semElmo[k] = q } m.geometry = semElmo[k]
-      const r = rostoDe(genero), c = new T.Mesh(r.q, r.mat); c.castShadow = true; prender(c, O.Head); const ch = chapeuDoSet(vis.s); ch.scale.setScalar(r.larg / .63 * .97); ch.position.set(r.x, r.topo - .125, r.z - .035); ch.rotation.x = -.36; prender(ch, O.Head)
+      const r = rostoDe(genero), c = new T.Mesh(sobChapeu(genero, COBRE[vis.s]), r.mat); c.castShadow = true; prender(c, O.Head); const ch = chapeuDoSet(vis.s); encaixaChapeu(ch, r); prender(ch, O.Head)
     } else if (pele) {} else if (vis.s) for (const [p, b] of [['elmo', 'Head'], ['ombro_e', 'LeftArm'], ['ombro_d', 'RightArm'], ['peito', 'Spine2'], ['saia', 'Hips'], ['luva_e', 'LeftForeArm'], ['luva_d', 'RightForeArm'], ['bota_e', 'LeftLeg'], ['bota_d', 'RightLeg']]) prender(feito(`set/${p}_${vis.s}_${classe}`), O[b] || O.Spine1)
     else { if (classe === 2) { const ch = chapeuDe(vis.k === 3 ? '#7a3fd0' : genero ? null : '#4f8a34'); ch.scale.setScalar(.98); ch.position.set(pos(O.Head).x, 1.79, pos(O.Head).z - .02); ch.rotation.x = -.3; prender(ch, O.Head) } if (classe === 1 && !vis.c) { const q = peca('armas/quiver'), b = O.Spine2 || O.Spine1; q.scale.setScalar(.95); q.position.copy(pos(b)).add(V3(-.05, .08, -.3)); q.rotation.set(.1, 0, .5); prender(q, b) } }
     if (vis.c) { const c = this.capa = new T.Group(), m0 = feito('set/capa_' + (CAPAS[vis.c] ? 'gosma' : vis.c)), m = capaDoSet(vis.c) || m0; c.position.copy(m0.position); m.position.set(0, 0, 0); c.add(m); prender(c, O.Spine2 || O.Spine1); this.capaQ = c.quaternion.clone() }
