@@ -227,9 +227,7 @@ const suave = k => k * k * (3 - 2 * k)
 // Troca a cor da roupa sem mexer na textura: so onde o pano e verde ou azul.
 function tingir(m, cor) { const u = { value: new T.Color(cor) }; m.onBeforeCompile = s => { s.uniforms.tinta = u; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 tinta;').replace('#include <map_fragment>', '#include <map_fragment>\nfloat kt=smoothstep(.008,.03,max(diffuseColor.g,diffuseColor.b)-diffuseColor.r);float lt=dot(diffuseColor.rgb,vec3(.3,.55,.35));diffuseColor.rgb=mix(diffuseColor.rgb,tinta*clamp(lt*9.,.25,1.5),kt);') }; m.customProgramCacheKey = () => 'tinta'; m.needsUpdate = true }
 export const modeloArma = f => f === 'espadao' ? 'espada' : f
-// chapeu do mago na cor da roupa: troca so o pano azul, guardando claro e escuro
-const chapeus = {}, semElmo = {}
-function chapeuDe(cor) { const ch = feito('item/chapeu'); if (!cor) return ch; ch.children.forEach((o, k) => { const ck = cor + k; if (!chapeus[ck]) { const g = o.geometry.clone(), c = g.attributes.color.clone(), t = new T.Color(cor); for (let i = 0; i < c.count; i++) { const r = c.getX(i), gg = c.getY(i), b = c.getZ(i); if (b > r * 1.04 && b > gg * .8) { const l = Math.max(.6, Math.min(1.7, (r * .3 + gg * .4 + b * .3) / .17)); c.setXYZ(i, t.r * l, t.g * l, t.b * l) } } g.setAttribute('color', c); chapeus[ck] = g } o.geometry = chapeus[ck] }); return ch }
+const semElmo = {} // corpos sem a cabeca, para o chapeu encaixar
 export class Heroi {
   constructor(genero, classe, vis = {}, npc) {
     if (!npc && FORMAS[vis.f]) classe = FORMAS[vis.f].c // o jeito de lutar vem da arma na mao
@@ -253,11 +251,11 @@ export class Heroi {
     this.vis = vis; const f = vis.f || ['espada', 'arco', 'cajado'][classe], e = vis.e || 'base'; this.forma = f; this.pose = POSES[ESTILO[f]]; const w = this.arma = new T.Group(); w.add(feito(`arma/${modeloArma(f)}_${e}`)); w.scale.setScalar({ espadao: 1.42, varinha: .85, orbe: 1, besta: .82, cajado: .84, arcolongo: .95 }[f] || .9); this.raiz.add(w)
     if (f === 'espada') { const q = TEM_ESCUDO.includes(vis.s) ? vis.s : e; this.escudo = TEM_ESCUDO.includes(q) ? escudoDe(q) : feito('arma/escudo_' + e); if (TEM_ESCUDO.includes(q)) this.escudo.scale.setScalar(1.08); this.raiz.add(this.escudo) } // conjunto completo: escudo do conjunto; senao, combina com a espada
     if (/^arco/.test(f)) { this.flecha = flechaMesh(); this.flecha.visible = false; this.raiz.add(this.flecha) }
-    this.pele = !!pele; if (pele && classe === 2 && TEM_CHAPEU.includes(vis.s)) {
-      const m = malhaDe(g), k = vis.s + '_' + genero; if (!semElmo[k]) { const q = m.geometry.clone(); q.setIndex(recorta(m, /Head/, false)); semElmo[k] = q } m.geometry = semElmo[k]
-      const r = rostoDe(genero), c = new T.Mesh(sobChapeu(genero, COBRE[vis.s]), r.mat); c.castShadow = true; prender(c, O.Head); const ch = chapeuDoSet(vis.s); encaixaChapeu(ch, r); prender(ch, O.Head)
+    this.pele = !!pele; const chap = !npc && classe === 2 ? pele ? TEM_CHAPEU.includes(vis.s) && vis.s : vis.s ? 0 : vis.k === 3 ? 'evocador' : 'mago' : 0; if (chap) {
+      const m = malhaDe(g), k = (pele ? vis.s : 'base') + '_' + genero; if (!semElmo[k]) { const q = m.geometry.clone(); q.setIndex(recorta(m, /Head/, false)); semElmo[k] = q } m.geometry = semElmo[k]
+      const r = rostoDe(genero), c = new T.Mesh(sobChapeu(genero, COBRE[chap]), r.mat); c.castShadow = true; prender(c, O.Head); const ch = chapeuDoSet(chap); encaixaChapeu(ch, r); prender(ch, O.Head)
     } else if (pele) {} else if (vis.s) for (const [p, b] of [['elmo', 'Head'], ['ombro_e', 'LeftArm'], ['ombro_d', 'RightArm'], ['peito', 'Spine2'], ['saia', 'Hips'], ['luva_e', 'LeftForeArm'], ['luva_d', 'RightForeArm'], ['bota_e', 'LeftLeg'], ['bota_d', 'RightLeg']]) prender(feito(`set/${p}_${vis.s}_${classe}`), O[b] || O.Spine1)
-    else { if (classe === 2) { const ch = chapeuDe(vis.k === 3 ? '#7a3fd0' : genero ? null : '#4f8a34'); ch.scale.setScalar(.98); ch.position.set(pos(O.Head).x, 1.79, pos(O.Head).z - .02); ch.rotation.x = -.3; prender(ch, O.Head) } if (classe === 1 && !vis.c) { const q = peca('armas/quiver'), b = O.Spine2 || O.Spine1; q.scale.setScalar(.95); q.position.copy(pos(b)).add(V3(-.05, .08, -.3)); q.rotation.set(.1, 0, .5); prender(q, b) } }
+    else { if (classe === 1 && !vis.c) { const q = peca('armas/quiver'), b = O.Spine2 || O.Spine1; q.scale.setScalar(.95); q.position.copy(pos(b)).add(V3(-.05, .08, -.3)); q.rotation.set(.1, 0, .5); prender(q, b) } }
     if (vis.c) { const c = this.capa = new T.Group(), m0 = feito('set/capa_' + (CAPAS[vis.c] ? 'gosma' : vis.c)), m = capaDoSet(vis.c) || m0; c.position.copy(m0.position); m.position.set(0, 0, 0); c.add(m); prender(c, O.Spine2 || O.Spine1); this.capaQ = c.quaternion.clone() }
     if (globalThis.__cartum) cartum(this.raiz)
     this.encanto(vis); if (vis.a > 15) this.campo = campoCeu(this, vis.a, vis.l ? ELEM[vis.l[0]]?.cor : null)
