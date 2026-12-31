@@ -33,6 +33,18 @@ ${co ? "if(@(Get-NetIPAddress -InterfaceIndex $i -AddressFamily IPv4 -ErrorActio
 $r.ok=$true}catch{$r.why="$_"}
 ${SAVE}`;
 
+/* Firewall do Windows: o programa pode receber o celular na rede de agora? (perfis: 1 domínio, 2 privada, 4 pública) */
+const quote = (x) => `'${String(x).replace(/'/g, "''")}'`;
+const WALL = (exe) => `[Console]::OutputEncoding=[Text.Encoding]::UTF8;$x=${quote(exe)};$p=New-Object -ComObject HNetCfg.FwPolicy2;$now=[int]$p.CurrentProfileTypes;$on=$false;$all=$false;foreach($k in 1,2,4){if($now -band $k){if($p.FirewallEnabled($k)){$on=$true};if($p.BlockAllInboundTraffic($k)){$all=$true}}}
+$allow=0;$block=0;foreach($r in $p.Rules){if($r.Direction -eq 1 -and $r.Enabled -and $r.ApplicationName -and $r.ApplicationName -ieq $x -and $r.Protocol -in 6,256){if($r.Action -eq 1){$allow=$allow -bor $r.Profiles}else{$block=$block -bor $r.Profiles}}}
+ConvertTo-Json -Compress @{on=$on;all=$all;public=[bool]($now -band 4);ok=(-not $on) -or ((-not $all) -and (($allow -band $now) -eq $now) -and -not ($block -band $now))}`;
+const OPEN = (file, exe) => `${HEAD(file)}
+$x=${quote(exe)}
+try{Get-NetFirewallApplicationFilter|?{$_.Program -ieq $x}|Get-NetFirewallRule|?{"$($_.Direction)" -eq 'Inbound' -and ("$($_.Action)" -eq 'Block' -or $_.DisplayName -eq 'DS-Projetor (rede local)')}|Remove-NetFirewallRule
+New-NetFirewallRule -DisplayName 'DS-Projetor (rede local)' -Description 'Celular, TV e palco pela rede local' -Direction Inbound -Action Allow -Program $x -Protocol TCP -Profile Any -RemoteAddress LocalSubnet|Out-Null
+$r.ok=$true}catch{$r.why="$_"}
+${SAVE}`;
+
 class NetFix {
   constructor(dir, log = () => {}) { this.dir = dir; this.log = log; this.busy = false; }
   run(args, ms = 30000) {
@@ -77,6 +89,12 @@ class NetFix {
     return '';
   }
   async free(list) { const r = await this.read(PROBE(list), 20000); return r ? [].concat(r.free || [])[0] || '' : null; }
+  async wall() { const r = await this.read(WALL(process.execPath), 30000); return r ? { ok: true, free: !!r.ok, public: !!r.public, all: !!r.all } : { ok: true, unknown: true }; }
+  /** Libera só este programa, só para aparelhos da rede local. */
+  async open() {
+    if (this.busy) return { error: 'Ainda estou configurando a rede.' }; this.busy = true;
+    try { const done = await this.admin((file) => OPEN(file, process.execPath)); return !done ? { error: 'O Windows não recebeu a permissão. Tente de novo e clique em Sim.' } : done.ok ? { ok: true } : { error: 'O Windows não aceitou a liberação. Se houver antivírus com firewall próprio, libere o DS-Projetor nele.' }; } finally { this.busy = false; }
+  }
   async info(fixed) {
     const net = await this.network(fixed); if (!net) return { error: 'Este computador não está ligado a nenhuma rede. Conecte no Wi-Fi ou no cabo e tente de novo.' };
     return { ok: true, net, suggest: await this.free(this.candidates(net)) || '' };
@@ -109,4 +127,4 @@ function order(list, fixed, interfaces = os.networkInterfaces()) {
   const here = !rest.length || all.some((x) => x.address !== fixed.ip && netOf(x.address, fixed.prefix) === netOf(fixed.ip, fixed.prefix));
   return here ? { list: [...mine, ...rest], state: 'ok' } : { list: rest, state: 'other' };
 }
-module.exports = { NetFix, order, FIX, UNDO, INFO, PROBE };
+module.exports = { WALL, OPEN, NetFix, order, FIX, UNDO, INFO, PROBE };

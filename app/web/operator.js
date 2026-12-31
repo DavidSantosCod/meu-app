@@ -842,7 +842,7 @@
       var a = host.addresses[0], h = '<h3><span>Celular e telas pela rede local</span><button class="g" data-a="close">✕</button></h3><div class="body">';
       if (!a) h += '<p class="err">Este computador não está ligado a nenhuma rede. Conecte no Wi-Fi ou no cabo e abra esta janela de novo.</p>';
       else {
-        h += '<p class="mu">O celular ou a TV precisa estar na <b>mesma rede</b> deste computador. Na primeira vez o Windows pergunta se o programa pode usar a rede: escolha <b>Permitir</b> em redes privadas.</p>' + fixBox();
+        h += '<p class="mu">O celular ou a TV precisa estar na <b>mesma rede</b> deste computador. Na primeira vez o Windows pergunta se o programa pode usar a rede: escolha <b>Permitir</b> em redes privadas.</p><div id="wall"></div>' + fixBox();
         h += '<h5>Controle completo em outro computador</h5><p class="mu">Abra no navegador do outro PC. Ele vê os slides, o culto e as prévias, e passa a projeção de lá. Senha do controle: <b class="u">' + esc(host.pin) + '</b></p>' + link(a + '/operador', host.pin);
         h += '<h5>Controle remoto no celular</h5><div class="qr"><button class="qrb" data-a="qr-show" data-k="controle"></button><canvas hidden data-k="controle" data-qr="' + esc(a + '/controle?k=' + host.pin) + '"></canvas><div><p class="mu">Mostre o QR code e aponte a câmera, ou digite no navegador:</p>' + link(a + '/controle', host.pin) + '<p class="mu" style="margin-top:8px">Senha do controle: <b class="u">' + esc(host.pin) + '</b></p></div></div>';
         h += '<h5>Passador de slides (para quem vai pregar)</h5><div class="qr"><button class="qrb" data-a="qr-show" data-k="passador"></button><canvas hidden data-k="passador" data-qr="' + esc(a + '/controle?apresentar=1&k=' + host.pin) + '"></canvas><div><p class="mu">Abre direto o slide em tela cheia: toque à direita avança, à esquerda volta. Tem botão para projetar versículo e voltar ao slide.</p>' + link(a + '/controle?apresentar=1', host.pin) + '</div></div>';
@@ -853,7 +853,18 @@
       openDlg(h + '</div>');
       Array.prototype.forEach.call($('modal').querySelectorAll('[data-qr]'), function (c) { qrDraw(c, c.dataset.qr); });
       var last = ''; try { last = localStorage.getItem('ds-qr') || ''; } catch (e) { /* sem armazenamento */ }
-      qrOnly(last);
+      qrOnly(last); wallBox();
+    });
+  }
+  /** O celular consegue chegar aqui? Mostra o último que chegou e se o firewall do Windows está barrando. */
+  function wallBox() {
+    if (!host.canFix || !$('wall')) return;
+    var g = host.guest, seen = g ? 'Último aparelho que conectou: <b>' + esc(g.ip) + '</b>, às ' + new Date(g.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '.' : 'Nenhum aparelho conectou desde que o programa abriu.';
+    $('wall').innerHTML = '<div class="fixip"><div><b>📱 Celular</b><p class="mu">' + seen + ' Conferindo o firewall…</p></div></div>';
+    DS.cmd('net.wall').then(function (r) {
+      if (!$('wall') || !r.ok) return;
+      var shut = !r.unknown && !r.free, text = r.unknown ? 'Não consegui ler o firewall do Windows. Se o celular não abrir, use o botão.' : shut ? r.all ? 'O Windows está com a opção de <b>bloquear todas as conexões</b> ligada. Desligue em Segurança do Windows → Firewall.' : 'O <b>firewall do Windows está barrando</b> o celular' + (r.public ? ' (esta rede está marcada como pública)' : '') + '. O botão libera só o DS-Projetor, só para a rede local.' : 'O firewall do Windows está liberado.' + (g ? '' : ' Se o celular não abrir, veja se ele está no mesmo Wi-Fi, com os dados móveis desligados, e fora da rede de visitantes.');
+      $('wall').innerHTML = '<div class="fixip ' + (shut ? 'warn' : r.unknown ? '' : 'ok') + '"><div><b>📱 Celular' + (shut ? ' bloqueado' : '') + '</b><p class="mu">' + seen + '<br>' + text + '</p></div>' + (shut && !r.all || r.unknown ? '<button class="p" data-a="wall-open">Liberar o celular</button>' : '') + '</div>';
     });
   }
   /** IP fixo do programa: situação e botão. */
@@ -1151,6 +1162,7 @@
     'project-now': projectNow,
     news: function () { newsDlg(true); },
     'fix-open': fixDlg,
+    'wall-open': function (el) { if (el.disabled) return; el.disabled = true; el.textContent = 'Aguardando o Windows…'; DS.cmd('net.open').then(function (r) { if (r.ok) toast('Celular liberado. Tente abrir de novo nele.'); wallBox(); }); },
     'fix-go': function (el) { var ip = el.dataset.ip || $('fx-ip').value.trim(), old = el.textContent; if (el.disabled) return; el.disabled = true; el.textContent = 'Aguardando o Windows…'; DS.cmd('net.fix', { ip: ip }).then(function (r) { el.disabled = false; el.textContent = old; if (r.ok) { toast('IP fixo pronto: ' + r.ip); phoneDlg(); } }); },
     'fix-undo': function (el) { if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Clique de novo para desfazer'; return; } if (el.disabled) return; el.disabled = true; el.textContent = 'Aguardando o Windows…'; DS.cmd('net.undo').then(function (r) { if (r.ok) toast('IP fixo desfeito'); phoneDlg(); }); },
     report: reportDlg, history: historyDlg, 'live-out': liveOutDlg,

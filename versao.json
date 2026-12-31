@@ -1,7 +1,7 @@
 {
- "build": 64,
+ "build": 65,
  "file": "app.zip",
- "sha256": "598c1027e2c828065c8d8b3a41b3c083b7c7f368aa5966ce0da0285ed7a490f3",
+ "sha256": "da9d4983eedcfee506f01a3c60c401962f1dfed6efecb46b8cea04ebc9584603",
  "date": "2026-12-31",
- "notes": "Slide em tela toda no passador e versículo por botões."
+ "notes": "Mostra se o firewall barra o celular e libera com um botão."
 }

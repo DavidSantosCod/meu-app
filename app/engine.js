@@ -650,7 +650,7 @@ class Engine extends EventEmitter {
     };
   }
   /** Só para o operador (no próprio PC): senha do controle, telas e endereços. */
-  hostInfo() { const fixed = this.db.settings.fixedIp || null, net = order(this.host.addresses(), fixed); return { fixed: fixed ? { ip: fixed.ip, alias: fixed.alias, port: fixed.port, state: net.state } : null, canFix: !!this.host.net, backupDir: path.join(this.libDir, 'copias'), update: this.host.updateInfo ? this.host.updateInfo() : { build: 0, ready: 0 }, folder: this.db.settings.folder, dataDir: this.libDir, pin: this.db.settings.pin, displays: this.host.displays(), addresses: net.list, port: this.port || this.db.settings.port }; }
+  hostInfo() { const fixed = this.db.settings.fixedIp || null, net = order(this.host.addresses(), fixed); return { fixed: fixed ? { ip: fixed.ip, alias: fixed.alias, port: fixed.port, state: net.state } : null, canFix: !!this.host.net, guest: this.guest || null, backupDir: path.join(this.libDir, 'copias'), update: this.host.updateInfo ? this.host.updateInfo() : { build: 0, ready: 0 }, folder: this.db.settings.folder, dataDir: this.libDir, pin: this.db.settings.pin, displays: this.host.displays(), addresses: net.list, port: this.port || this.db.settings.port }; }
 
   setDeck(deck, index) {
     const live = this.live;
@@ -1178,6 +1178,8 @@ class Engine extends EventEmitter {
         // A porta também fica guardada: o programa passa a tentar sempre a mesma primeiro.
         const port = this.port || db.settings.port; db.settings.port = port; db.settings.fixedIp = { ...r.fixed, port }; this.save('settings'); this.flush('settings'); return { ok: true, ip };
       }
+      case 'net.wall': return this.host.net && this.host.net.wall ? this.host.net.wall() : { ok: true, unknown: true };
+      case 'net.open': return this.host.net && this.host.net.open ? this.host.net.open() : { error: 'Isso só funciona no aplicativo do Windows.' };
       case 'net.undo': {
         const old = db.settings.fixedIp; if (!old) return { ok: true }; if (!this.host.net) return { error: 'O IP fixo só funciona no aplicativo do Windows.' };
         const r = await this.host.net.undo(old); if (r.ok) { delete db.settings.fixedIp; this.save('settings'); } return r;

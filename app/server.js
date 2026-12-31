@@ -13,8 +13,14 @@ const PAGES = { '/': 'remote.html', '/controle': 'remote.html', '/operador': 'op
 function addresses(port) {
   const out = [];
   for (const list of Object.values(os.networkInterfaces())) for (const net of list || []) if (net.family === 'IPv4' && !net.internal && !net.address.startsWith('169.254.')) out.push(`http://${net.address}:${port}`);
-  return out;
+  // A rede de verdade primeiro; as criadas por máquina virtual (VirtualBox, WSL) por último: o celular não chega nelas.
+  const ipOf = (u) => u.slice(7).split(':')[0], rank = (u) => ipOf(u) === mainIp ? 0 : ipOf(u).startsWith('192.168.56.') ? 2 : 1;
+  return out.sort((a, b) => rank(a) - rank(b));
 }
+/** O IP por onde este PC sai para a rede. Só pergunta ao sistema qual seria a rota; nada é enviado. */
+let mainIp = '';
+function findMain() { try { const s = require('dgram').createSocket('udp4'); s.on('error', () => { try { s.close(); } catch { /* fechado */ } }); s.connect(53, '8.8.8.8', () => { try { mainIp = s.address().address; s.close(); } catch { /* sem rede */ } }); } catch { /* sem rede */ } }
+findMain(); setInterval(findMain, 20000).unref();
 const isLocal = (req) => { const a = req.socket.remoteAddress || ''; return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1'; };
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 
@@ -69,6 +75,7 @@ function start(engine, { webDir, port, pptDir }) {
         if (!/^application\/json/i.test(req.headers['content-type'] || '')) return json(res, 415, { error: 'Formato inválido.' });
         const body = JSON.parse(await readBody(req, 64e6));
         const local = isLocal(req);
+        if (!local) engine.guest = { ip: String(req.socket.remoteAddress || '').replace('::ffff:', ''), at: Date.now() };
         if (!local && !same(body.k || '', engine.db.settings.pin)) return json(res, 401, { error: 'Senha do controle incorreta.' });
         // Coisas que só o operador, no próprio PC, pode fazer.
         if (!local && body.name === 'settings.set') body.args = { bible: body.args && body.args.bible };
