@@ -1,6 +1,13 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 62, data: '31/12/2026', titulo: 'Espíritos novos, baú do chefe e drop melhor', itens: [
+    'Os cinco espíritos do Evocador foram refeitos do zero, com pelo, penas, pedra e asas de verdade. Cada evolução muda o corpo, não só a cor.',
+    'Agora eles correm, batem asa, viram a cabeça e atacam mexendo patas e braços.',
+    'Toda sala de chefe tem um baú especial. Ele abre quando o chefe cai e sempre dá uma peça lendária ou melhor, da sua classe, e encantos.',
+    'Em dupla, cada um ganha a sua peça do baú.',
+    'Os monstros soltam mais itens, com menos peças comuns. Depois de muitos monstros sem nada bom, a próxima peça vem épica ou melhor.',
+    'O loot pula do monstro, e as peças boas mostram o nome no chão na cor da raridade.'] },
   { v: 61, data: '31/12/2026', titulo: 'Espíritos em área e no mesmo nível', itens: [
     'Todos os espíritos do Evocador agora batem em área. O alvo leva o golpe cheio e quem está em volta também se machuca.',
     'O nível dos espíritos é um só. Subiu um, subiram todos, e eles mudam de forma juntos.',

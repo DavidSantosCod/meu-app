@@ -167,3 +167,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **v59**: `LIMITE_BAU` 1000 pilhas / `PECAS_BAU` 3500 peças (documento do Firestore tem 1 MB); encanto e fusão usam `h.bau`; `tudoNoBau(h)`. Teste: `t121.mjs`.
 - **v60**: aba Míticas da ferraria por conjunto (`.rset`), filtro por grade `selF.g` e `selF.so`; seleção por `selF.rid`. Teste: `t122.mjs`.
 - **v61**: espíritos dividem o nível (`h.espN.g`, `espDe(h)`, `ganhaEsp(h, v)`) e batem em área (`AREA_ESP`, `areaEsp` em sala.js). Teste: `t123.mjs`, `t111.mjs`.
+- **v62**: espíritos em `blender/espiritos.py` (5 bichos x 4 formas + `bau()`) -> `python3 blender/espiritos.py && node empacotar_esp.mjs` -> `site/m/esp.bin`; retratos: `node espiritos.mjs`; prévia: `python3 blender/espiritos.py lobo`. Baú do chefe: `itemDoChefe` (dados), `bauChefe` (sala; loot com `para` só aparece para o dono). Azar: `semAzar`. Testes: `t124.mjs`, `t125.mjs`.

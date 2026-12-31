@@ -368,3 +368,11 @@ body:has(#evento:not([hidden])):not(:has(.destaque)) #avisos{top:19%}body.toque:
 .fgr { flex-wrap: wrap; gap: .3rem }
 @media (max-width: 640px) { .recs:has(.rset) { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto } .recs .rl { width: auto } }
 .rset .trava { opacity: 1 } .rset .trava .spr { filter: grayscale(1) brightness(.8); opacity: .5 }
+
+#rotulos .lt { font-size: .8rem; padding: .02rem .55rem .06rem; border-radius: .5rem; background: #1e130cc4; border: 1px solid currentColor; text-shadow: 0 1px 1px #000 }
+#rotulos .lt.q1 { color: #8cc6ff; font-size: .74rem; opacity: .85 }
+#rotulos .lt.q2 { color: #d9a6ff }
+#rotulos .lt.q3 { color: #ffbe4a; font-size: .92rem }
+#rotulos .lt.q4 { color: #7df0a4; font-size: .92rem }
+#rotulos .lt.q5 { color: #ff86b8; font-size: .98rem }
+#rotulos .lt.qd { color: #8dffd6 }

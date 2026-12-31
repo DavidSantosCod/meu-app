@@ -22,7 +22,7 @@ export function mapaTorre(sem, z) {
   const n = z - TORRE, r = rng(sem * 31 + n * 7907), T = TEMAS[Math.floor((n - 1) / 5) % 5], chefe = n % 5 === 0, L = chefe ? 8 : 6 + (n % 3 === 0 ? 1 : 0), m = salao(T, L, L, r), nv = nivelTorre(n); m.zona = z; m.torre = n; m.nivel = nv; saida(m)
   m.acoes.push({ t: 'subir', x: m.x1 - 2.4, z: m.z0 + 2.8, raio: 1.9, texto: 'Subir para o andar ' + (n + 1), portal: 0xffa53a }); m.inicio = [m.x0 + 4.6, m.z1 - 3.4]
   const onde = () => { for (;;) { const x = m.x0 + 2 + r() * (m.x1 - m.x0 - 4), y = m.z0 + 2 + r() * (m.z1 - m.z0 - 4); if (Math.hypot(x - m.inicio[0], y - m.inicio[1]) > 8) return [x, y] } }
-  if (chefe) { m.ninhos.push({ x: 0, z: -2, tipo: T.chefe, nivel: Math.round(nv * .8) }); m.forte = [0, -2, 1]; m.baus.push({ x: m.x1 - 5.6, z: m.z0 + 2, bom: true, nv, rot: Math.PI / 4, limpa: 1 }); m.blocos.push([m.x1 - 5.6, m.z0 + 2, .9]) }
+  if (chefe) { m.ninhos.push({ x: 0, z: -2, tipo: T.chefe, nivel: Math.round(nv * .8) }); m.forte = [0, -2, 1]; m.baus.push({ x: m.x1 - 5.6, z: m.z0 + 2, bom: true, chefe: 1, nv, rot: Math.PI / 4, limpa: 1 }); m.blocos.push([m.x1 - 5.6, m.z0 + 2, 1.5]) }
   else { const q = 7 + Math.min(9, Math.floor(n / 2.5)); for (let k = 0; k < q; k++) { const [x, y] = onde(); m.ninhos.push({ x, z: y, tipo: T.tab[Math.floor(r() * T.tab.length)], nivel: nv }) } for (let k = 0; k < (n > 12 ? 2 : 1); k++) { const [x, y] = onde(); m.ninhos.push({ x, z: y, tipo: T.forte, nivel: nv, elite: 1 }) } }
   if (n > 6 && !chefe) for (let k = 0; k < Math.min(5, 1 + Math.floor(n / 8)); k++) { const [x, y] = onde(); m.armadilhas.push({ x, z: y, r: 1.35, fase: r() * 4 }) }
   return m

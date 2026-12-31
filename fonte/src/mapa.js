@@ -253,7 +253,7 @@ export function mapaDungeon(semente, andar) {
     if (!arena) for (let t = 0; t < 1 + (andar > 3 ? 1 : 0); t++) if (r() < .55) { const q = livre(); if (q) armadilhas.push({ x: q[0], z: q[1], r: 1.35, fase: r() * 4 }) }
     const qt = arena ? 0 : 3 + (andar > 2 ? 1 : 0) + Math.floor(r() * 3) + Math.min(4, Math.floor(andar / 3)) + (ult ? 0 : 1) + (s.w * s.h > 15 ? 1 : 0)
     for (let e = 0; e < qt; e++) ninhos.push({ x: X(s.x) + r() * (s.w - 1) * C, z: X(s.y) + r() * (s.h - 1) * C, tipo: tab[Math.floor(r() * tab.length)], nivel: andar + 1 })
-    if (k === salas.length - 1 || r() < .45) { const [x, z] = canto(0, 1); baus.push({ x: x + .4, z: z - .6, bom: k === salas.length - 1, rot: Math.PI / 4 }) }
+    if (k === salas.length - 1 || r() < .45) { const [x, z] = canto(0, 1); if (!arena) baus.push({ x: x + .4, z: z - .6, bom: k === salas.length - 1, rot: Math.PI / 4 }) }
   })
   // sala selada: so abre com duas pessoas, uma em cada placa. A porta fica no corredor de uma sala sem saida.
   let porta = null
@@ -273,7 +273,8 @@ export function mapaDungeon(semente, andar) {
   }
   const chefe = chefeDo(andar)
   ninhos.push({ x: X(fim.cx), z: X(fim.cy), tipo: chefe || T.forte, nivel: andar + (chefe ? 1 : 2), elite: !chefe })
-  baus.forEach(b => blocos.push([b.x, b.z, .9]))
+  if (chefe) baus.push({ x: X(fim.cx) - (fim.w < 4 ? C * .6 : 0), z: X(fim.y) + .5, bom: true, chefe: 1, rot: 0 }) // bau do chefe: so abre quando ele cai
+  baus.forEach(b => blocos.push([b.x, b.z, b.chefe ? 1.5 : .9]))
   const px = X(fim.x + fim.w - 1), pz = X(fim.y), sx = X(ini.cx), sz = X(ini.cy)
   return {
     zona: andar, porta, tema: T, pecas, blocos, luzes, baus, ninhos, coletas, armadilhas, npc, inicio: [sx, sz + 1.2], grade: g, N, C, forte: [X(fim.cx), X(fim.cy), chefe ? 1 : 0],

@@ -28,7 +28,7 @@ export async function carregar(progresso) {
   const L = new GLTFLoader(), p = [0, 0, 0, 0], pesos = [1.56, .57, .52, .25]
   const um = (u, i) => L.loadAsync(u, e => { p[i] = e.total ? e.loaded / e.total : .5; progresso(p.reduce((s, v, k) => s + v * pesos[k], 0) / 2.9) })
 for (const [f, g] of [['itens', [9, 3]], ['itens2', [9, 3]], ['equip', [22, 8]], ['conj', [10, 9]], ['chap', [9, 2]], ['armas', [9, 11]], ['itens3', [4, 3]], ['itens4', [1, 1]]]) { const t = await new T.TextureLoader().loadAsync('ui/' + f + '.webp').catch(() => null); if (t) { t.colorSpace = T.SRGBColorSpace; folhas[f] = { t, g } } }
-  const [cen, h, m, mo] = await Promise.all([um('m/cenario.glb?v=' + VER, 0), um('m/homem.glb?v=' + VER, 1), um('m/mulher.glb?v=' + VER, 2), um('m/monstros.glb?v=' + VER, 3), lerPacote('m/v3.bin?v=' + VER)])
+  const [cen, h, m, mo] = await Promise.all([um('m/cenario.glb?v=' + VER, 0), um('m/homem.glb?v=' + VER, 1), um('m/mulher.glb?v=' + VER, 2), um('m/monstros.glb?v=' + VER, 3), lerPacote('m/v3.bin?v=' + VER), lerPacote('m/esp.bin?v=' + VER)])
   mats.cor = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }); mats.brilho = new T.MeshBasicMaterial({ vertexColors: true }); mo.scene.updateMatrixWorld(true)
   mo.scene.traverse(o => { if (o.isMesh) { const no = o.parent.userData?.name?.includes('/') ? o.parent : o; (feitos[no.userData.name] ||= { p: no.position.clone(), g: [] }).g.push([o.geometry, o.material.name]) } })
   cen.scene.updateMatrixWorld(true)
@@ -118,7 +118,7 @@ export function montarZona(mapa) {
   }
   if (!mapa.zona) vivos.push(...(fixo.userData.vento || []))
   raiz.userData.agua && vivos.push(t => raiz.userData.agua.uniforms.t.value = t)
-  const baus = mapa.baus.map(b => { const nm = b.bom ? 'dungeon/chest_gold' : 'dungeon/chest', m = new T.Group(), tp = peca(nm + '_tampa'); m.add(peca(nm), tp); tp.position.set(...PIVO_TAMPA); m.userData.tampa = tp; m.scale.setScalar(.95); m.position.set(b.x, .05, b.z); m.rotation.y = b.rot; raiz.add(m); return m })
+  const baus = mapa.baus.map(b => { const nm = b.bom ? 'dungeon/chest_gold' : 'dungeon/chest', m = new T.Group(), tp = b.chefe ? feito('bau/chefe_tampa') : peca(nm + '_tampa'); m.add(b.chefe ? feito('bau/chefe') : peca(nm), tp); if (!b.chefe) tp.position.set(...PIVO_TAMPA); m.userData.tampa = tp; m.scale.setScalar(b.chefe ? 1.5 : .95); if (b.chefe) { const l = m.userData.luz = new T.Group(), f = new T.Mesh(new T.CylinderGeometry(.5, .8, 7, 10, 1, true), new T.MeshBasicMaterial({ color: '#ffc23a', transparent: true, opacity: .22, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })); f.position.y = 3.5; const h = chaoBrilho('#ffc23a', 6, .9); l.add(f, h); l.position.set(b.x, .06, b.z); l.visible = false; raiz.add(l); vivos.push(t => { f.material.opacity = .2 + Math.sin(t * 3) * .08; f.rotation.y = t * .6 }) } m.position.set(b.x, .05, b.z); m.rotation.y = b.rot; raiz.add(m); return m })
   return { raiz, vivos, baus, limpar() { if (!mapa.zona) raiz.remove(fixo); raiz.traverse(o => { if (o.isMesh && !Object.values(geos).some(p => p.g === o.geometry) && o.geometry !== PL) o.geometry.dispose() }) } }
 }
 const CH = { vila: [.275, .5, .43], bosque: [.31, .48, .32], praia: [.115, .62, .72], picos: [.57, .45, .9], queimada: [.03, .16, .24], pantano: [.24, .26, .25], ilhas: [.12, .62, .74], cristal: [.74, .34, .7], ossos: [.09, .52, .58] }
@@ -531,7 +531,7 @@ export function lootMesh(l) {
     const c = RARIDADES[l.item.q].cor; o = new T.Group(); let a; if (l.item.tipo === 'arma') { a = feito(`arma/${modeloArma(formaDe(l.item))}_${l.item.est || 'base'}`); a.scale.setScalar(formaDe(l.item) === 'espadao' ? .9 : .62); a.position.y = .5; a.rotation.z = .5 } else { a = icone3d(...iconeItem(l.item), .95); a.position.y = .62 } o.add(a)
     g.add(chaoBrilho(c, 1.8 + l.item.q * .7, .9)); if (l.item.q > 1) feixe(c, l.item.q > 2 ? 8 : 5)
   }
-  g.add(o); g.position.set(l.x, 0, l.z); g.userData.o = o; return g
+  g.add(o); g.position.set(l.x, 0, l.z); g.userData.o = o; g.userData.solo = g.children.filter(c => c !== o); return g
 }
 // Modelo de uma peca do inventario, para gerar os icones
 export const pecaIcone = (tipo, c, e) => { const g = new T.Group(); for (const n of { elmo: ['elmo'], armadura: ['peito', 'ombro_e', 'ombro_d'], luvas: ['luva_e', 'luva_d'], botas: ['bota_e', 'bota_d'], capa: ['capa'] }[tipo]) { const o = feito(tipo === 'capa' ? `set/capa_${e}` : `set/${n}_${e}_${c}`); if (tipo === 'luvas') { o.position.set(0, 0, 0); const m = new T.Box3().setFromObject(o).getCenter(V3()), q = new T.Group(); o.position.sub(m); q.add(o); q.rotation.z = n === 'luva_e' ? 1.2 : -1.2; q.position.x = n === 'luva_e' ? .17 : -.17; g.add(q) } else g.add(o) } return g }

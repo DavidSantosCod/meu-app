@@ -121,7 +121,7 @@ const rolarExtras = (q, nivel, tipo) => { const l = Object.keys(EXTRAS).filter(k
 export const valorItem = i => { const n = i.mais || 0; return Math.round(i.valor * (1 + n * .08 + Math.max(0, n - 6) * .05) + (n ? n * .35 : 0)) }
 export const nomeItem = i => (i.mais ? '+' + i.mais + ' ' : '') + i.nome + (i.el ? ` (${ELEM[i.el.t].nome} ${i.el.n})` : '')
 export function rolarItem(nivel, sorte = 0, classe = null, est = 'base') { sorte += Math.min(1, nivel * .03) // mais fundo, itens melhores
-  let r = Math.random() * 100 / (1 + sorte), q = 0; for (const [i, lim] of [[3, 2], [2, 11], [1, 38], [0, 101]]) if (r < lim) { q = i; break }
+  let r = Math.random() * 100 / (1 + sorte), q = 0; for (const [i, lim] of [[3, 3.5], [2, 17], [1, 58], [0, 101]]) if (r < lim) { q = i; break }
   const tipo = um(['arma', 'arma', 'arma', 'elmo', 'elmo', 'armadura', 'armadura', 'luvas', 'botas', 'botas', 'capa', 'anel', 'amuleto'])
   return fazerItem(tipo, classe != null && Math.random() < .88 ? classe : Math.floor(Math.random() * 3), q, nivel, { est: gradeEst(est) === gradeDoNivel(nivel) && est !== 'base' && Math.random() < .75 ? est : 'base' })
 }
@@ -133,6 +133,11 @@ export function fazerItem(tipo, c, q, nivel, o = {}) {
   if (q === 5) i.extra = rolarExtras(3, nivel, tipo).map(([k, v]) => [k, Math.round(v * 1.4)]); const base = tipo === 'arma' ? FORMAS[i.forma].nome : t.n ? t.n[cl] : t.nome; if (o.set) { i.set = est; i.nome = base + ' · ' + SETS[est].nome } else i.nome = base + ' ' + LINHAS[est][1]; return i
 }
 export const pecaDeSet = (est, classe, nivel) => fazerItem(um([...(EST_ARMA.includes(est) ? ['arma'] : []), 'elmo', 'elmo', 'armadura', 'armadura', 'luvas', 'luvas', 'botas', 'botas', 'capa', 'capa']), classe, 4, nivel, { est, set: 1 })
+// bau do chefe: sempre lendario ou melhor, da classe de quem abre. Metade lendario, 38% de conjunto, 12% mitico
+export function itemDoChefe(classe, nivel) { const g = gradeDoNivel(nivel), k = Math.random(), est = sorteiaLinha(g), nv = Math.max(4, nivel)
+  if (k < .12) return fazerItem(um(['arma', ...PECAS_SET]), classe, 5, nv, { est, set: SETS[est] ? 1 : 0, forjado: 1 })
+  return k < .5 && SETS[est] ? pecaDeSet(est, classe, nv) : fazerItem(um(['arma', 'arma', 'elmo', 'armadura', 'luvas', 'botas', 'capa', 'anel', 'amuleto']), classe, 3, nv, { est })
+}
 export const precoVenda = i => Math.round((4 + i.nivel * 3 + (i.mais || 0) * 8) * RARIDADES[i.q].mult ** 1.6)
 // ---------------- pecas miticas: so se fabricam na ferraria, depois de achar o pergaminho da receita. Custam caro.
 const MIT = (id, nome, forma, est, d, pod, mat, ouro) => ({ id, nome, tipo: 'arma', forma, classe: FORMAS[forma].c, est, q: 5, d, pod, mat, ouro })
