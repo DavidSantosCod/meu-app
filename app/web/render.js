@@ -126,12 +126,22 @@
   function Stage(host, opts) {
     opts = opts || {};
     host.classList.add('st-host'); if (opts.clear) host.classList.add('clear');
+    var W = 1920, tight = false; // imagem larga (projetores unidos): ver size()
     var st = el('div', 'st', host), bgs = el('div', 'st-bgs', st), medias = el('div', 'st-medias', st), texts = el('div', 'st-texts', st), countEl = el('div', 'st-count', st), raffleEl = el('div', 'st-raffle', st), alertEl = el('div', 'st-alert', st), black = el('div', 'st-black', st);
     var countText = el('div', 'ct', countEl), countTime = el('div', 'cn', countEl);
     var alertSpan = el('span', '', alertEl), raffleTitle = el('h2', '', raffleEl), raffleFx = el('div', 'fx', raffleEl), raffleDraw = null, raffleLoop = 0, raffleName = el('div', 'name', raffleEl), raffleSub = el('div', 'sub', raffleEl);
     var keys = { bg: null, media: null, text: null, raffle: null }, view = null, video = null, tube = null, timer = null;
 
     function resize() { var w = host.clientWidth, h = host.clientHeight, k = Math.min(w / W, h / H) || 0.001; st.style.transform = 'translate(' + (-W * k / 2) + 'px,' + (-H * k / 2) + 'px) scale(' + k + ')'; }
+    /** Projetores unidos: o palco fica mais largo que 16:9 e os vídeos andam colados no relógio, para não aparecer fantasma na emenda. */
+    function size(width, strict) { width = Math.round(width || 1920); if (width === W && tight === !!strict) return; W = width; tight = !!strict; st.style.width = W + 'px'; keys = { bg: null, media: null, text: null, raffle: null }; resize(); if (view) { var v = view; update(v); } }
+    /** Aproxima o vídeo do ponto certo mudando de leve a velocidade; só pula quando está longe. */
+    function follow(v, target, loop) {
+      var len = v.duration, off; if (!isFinite(len) || !(len > 0) || v.readyState < 2 || v.seeking) return;
+      off = target - v.currentTime; if (loop) { if (off > len / 2) off -= len; else if (off < -len / 2) off += len; }
+      if (Math.abs(off) > 0.35) { v.playbackRate = 1; try { v.currentTime = Math.max(0, Math.min(len - 0.05, target + 0.06)); } catch (e) { /* ainda carregando */ } return; }
+      var max = opts.audio && !v.muted ? 0.02 : 0.1, rate = Math.abs(off) < 0.008 ? 1 : 1 + Math.max(-max, Math.min(max, off)); if (Math.abs(v.playbackRate - rate) > 0.002) v.playbackRate = rate;
+    }
     resize();
     if (window.ResizeObserver) new ResizeObserver(resize).observe(host); else window.addEventListener('resize', resize);
 
@@ -237,7 +247,7 @@
       swap(bgs, !bg || bg.type === 'none' ? null : function (layer) {
         if (bg.type === 'color') layer.style.background = bg.color || '#000';
         else if (bg.type === 'image' && bg.media) { layer.style.background = '#000'; var img = el('img', '', el('div', 'st-bgfill', layer)); img.src = '/media/' + bg.media; }
-        else if (bg.type === 'video' && bg.media) { layer.style.background = '#000'; var v = el('video', '', el('div', 'st-bgfill', layer)); v.muted = true; v.loop = bg.loop !== false; if (v.loop && (bg.loopStyle === 'cross' || bg.loopStyle === 'fade')) softLoop(v, bg.loopStyle, Number(bg.loopTime) || 1); v.autoplay = true; v.playsInline = true; v.src = '/media/' + bg.media; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+        else if (bg.type === 'video' && bg.media) { layer.style.background = '#000'; var v = el('video', '', el('div', 'st-bgfill', layer)); v.muted = true; v.loop = bg.loop !== false; if (tight) v.dataset.tight = '1'; else if (v.loop && (bg.loopStyle === 'cross' || bg.loopStyle === 'fade')) softLoop(v, bg.loopStyle, Number(bg.loopTime) || 1); v.autoplay = true; v.playsInline = true; v.src = '/media/' + bg.media; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
         else animated(layer, bg.id);
         el('div', 'st-dim', layer).style.opacity = Math.min(0.9, bg.dim || 0);
       }, how);
@@ -295,12 +305,13 @@
     function syncVideo() {
       if (tube && view) { syncTube(); return; }
       if (!video || !view) return;
-      var v = view.video || {}, target = v.playing ? (window.DS ? DS.now() : Date.now()) / 1000 - v.t0 / 1000 : v.pos || 0, duration = video.duration;
+      var v = view.video || {}, target = v.playing ? (tight ? Date.now() : window.DS ? DS.now() : Date.now()) / 1000 - v.t0 / 1000 : v.pos || 0, duration = video.duration;
       video.loop = !!v.loop; if (opts.audio) video.volume = v.volume == null ? 1 : v.volume;
       if (isFinite(duration) && duration > 0) { if (v.loop) target = target % duration; else if (target > duration) target = duration; }
       var playing = v.playing && view.mode !== 'black' && view.mode !== 'hide' && !(isFinite(duration) && !v.loop && target >= duration);
+      if (tight && playing && !video.paused) { follow(video, target, !!v.loop); return; }
       if (Math.abs(video.currentTime - target) > (playing ? 0.6 : 0.05) && (video.readyState > 0)) { try { video.currentTime = Math.max(0, target); } catch (e) { /* ainda carregando */ } }
-      if (playing && video.paused) { var p = video.play(); if (p && p.catch) p.catch(function () { video.muted = true; var q = video.play(); if (q && q.catch) q.catch(function () {}); }); }
+      if (playing && video.paused) { var now = video, p = now.play(); if (p && p.catch) p.catch(function () { if (video !== now) return; now.muted = true; var q = now.play(); if (q && q.catch) q.catch(function () {}); }); }
       if (!playing && !video.paused) video.pause();
     }
 
@@ -376,6 +387,7 @@
 
     function tick() {
       syncVideo();
+      if (tight) Array.prototype.forEach.call(bgs.querySelectorAll('video[data-tight]'), function (v) { if (v.loop && v.duration > 0 && !v.paused) follow(v, Date.now() / 1000 % v.duration, true); });
       var cd = view && view.countdown;
       if (cd) { var left = Math.max(0, Math.ceil((cd.end - (window.DS ? DS.now() : Date.now())) / 1000)), hh = Math.floor(left / 3600), mm = Math.floor(left % 3600 / 60), ss = left % 60, shown = (hh ? hh + ':' + ('0' + mm).slice(-2) : ('0' + mm).slice(-2)) + ':' + ('0' + ss).slice(-2); if (countTime.textContent !== shown) countTime.textContent = shown; }
       var r = view && view.raffle;
@@ -445,7 +457,7 @@
     function refit() { if (view && keys.text) { var still = opts.still; refitting = !still; opts.still = true; keys.text = null; update(view); opts.still = still; refitting = false; } }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
     if (document.fonts && document.fonts.addEventListener) { var refitTimer = null; document.fonts.addEventListener('loadingdone', function () { clearTimeout(refitTimer); refitTimer = setTimeout(refit, 150); }); }
-    return { update: update, resize: resize, seam: function () { var box = bgs.querySelector(':scope > div:not([data-gone]) .st-bgfill'), v = box && box.querySelector('video'); if (box && box.seam) box.seam(); else if (v && isFinite(v.duration)) v.currentTime = Math.max(0, v.duration - 1.5); }, destroy: function () { window.removeEventListener('message', tubeNews); clearInterval(timer); free(host); host.innerHTML = ''; } };
+    return { update: update, resize: resize, size: size, seam: function () { var box = bgs.querySelector(':scope > div:not([data-gone]) .st-bgfill'), v = box && box.querySelector('video'); if (box && box.seam) box.seam(); else if (v && isFinite(v.duration)) v.currentTime = Math.max(0, v.duration - 1.5); }, destroy: function () { window.removeEventListener('message', tubeNews); clearInterval(timer); free(host); host.innerHTML = ''; } };
   }
   /** O que mostrar a partir do estado ao vivo; `which` = 0 para o slide atual, 1 para o próximo. */
   // Páginas vizinhas do PDF já ficam carregadas, para a troca ser imediata.

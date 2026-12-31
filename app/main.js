@@ -276,15 +276,17 @@ function applyScreens() {
   syncOutput();
 }
 /** "Esconder" tira as janelas de projeção da frente: o que estiver atrás (o PowerPoint) aparece exatamente onde estava. */
+/** Telas de teste (cantos ou emenda) aparecem mesmo com a projeção escondida. */
+function inTest(key) { const { geoTest, blendTest } = engine.live, blend = blendTest && engine.blendState(); return !!geoTest && key === 'out:' + geoTest || !!blend && blend.list.some((p) => key === 'out:' + p.id); }
 function syncOutput() {
   for (const [key, { win }] of wins) {
     if (!key.startsWith('out:') || win.isDestroyed() || win.webContents.isLoading()) continue;
     // Durante o ajuste de posição a tela de teste aparece mesmo com a projeção escondida (Esc).
-    const full = key !== 'out:janela', testing = !!engine.live.geoTest && key === 'out:' + engine.live.geoTest, hidden = engine.live.mode === 'hide' && !engine.live.raffle && !engine.live.alert && !testing && full;
+    const full = key !== 'out:janela', testing = inTest(key), hidden = engine.live.mode === 'hide' && !engine.live.raffle && !engine.live.alert && !testing && full;
     // Esconder (Esc) sai com o mesmo fade da troca de telas: a página apaga primeiro e só depois a janela some.
     const entry = wins.get(key), trans = engine.db.settings.trans || {}, wait = trans.style === 'cut' ? 0 : Math.round((trans.time == null ? 0.6 : Number(trans.time)) * 1000) + 150;
     if (!hidden && entry.hideTimer) { clearTimeout(entry.hideTimer); entry.hideTimer = null; }
-    if (hidden && win.isVisible() && !entry.hideTimer) { if (!wait) win.hide(); else entry.hideTimer = setTimeout(() => { entry.hideTimer = null; if (!win.isDestroyed() && engine.live.mode === 'hide' && !engine.live.raffle && !engine.live.alert && !(engine.live.geoTest && key === 'out:' + engine.live.geoTest)) win.hide(); }, wait); }
+    if (hidden && win.isVisible() && !entry.hideTimer) { if (!wait) win.hide(); else entry.hideTimer = setTimeout(() => { entry.hideTimer = null; if (!win.isDestroyed() && engine.live.mode === 'hide' && !engine.live.raffle && !engine.live.alert && !inTest(key)) win.hide(); }, wait); }
     if (!hidden && !win.isVisible()) { log('mostrando', key); win.showInactive(); log('mostrou', key); if (full) { win.setAlwaysOnTop(true, 'screen-saver'); log('por cima', key); } }
   }
 }

@@ -10,6 +10,7 @@ const { Backup } = require('./backup.js');
 const { History } = require('./history.js');
 const LiveCaption = require('./web/caption.js');
 const { order } = require('./netfix.js');
+const Blend = require('./web/blend.js');
 const { parseStream, playUrl, titleOf } = require('./stream.js');
 
 const BIBLES = [
@@ -637,7 +638,13 @@ class Engine extends EventEmitter {
     const pick = this.db.settings.stageIdle || 'wall'; if (pick === 'black' || pick === 'wall') return pick;
     const media = this.mediaById(pick); return media && (media.kind === 'image' || media.kind === 'video') ? { type: media.kind, media: media.id } : 'black';
   }
-  state() { return { ...this.live, caption: this.captionConf(), stageIdle: this.stageIdle(), fade: this.db.settings.fade, trans: this.db.settings.trans, screens: this.db.settings.screens || {}, fontsRev: this.fonts.rev, now: Date.now() }; }
+  /** Projetores unidos: só vale com pelo menos dois deles ligados agora. */
+  blendState() {
+    const b = this.db.settings.blend; if (!b || !b.on) return null;
+    if (!this.seenScreens || Date.now() - this.seenScreens.at > 2000) this.seenScreens = { at: Date.now(), ids: this.host.displays().filter((d) => !d.operator).map((d) => String(d.id)) };
+    return b.list.filter((p) => this.seenScreens.ids.includes(p.id)).length > 1 ? b : null;
+  }
+  state() { return { ...this.live, blend: this.blendState(), caption: this.captionConf(), stageIdle: this.stageIdle(), fade: this.db.settings.fade, trans: this.db.settings.trans, screens: this.db.settings.screens || {}, fontsRev: this.fonts.rev, now: Date.now() }; }
   summary() {
     const s = this.db.settings;
     return {
@@ -646,7 +653,7 @@ class Engine extends EventEmitter {
       cultos: { active: this.db.cultos.active, list: this.db.cultos.list.map((c) => ({ id: c.id, name: c.name, count: c.items.length, days: c.days || [], weeks: c.weeks || [], icon: c.icon || '', color: c.color || '', time: c.time || '', wall: c.wall || null })) }, presets: this.db.presets, styles: this.db.styles, alerts: this.db.alerts,
       fonts: this.fonts.families(), pdfs: this.db.pdfs.map((p) => ({ id: p.id, name: p.name, pages: p.pages })),
       themes: this.db.themes, build: this.build, seenBuild: this.db.settings.seenBuild, roteiro: this.db.roteiro.map((x) => x.spec && x.spec.type === 'ppt' ? { ...x, cover: this.coverOf(x.spec.path) } : x), raffle: this.db.raffle, versions: this.versions(), biblesHidden: BIBLES.length - this.versions().filter((v) => v.builtin).length, books: Core.BK,
-      settings: { bible: s.bible, hymnChorus: s.hymnChorus, introBlank: s.introBlank !== false, stageIdle: s.stageIdle || 'wall', cuts: (s.cuts || []).filter((id) => this.mediaById(id)), church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, streamBrowser: s.streamBrowser || 'auto', songSplit: s.songSplit || 'stanza', hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port, screens: s.screens || {}, wordBg: s.wordBg, hlWords: s.hlWords },
+      settings: { blend: Blend.fix(s.blend), bible: s.bible, hymnChorus: s.hymnChorus, introBlank: s.introBlank !== false, stageIdle: s.stageIdle || 'wall', cuts: (s.cuts || []).filter((id) => this.mediaById(id)), church: s.church, sim: s.sim, uiTheme: s.uiTheme, autoStart: s.autoStart, autoUpdate: s.autoUpdate, bible2: s.bible2, trans: s.trans, fade: s.fade, pptTheme: s.pptTheme, streamBrowser: s.streamBrowser || 'auto', songSplit: s.songSplit || 'stanza', hasFolder: !!s.folder, output: s.output, stage: s.stage, stageNext: s.stageNext, stageNextLines: s.stageNextLines, port: s.port, screens: s.screens || {}, wordBg: s.wordBg, hlWords: s.hlWords },
     };
   }
   /** Só para o operador (no próprio PC): senha do controle, telas e endereços. */
@@ -1257,6 +1264,16 @@ class Engine extends EventEmitter {
         }
         all[id] = cur; this.save('settings'); if (a.role) this.emit('screens'); this.changed(); return { ok: true };
       }
+      case 'blend.set': {
+        const s = db.settings, old = Blend.fix(s.blend), next = Blend.fix({ ...old, ...a }), all = s.screens || (s.screens = {}), was = old.on ? old.list.map((x) => x.id) : [], now = next.on ? next.list.map((x) => x.id) : [];
+        if (a.on && !next.on) return { error: 'Escolha pelo menos dois projetores.' };
+        // Ao unir, todos viram "Projeção"; ao separar, cada um volta ao que era.
+        next.before = s.blend && s.blend.before || {};
+        for (const id of now) if (!was.includes(id)) { const cur = all[id] || (all[id] = { role: 'auto', stretch: false, geo: null }); next.before[id] = cur.role; cur.role = 'out'; }
+        for (const id of was) if (!now.includes(id)) { if (all[id]) all[id].role = next.before[id] || 'auto'; delete next.before[id]; }
+        s.blend = next; this.save('settings'); this.seenScreens = null; if (was.join() !== now.join()) this.emit('screens'); this.changed(); return { ok: true };
+      }
+      case 'blend.test': live.blendTest = ['align', 'white', 'gray', 'black'].includes(a.kind) ? a.kind : ''; this.changed(); return { ok: true };
       case 'screens.test': live.geoTest = /^(janela|-?\d+)$/.test(str(a.id, 30)) ? str(a.id, 30) : ''; live.geoCorner = [0, 1, 2, 3].includes(a.corner) ? a.corner : -1; this.changed(); return { ok: true };
       case 'settings.set': {
         const s = db.settings, v = a || {};

@@ -1216,7 +1216,14 @@
     'geo-test': function () { geoState.test = !geoState.test; DS.cmd('screens.test', { id: geoState.test ? geoState.id : '', corner: geoState.corner }); geoPaint(); },
     'geo-nudge': function (el) { geoNudge(+el.dataset.x, +el.dataset.y, lastClick && lastClick.shiftKey ? 1 : 0.1); },
     'font-back': function () { closeDlg(); },
-    'geo-back': function () { DS.cmd('screens.test', { id: '' }); loadDb().then(function () { loadHost().then(screensDlg); }); },
+    'blend-open': blendDlg,
+    'bl-back': function () { blendTest(''); bl = null; loadDb().then(function () { loadHost().then(screensDlg); }); },
+    'bl-on': function () { var on = !bl.conf.on; if (!on) blendTest(''); DS.cmd('blend.set', Object.assign({}, bl.conf, { on: on })).then(function (r) { if (!r.ok || !bl) return; bl.conf.on = on; loadDb(); blendForm(); blendDraw(); }); },
+    'bl-test': function (el) { blendTest(el.dataset.k); blendForm(); blendDraw(); },
+    'bl-geo': function (el) { var p = bl.conf.list[+el.dataset.i], d = bl.ds.filter(function (x) { return String(x.id) === p.id; })[0]; geoDlg(p.id, d ? d.label : 'Projetor'); geoState.back = true; if (bl.conf.on) DS.cmd('blend.test', { kind: 'align' }); },
+    'bl-add': function () { var c = bl.conf, d = bl.demo ? { id: String(c.list.length + 1), bounds: { width: 1920, height: 1080 } } : bl.ds.filter(function (x) { return !c.list.some(function (p) { return p.id === String(x.id); }); })[0]; if (!d) return; c.list.push({ id: String(d.id), w: d.bounds.width, h: d.bounds.height, lum: 100 }); bl.conf = Blend.fix(c); blendForm(); blendDraw(); blendSend(); },
+    'bl-del': function (el) { bl.conf.list.splice(+el.dataset.i, 1); bl.conf = Blend.fix(bl.conf); blendForm(); blendDraw(); blendSend(); },
+    'geo-back': function () { if (geoState && geoState.back) { DS.cmd('screens.test', { id: '' }); geoState = null; loadDb().then(function () { blendDlg(); if (bl.conf.on) { blendTest('align'); blendForm(); blendDraw(); } }); return; } DS.cmd('screens.test', { id: '' }); loadDb().then(function () { loadHost().then(screensDlg); }); },
     'timer-go': function () { renderStageBox.minutes = Number($('tmin').value) || 40; renderStageBox.label = $('tlabel').value; document.activeElement && document.activeElement.blur(); DS.cmd('timer', { minutes: renderStageBox.minutes, label: renderStageBox.label }); },
     'timer-stop': function () { DS.cmd('timer', { do: 'stop' }); },
     'count-go': function (el) { var until = el.dataset.k === 'until' ? $('cuntil').value : ''; DS.cmd('countdown', { minutes: el.dataset.k === 'until' ? 0 : Number($('cmin').value) || 5, until: until, text: $('ctext').value }).then(function (r) { if (r.ok) toast('Contagem no ar'); }); },
@@ -1589,13 +1596,59 @@
     var j = screenConf('janela');
     openDlg('<h3><span>Monitores</span><button class="g" data-a="close">✕</button></h3><div class="body">' + (ds.length ? rows : '<p class="mu">A lista de monitores só aparece no aplicativo do Windows.</p>') +
       '<div class="scr"><div class="mon" style="aspect-ratio:16/9;border-style:dashed"><b>▣</b><span>Simulação</span></div><div class="opt"><b>Janela de simulação</b><p class="mu">Aparece quando não há monitor para a projeção. Serve para treinar o ajuste.</p><button data-a="screen-geo" data-id="janela" data-label="Janela de simulação">📐 Posição, tamanho e cantos' + (j.geo ? ' · ajustado' : '') + '</button></div></div>' +
-      '<p class="mu">Dá para mandar a projeção para mais de um monitor ao mesmo tempo (ex.: projetor e TV), cada um com o seu ajuste. O som sai só pelo primeiro.</p></div>');
+      '<p class="mu">Dá para mandar a projeção para mais de um monitor ao mesmo tempo (ex.: projetor e TV), cada um com o seu ajuste. O som sai só pelo primeiro.</p>' + blendCard(ds) + '</div>');
   }
   document.addEventListener('change', function (e) {
     var t = e.target;
     if (t.dataset.scrRole) DS.cmd('screens.set', { id: t.dataset.scrRole, role: t.value }).then(function () { loadDb().then(function () { loadHost().then(screensDlg); }); });
     if (t.dataset.scrStretch) DS.cmd('screens.set', { id: t.dataset.scrStretch, stretch: t.checked }).then(loadDb);
   });
+  /* ---------- unir projetores (edge blending) ---------- */
+  var bl = null;
+  function blendCard(ds) {
+    var b = db.settings.blend, free = ds.filter(function (d) { return !d.operator; });
+    return '<div class="scr"><div class="mon" style="aspect-ratio:32/9;border-style:dashed"><b>▣▣</b><span>' + (b.on ? 'Unidos' : 'Unir') + '</span></div><div class="opt"><b>🔗 Unir projetores numa imagem só</b><p class="mu">' + (b.on ? 'Ligado com ' + b.list.length + ' projetores.' : 'Dois, três ou quatro projetores lado a lado, com a emenda dissolvida em degradê.') + (free.length < 2 && !b.on ? ' Ligue os projetores no computador, como telas estendidas, para usar.' : '') + '</p><button data-a="blend-open">' + (b.on ? 'Ajustar' : free.length < 2 ? 'Ver como funciona' : 'Configurar') + '</button></div></div>';
+  }
+  function blendDlg() {
+    var ds = (host.displays || []).filter(function (d) { return !d.operator; }), b = JSON.parse(JSON.stringify(db.settings.blend)), demo = ds.length < 2 && !b.on;
+    if (!b.list.length || demo) { b.list = (demo ? [{ id: '1', bounds: { width: 1920, height: 1080 } }, { id: '2', bounds: { width: 1920, height: 1080 } }] : ds.slice(0, 4).sort(function (x, y) { return x.bounds.x - y.bounds.x; })).map(function (d) { return { id: String(d.id), w: d.bounds.width, h: d.bounds.height, lum: 100 }; }); b = Blend.fix(b); }
+    bl = { conf: b, demo: demo, ds: ds, test: '' };
+    var d = openDlg('<h3><span>🔗 Unir projetores</span><button class="g" data-a="bl-back">✕</button></h3><div class="body" id="bl"></div>'); d.close = function () { blendTest(''); bl = null; };
+    d.input = function (t) {
+      var k = t.dataset.bl; if (!k || !bl) return; var c = bl.conf, i = +t.dataset.i, v = t.type === 'checkbox' ? t.checked : t.tagName === 'SELECT' ? t.value : Number(t.value);
+      if (t.type === 'number' && (t.value === '' || !isFinite(v))) return;
+      if (k === 'mon') { var j = c.list.findIndex(function (x) { return x.id === v; }), dsp = bl.ds.filter(function (x) { return String(x.id) === v; })[0]; if (j >= 0) { var keep = c.list[i]; c.list[i] = c.list[j]; c.list[j] = keep; } else if (dsp) c.list[i] = { id: v, w: dsp.bounds.width, h: dsp.bounds.height, lum: 100 }; }
+      else if (k === 'lum') c.list[i].lum = v; else if (k === 'gamma' || k === 'lift' || k === 'fit') c[k] = v; else c.seams[i][k] = k === 'mid' ? v / 100 : v;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-bl="' + k + '"]' + (t.dataset.i != null ? '[data-i="' + t.dataset.i + '"]' : '')), function (n) { if (n !== t) n.value = t.value; });
+      if (k === 'mon') blendForm(); blendDraw(); blendSend();
+    };
+    blendForm(); blendDraw();
+  }
+  function blendSend() { if (!bl || bl.demo || !bl.conf.on || blendSend.t) return; blendSend.t = setTimeout(function () { blendSend.t = 0; if (bl) DS.cmd('blend.set', bl.conf); }, 60); }
+  function blendTest(kind) { if (!bl || bl.demo) return; bl.test = kind; DS.cmd('blend.test', { kind: kind }); }
+  function blendForm() {
+    var c = bl.conf, num = function (k, i, label, v, min, max, step, unit, tip) { return '<label class="f" title="' + (tip || '') + '"><span>' + label + '</span><input type="range" data-bl="' + k + '" data-i="' + i + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '"><input type="number" data-bl="' + k + '" data-i="' + i + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '" style="flex:0 0 76px"><span class="mu" style="flex:0 0 18px">' + unit + '</span></label>'; };
+    var test = [['', 'Culto normal'], ['align', '1. Alinhar'], ['white', '2. Branco'], ['gray', 'Cinza'], ['black', '3. Preto']];
+    $('bl').innerHTML = (bl.demo ? '<p class="mu" style="line-height:1.55">Só há uma tela livre agora, então isto é uma <b>demonstração</b>: nada muda na projeção.</p>' : '<div class="fixip ' + (c.on ? 'ok' : '') + '"><div><b>' + (c.on ? 'Projetores unidos' : 'Ainda separados') + '</b><p class="mu">' + ('A <b>Projeção</b> precisa estar ligada no topo. O som sai só por um deles.') + '</p></div><button class="' + (c.on ? '' : 'p') + '" data-a="bl-on">' + (c.on ? 'Separar' : 'Unir agora') + '</button></div>') +
+      '<canvas id="bl-draw" width="880" height="190"></canvas>' +
+      (c.on ? '<h5>Imagem de teste nos projetores</h5><div class="seg">' + test.map(function (x) { return '<button data-a="bl-test" data-k="' + x[0] + '" class="' + (bl.test === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div><p class="mu" id="bl-tip" style="line-height:1.55">' + blendTip() + '</p>' : '') +
+      '<h5>Projetores, da esquerda para a direita</h5>' + c.list.map(function (p, i) { return '<div class="blp"><b>' + (i + 1) + '</b>' + (bl.demo ? '<span style="flex:1">Projetor ' + (i + 1) + '</span>' : '<select data-bl="mon" data-i="' + i + '" style="flex:1">' + bl.ds.map(function (d) { return opt(String(d.id), d.label, p.id); }).join('') + (bl.ds.some(function (d) { return String(d.id) === p.id; }) ? '' : opt(p.id, 'Desligado agora', p.id)) + '</select><button data-a="bl-geo" data-i="' + i + '">📐 Cantos</button>') + (c.list.length > 2 ? '<button class="g" data-a="bl-del" data-i="' + i + '" title="Tirar">✕</button>' : '') + '</div>' + num('lum', i, 'Brilho', p.lum, 20, 100, 1, '%', 'Baixe no projetor mais forte até igualar os dois'); }).join('') +
+      (c.list.length < 4 && (bl.demo || bl.ds.length > c.list.length) ? '<button data-a="bl-add">＋ Mais um projetor</button>' : '') +
+      c.seams.map(function (s, i) { return '<h5>Emenda entre ' + (i + 1) + ' e ' + (i + 2) + '</h5>' + num('size', i, 'Largura do fader', s.size, 0, 60, 0.1, '%', 'Quanto um projetor entra por cima do outro') + num('curve', i, 'Curva do fader', s.curve, 0.5, 4, 0.05, '', 'Mais alto: passa de um para o outro mais rápido no meio') + num('mid', i, 'Luz no meio', Math.round(s.mid * 100), 20, 80, 1, '%', 'Suba se o meio da emenda estiver escuro; baixe se estiver claro'); }).join('') +
+      '<h5>Geral</h5>' + num('gamma', 0, 'Gama do projetor', c.gamma, 1, 3.2, 0.05, '', 'Quase sempre 2,2') + num('lift', 0, 'Compensar o preto', c.lift, 0, 20, 0.2, '%', 'Clareia de leve fora da emenda, para o preto ficar igual') + '<label class="f"><span>Fotos e vídeos</span><select data-bl="fit" style="flex:1">' + opt('contain', 'Inteiros, no meio da imagem larga', c.fit) + opt('cover', 'Preencher tudo (corta em cima e embaixo)', c.fit) + '</select></label>';
+  }
+  function blendTip() { return { '': 'Mostrando o que estiver no ar.', align: 'Cada projetor mostra a mesma grade, um em vermelho e outro em ciano. Mova os projetores, ajuste a <b>Largura do fader</b> e os <b>Cantos</b> até as linhas da emenda ficarem brancas, uma em cima da outra.', white: 'Tudo branco. Mexa em <b>Luz no meio</b> e <b>Curva</b> até a emenda sumir. Se um projetor for mais forte, baixe o <b>Brilho</b> dele.', gray: 'Confira no cinza. Se a emenda aparecer aqui e não no branco, mexa na <b>Gama</b>.', black: 'Com a sala escura, suba <b>Compensar o preto</b> até a faixa mais clara da emenda sumir.' }[bl.test]; }
+  /** Desenho da imagem larga e, embaixo, a luz de cada projetor e a soma: reta é emenda perfeita na conta. */
+  function blendDraw() {
+    var c = $('bl-draw'); if (!c || !bl) return; var x = c.getContext('2d'), L = Blend.layout(bl.conf), k = Math.min((c.width - 20) / L.total, 105), x0 = (c.width - L.total * k) / 2, cols = ['255,90,90', '0,200,230', '255,200,60', '140,220,110'], n, sum, y0 = 178, high = 52;
+    x.clearRect(0, 0, c.width, c.height); x.font = '700 26px system-ui'; x.textAlign = 'center';
+    L.parts.forEach(function (p, i) { x.fillStyle = 'rgba(' + cols[i] + ',.28)'; x.fillRect(x0 + p.x * k, 4, p.w * k, k); x.strokeStyle = 'rgb(' + cols[i] + ')'; x.lineWidth = 2; x.strokeRect(x0 + p.x * k, 4, p.w * k, k); x.fillStyle = '#fff'; x.fillText(i + 1, x0 + (p.x + (p.left + p.w - p.right) / 2) * k, 4 + k / 2 + 9); });
+    var at = function (p, i, u) { if (u < p.x || u > p.x + p.w) return 0; var f = 1; if (p.left && u < p.x + p.left) f = Blend.light((u - p.x) / p.left, bl.conf.seams[i - 1]); if (p.right && u > p.x + p.w - p.right) f *= Blend.light((p.x + p.w - u) / p.right, bl.conf.seams[i]); return f * bl.conf.list[i].lum / 100; };
+    L.parts.forEach(function (p, i) { x.beginPath(); x.strokeStyle = 'rgb(' + cols[i] + ')'; for (n = 0; n <= p.w * k; n++) { var u = p.x + n / k, y = y0 - at(p, i, u) * high; if (n) x.lineTo(x0 + u * k, y); else x.moveTo(x0 + u * k, y); } x.stroke(); });
+    x.beginPath(); x.strokeStyle = '#fff'; x.setLineDash([5, 4]); for (n = 0; n <= L.total * k; n++) { sum = 0; L.parts.forEach(function (p, i) { sum += at(p, i, n / k); }); if (n) x.lineTo(x0 + n, y0 - sum * high - 3); else x.moveTo(x0 + n, y0 - sum * high - 3); } x.stroke(); x.setLineDash([]);
+  }
+  /** "No ar" acompanha o formato da imagem unida. */
+  function blendPreview() { var L = S.blend ? Blend.layout(S.blend) : null, box = $('pvlive'); box.style.aspectRatio = L ? L.total : ''; liveStage.size(L ? 1080 * L.total : 1920, false); }
   var geoState = null, CORNERS = ['↖ Cima esquerda', '↗ Cima direita', '↘ Baixo direita', '↙ Baixo esquerda'];
   function geoBlank() { return { w: 100, h: 100, x: 0, y: 0, c: [[0, 0], [0, 0], [0, 0], [0, 0]] }; }
   function geoSend() { if (geoSend.t) return; geoSend.t = setTimeout(function () { geoSend.t = 0; if (!geoState) return; var g = geoState.geo, blank = JSON.stringify(g) === JSON.stringify(geoBlank()); DS.cmd('screens.set', { id: geoState.id, geo: blank ? null : g }); }, 40); }
@@ -1634,7 +1687,7 @@
     var c = screenConf(id); geoState = { id: String(id), geo: c.geo ? JSON.parse(JSON.stringify(c.geo)) : geoBlank(), corner: -1, test: true };
     DS.cmd('screens.test', { id: geoState.id });
     var d = openDlg('<h3><span>Ajuste · ' + esc(label) + '</span><button class="g" data-a="geo-back">✕</button></h3><div class="body" id="geo"></div>');
-    d.close = function () { DS.cmd('screens.test', { id: '' }); geoState = null; loadDb(); };
+    d.close = function () { DS.cmd('screens.test', { id: '' }); if (bl) blendTest(''); bl = null; geoState = null; loadDb(); };
     geoPaint();
   }
   document.addEventListener('input', function (e) {
@@ -1721,7 +1774,7 @@
     if (local && db.build > db.seenBuild) setTimeout(function () { newsDlg(false); }, 900);
     DS.connect(function (s) {
       // Projetou com a lista grande aberta: ela continua aberta; o item só fica marcado NO AR.
-      var before = S, keep = !!before && onBoard(); S = s; if (!before || before.caption.on !== s.caption.on) renderHead();
+      var before = S, keep = !!before && onBoard(); S = s; if (!before || before.caption.on !== s.caption.on) renderHead(); if (JSON.stringify(before && before.blend) !== JSON.stringify(s.blend)) blendPreview();
       // Se o item no ar mudou por outro aparelho (celular), acompanha no meio da tela.
       if (!keep && s.deck && (!before || !before.deck || before.deck.id !== s.deck.id) && (!sel || sel.id !== s.deck.id) && !typing()) { sel = s.deck; mark = -1; if (s.deck.type === 'bible') bibleBook = s.deck.spec.b; bibleNav = ''; renderPanelMarks(); }
       else if (sel && s.deck && sel.id === s.deck.id) sel = s.deck;

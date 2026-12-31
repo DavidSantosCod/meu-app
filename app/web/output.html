@@ -11,6 +11,9 @@
 html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 html.clear,html.clear body{background:transparent}
 #host{position:fixed;left:0;top:0;width:100vw;height:100vh;transform-origin:0 0;overflow:hidden}
+#fundo{position:fixed;inset:0;background:#000;opacity:0;transition:opacity .6s ease;display:none}html.clear #fundo{display:block}
+#pano{position:absolute;left:0;top:0;width:100%;height:100%}#pano.cover .st-medias img,#pano.cover .st-medias video{object-fit:cover!important}
+.bm{position:absolute;top:0;bottom:0;z-index:98;pointer-events:none}#bt{position:absolute;inset:0;z-index:97;overflow:hidden;display:none}#grade.so{background:none;border:0}#grade.so span,#grade.so small,#grade.so em{display:none}
 #tap{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.7);color:#fff;font:600 22px system-ui,sans-serif;text-align:center;padding:24px;cursor:pointer}
 #off{display:none;position:fixed;z-index:100;right:12px;bottom:10px;color:#ff8d8d;font:600 14px system-ui,sans-serif;opacity:.8}html.offline #off{display:block}
 #grade{position:absolute;inset:0;display:none;z-index:99;pointer-events:none;box-sizing:border-box;border:8px solid #ffd400;color:#fff;font:700 4.2vmin system-ui,sans-serif;text-align:center;align-items:center;justify-content:center;flex-direction:column;gap:1.5vmin;text-shadow:0 2px 8px #000;
@@ -23,17 +26,19 @@ background:linear-gradient(#fff,#fff) 50% 0/3px 100% no-repeat,linear-gradient(#
 </style>
 </head>
 <body>
-<div id="host"></div>
+<div id="fundo"></div>
+<div id="host"><div id="pano"></div></div>
 <div id="tap">Toque para entrar em tela cheia</div>
 <div id="off">sem ligação com o computador</div>
 <script src="/client.js"></script>
 <script src="/render.js"></script>
+<script src="/blend.js"></script>
 <script>
 (function () {
   var local = DS.params.get('local') === '1', clear = DS.params.get('clear') === '1';
   if (clear) document.documentElement.classList.add('clear');
   var host = document.getElementById('host'), tela = DS.params.get('tela') || '', geoKey = '';
-  var stage = Stage(host, { audio: local && DS.params.get('mudo') !== '1', clear: clear });
+  var pano = document.getElementById('pano'), blendKey = '', blendNow = null, stage = Stage(pano, { audio: local && DS.params.get('mudo') !== '1', clear: clear });
   var grade = document.createElement('div'); grade.id = 'grade'; grade.innerHTML = '<i>↖</i><i>↗</i><i>↘</i><i>↙</i><em></em><span>Ajuste da projeção</span><small>A borda amarela e os quatro cantos devem encostar nas bordas da tela. O círculo deve ficar redondo.</small>'; host.appendChild(grade);
   /** Ajuste da imagem neste monitor: esticar, largura, altura, posição e os quatro cantos (correção de trapézio). */
   function geometry(conf) {
@@ -48,8 +53,45 @@ background:linear-gradient(#fff,#fff) 50% 0/3px 100% no-repeat,linear-gradient(#
     var base = [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]], dst = base.map(function (p, i) { var c = g.c[i] || [0, 0]; return [p[0] + W * c[0] / 100, p[1] + H * c[1] / 100]; });
     host.style.transform = DS.pin(sw, sh, dst);
   }
-  var lastConf = null; window.addEventListener('resize', function () { geoKey = ''; geometry(lastConf); });
-  DS.connect(function (state) { lastConf = tela && state.screens ? state.screens[tela] : null; geometry(lastConf); grade.className = tela && state.geoTest === tela ? 'on' : ''; Array.prototype.forEach.call(grade.querySelectorAll('i'), function (corner, n) { corner.className = state.geoCorner === n ? 'sel' : ''; }); stage.update(Stage.view(state, 0)); });
+  /** Projetores unidos: esta janela mostra só o pedaço dela, com a borda apagando em degradê sobre a emenda. */
+  var masks = [], sheet = document.createElement('div'); sheet.id = 'bt'; pano.appendChild(sheet);
+  function blend(state) {
+    var b = state.blend, L = b && b.on ? Blend.layout(b) : null, i = L ? b.list.findIndex(function (p) { return p.id === tela; }) : -1, H = window.innerHeight, test = i >= 0 ? state.blendTest || '' : '';
+    blendNow = i >= 0 ? state : null;
+    var key = i < 0 ? '' : JSON.stringify([b, H, test]); if (key === blendKey) return; blendKey = key;
+    masks.forEach(function (m) { m.remove(); }); masks = []; sheet.style.display = 'none'; pano.className = pano.className.replace(/ ?cover/, '');
+    if (i < 0) { pano.style.left = pano.style.width = ''; stage.size(1920, false); return; }
+    var me = L.parts[i], conf = b.list[i], unit = window.innerWidth / me.w; // largura da janela = largura deste projetor
+    pano.style.left = -me.x * unit + 'px'; pano.style.width = L.total * unit + 'px'; if (b.fit === 'cover') pano.className += ' cover'; stage.size(1080 * L.total, true);
+    var add = function (css, bg) { var m = document.createElement('div'); m.className = 'bm'; m.style.cssText = css; m.style.background = bg; host.appendChild(m); masks.push(m); };
+    if (test !== 'align') {
+      if (me.left) add('left:-1px;width:' + (me.left * unit + 1) + 'px', Blend.mask(b.seams[i - 1], b.gamma, true));
+      if (me.right) add('right:-1px;width:' + (me.right * unit + 1) + 'px', Blend.mask(b.seams[i], b.gamma, false));
+      if (conf.lum < 100) add('left:0;right:0', 'rgba(0,0,0,' + (1 - Math.pow(conf.lum / 100, 1 / b.gamma)) + ')');
+      // Fora da emenda só há o "preto" de um projetor; na emenda, o de dois. Clareia de leve o resto para igualar.
+      if (b.lift) add('left:' + me.left * unit + 'px;right:' + me.right * unit + 'px', 'rgba(255,255,255,' + b.lift / 100 + ')');
+    }
+    if (test) {
+      sheet.style.display = 'block'; sheet.innerHTML = '';
+      if (test === 'align') {
+        // Mesma grade nos dois, em cores que se completam: encaixado, vermelho + ciano viram branco.
+        var color = i % 2 ? '#00e5ff' : '#ff3030', lines = [], n, svg;
+        for (n = 0; n <= Math.ceil(L.total * 8); n++) lines.push('<line x1="' + n / 8 + '" x2="' + n / 8 + '" y1="0" y2="1"/>'); for (n = 0; n <= 8; n++) lines.push('<line x1="0" x2="' + L.total + '" y1="' + n / 8 + '" y2="' + n / 8 + '"/>');
+        L.parts.forEach(function (p, k) { if (k) lines.push('<circle cx="' + (p.x + p.left / 2) + '" cy=".5" r=".22"/><line x1="' + (p.x + p.left / 2 - 0.22) + '" y1=".28" x2="' + (p.x + p.left / 2 + 0.22) + '" y2=".72"/><line x1="' + (p.x + p.left / 2 + 0.22) + '" y1=".28" x2="' + (p.x + p.left / 2 - 0.22) + '" y2=".72"/>'); });
+        svg = '<svg viewBox="0 0 ' + L.total + ' 1" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;background:#000"><g stroke="' + color + '" stroke-width=".004" fill="none">' + lines.join('') + '</g></svg>';
+        sheet.innerHTML = svg + '<div style="position:absolute;top:0;height:100%;left:' + (me.x + (i ? me.left : 0)) / L.total * 100 + '%;width:' + (me.w - (i ? me.left : 0) - me.right) / L.total * 100 + '%;display:flex;align-items:center;justify-content:center;font:800 24vh system-ui;color:' + color + '">' + (i + 1) + '</div>';
+      } else sheet.style.background = test === 'white' ? '#fff' : test === 'gray' ? '#808080' : '#000';
+      if (test === 'align') sheet.style.background = '#000';
+    }
+  }
+  /** Preto atrás de tudo: a sobra da imagem (projetor 4:3, cantos ajustados) não pode mostrar a área de trabalho.
+   *  Fica transparente só quando a apresentação que está atrás precisa aparecer. */
+  function back(state, v) {
+    var test = tela && state.geoTest === tela || !!(blendNow && state.blendTest), theme = v.theme || {}, see = state.mode === 'hide' || v.overPpt && (theme.layout === 'lower' || !theme.bg || theme.bg.type === 'none');
+    var el = document.getElementById('fundo'); el.style.transitionDuration = test ? '0s' : (state.fade == null ? 0.6 : state.fade) + 's'; el.style.opacity = test || !see ? '1' : '0';
+  }
+  var lastConf = null; window.addEventListener('resize', function () { geoKey = ''; geometry(lastConf); if (blendNow) { blendKey = '-'; blend(blendNow); } });
+  DS.connect(function (state) { lastConf = tela && state.screens ? state.screens[tela] : null; geometry(lastConf); blend(state); grade.className = tela && state.geoTest === tela ? state.blendTest ? 'on so' : 'on' : ''; Array.prototype.forEach.call(grade.querySelectorAll('i'), function (corner, n) { corner.className = state.geoCorner === n ? 'sel' : ''; }); var v = Stage.view(state, 0); stage.update(v); back(state, v); });
   // Na janela de projeção do próprio programa não existe aviso nenhum por cima da letra.
   if (local) ['tap', 'off'].forEach(function (id) { document.getElementById(id).remove(); });
   if (!local) {

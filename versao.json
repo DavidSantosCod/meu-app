@@ -1,7 +1,7 @@
 {
- "build": 66,
+ "build": 67,
  "file": "app.zip",
- "sha256": "f25fbb9677d88010cc6b28905eaf67477f9e831fd37847d5452ea3ab11766b37",
+ "sha256": "5da41359a6690eebe10b7190527b98608301d7c2a9a6ba2d3e5a115123ddfde7",
  "date": "2026-12-31",
- "notes": "Busca de versículo por trecho no celular."
+ "notes": "Unir projetores lado a lado numa imagem só, com a emenda em degradê."
 }
