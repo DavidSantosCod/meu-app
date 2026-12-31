@@ -171,7 +171,7 @@ export class Sala {
       Z.ali.push({ id: 'a' + this.prox++, ali: 1, hab: i, t: u.t, u, nv, dono: p.id, x, z, r: m.r, vida: v, max: v, ate: s.t ? this.t + s.t * (n >= 5 ? 1.3 : 1) : Infinity, f: f * iv, D: Math.min(+m.dano || 1, 99999) * f * iv, crit: Math.min(80, +m.crit || 8) / 100, cd: Math.min(4, +m.cd || 1.8), esp: .5 + k * .2, lugar: w - m.r, k }); Z.ev.push(['surge', +x.toFixed(1), +z.toFixed(1), fx]) }
   }
   // o espirito subiu de nivel em campo: fica mais forte na hora, sem sumir
-  evolui(p, m) { const nv = Math.max(1, Math.min(100, m.nv | 0)); for (const q of [...(this.zona(p.zona).ali || []), ...(p.guarda || [])]) { if (q.dono !== p.id || q.hab !== m.hab || nv <= q.nv) continue; const k = forcaEsp(nv) / forcaEsp(q.nv); q.f *= k; q.D *= k; q.max *= k; q.vida *= k; q.u = lutaEsp(habDe(q.hab).u, nv); q.nv = nv } }
+  evolui(p, m) { const nv = Math.max(1, Math.min(100, m.nv | 0)); for (const q of [...(this.zona(p.zona).ali || []), ...(p.guarda || [])]) { if (q.dono !== p.id || nv <= q.nv) continue; const k = forcaEsp(nv) / forcaEsp(q.nv); q.f *= k; q.D *= k; q.max *= k; q.vida *= k; q.u = lutaEsp(habDe(q.hab).u, nv); q.nv = nv } }
   // campo celestial: a cada segundo, um pulso fere quem esta colado no heroi
   campoCeu(Z, p, dt) {
     const n = p.h.vis?.a | 0; if (n < 16 || !(p.ceuD > 0) || p.morto) return; if ((p.ceuT = (p.ceuT ?? .5) - dt) > 0) return; p.ceuT = 1
@@ -196,10 +196,11 @@ export class Sala {
       ;[q.x, q.z] = mover(Z.m, q.x, q.z, vx * dt, vz * dt, .35)
       if (e && L <= para && q.esp <= 0) {
         q.esp = u.ritmo; const D = q.D * (q.uivo > this.t ? 1 + q.uv : 1), o = { x: q.x, z: q.z, emp: u.prov ? .5 : .15, dono: q.dono, crit: q.crit + (u.crit || 0), cd: q.cd, inv: 1, el: u.t === 'fatuo' || u.t === 'dragao' ? 'fogo' : 'natureza', alv: u.r ? new Map() : null, fogo: u.st?.fogo || (u.tiro ? 1 : 0), fraco: u.st?.fraco, tonto: u.st?.tonto, lento: u.st?.lento }, tx = e.x, tz = e.z, t = u.tiro ? L / 20 + .12 : .22
-        Z.ev.push(['alig', q.id, +tx.toFixed(1), +tz.toFixed(1), +t.toFixed(2)]); this.depois(Z, t, () => u.r ? this.area(Z, tx, tz, u.r, D, o) : this.ferir(Z, e, D, o))
+        Z.ev.push(['alig', q.id, +tx.toFixed(1), +tz.toFixed(1), +t.toFixed(2)]); this.depois(Z, t, () => u.r ? this.areaEsp(Z, e, tx, tz, u, D, o) : this.ferir(Z, e, D, o))
       }
     }
   }
+  areaEsp(Z, alvo, x, z, u, D, o) { for (const e of [...Z.mon]) { const b = MONSTROS[e.tipo]; if (e === alvo) this.ferir(Z, e, D, o); else if (!b.obj && Math.hypot(e.x - x, e.z - z) < u.r + b.tam * .45) this.ferir(Z, e, D * u.sp, o) } }
   area(Z, x, z, raio, d, o) { for (const e of [...Z.mon]) if (Math.hypot(e.x - x, e.z - z) < raio + MONSTROS[e.tipo].tam * .45) this.ferir(Z, e, d, o) }
   // Corte em linha: acerta na hora em que a frente passa pelo monstro. dur = tempo para percorrer tudo.
   linha(Z, x, z, r, comp, larg, d, o, dur, fora, um) {

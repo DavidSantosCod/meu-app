@@ -166,3 +166,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **v58**: pilhas de peças iguais (`pilhas`, `espacos`, `cabe`, `queCabem`, `MAX_PILHA` em dados.js; `figura(i, n)`). Os itens continuam soltos em `h.itens`/`h.bau`; só a tela e o limite agrupam. Teste: `t120.mjs`.
 - **v59**: `LIMITE_BAU` 1000 pilhas / `PECAS_BAU` 3500 peças (documento do Firestore tem 1 MB); encanto e fusão usam `h.bau`; `tudoNoBau(h)`. Teste: `t121.mjs`.
 - **v60**: aba Míticas da ferraria por conjunto (`.rset`), filtro por grade `selF.g` e `selF.so`; seleção por `selF.rid`. Teste: `t122.mjs`.
+- **v61**: espíritos dividem o nível (`h.espN.g`, `espDe(h)`, `ganhaEsp(h, v)`) e batem em área (`AREA_ESP`, `areaEsp` em sala.js). Teste: `t123.mjs`, `t111.mjs`.

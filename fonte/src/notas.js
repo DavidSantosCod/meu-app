@@ -1,6 +1,10 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 61, data: '31/12/2026', titulo: 'Espíritos em área e no mesmo nível', itens: [
+    'Todos os espíritos do Evocador agora batem em área. O alvo leva o golpe cheio e quem está em volta também se machuca.',
+    'O nível dos espíritos é um só. Subiu um, subiram todos, e eles mudam de forma juntos.',
+    'Quem tinha espíritos em níveis diferentes fica com o nível do mais forte.'] },
   { v: 60, data: '31/12/2026', titulo: 'Forja mítica organizada', itens: [
     'As receitas míticas agora vêm separadas por conjunto, com o nome em cima, dos mais fortes para os mais fracos.',
     'Filtro por grade (S, A, B, C) e botão para mostrar só as receitas que você já sabe.',

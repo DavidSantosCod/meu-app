@@ -83,8 +83,8 @@ export class Aliado {
 // golpe do espirito visto na tela
 export function golpeAliado(fx, q, x, z, t) {
   q.bater(); const c = q.cor
-  if (q.tipo === 'fatuo') fx.magia([q.x, q.z], [x, z], q.F > 1 ? 1.9 : 1, 0, ['gelo', 'arcano', 'fogo', 'luz'][q.F], Math.hypot(x - q.x, z - q.z) / Math.max(.1, t))
+  if (q.tipo === 'fatuo') fx.magia([q.x, q.z], [x, z], q.F > 1 ? 2.8 : 2, 0, ['gelo', 'arcano', 'fogo', 'luz'][q.F], Math.hypot(x - q.x, z - q.z) / Math.max(.1, t))
   else if (q.tipo === 'dragao') { const L = Math.hypot(x - q.x, z - q.z) || 1, a = (x - q.x) / L, b = (z - q.z) / L; fx.dura(t + .15, () => { for (let i = 0; i < 6; i++) P.solta(q.x + a * 1.2, 1.7, q.z + b * 1.2, { vx: a * L / t + (Math.random() - .5) * 3, vz: b * L / t + (Math.random() - .5) * 3, vy: -1.2 / t + Math.random(), cor: (q.F ? TOM[q.F] : ['#b0ffd0', '#4dffa0', '#1fc47a'])[q.F ? 1 + i % 3 : i % 3], t: t + .1, s0: .5, s1: 1.3 }) }); fx.espera(t, () => { fx.explosao(x, z, q.F > 1 ? 3.9 : 3, c, ['#ffffff', c]); Luz.clarao(x, 1.4, z, c, 60, .4) }) }
-  else if (q.tipo === 'golem') fx.espera(t, () => { fx.onda(x, z, 2, c, .35); fx.marca('racha', x, z, 1.5, c, .8); P.jorro(x, .2, z, 8, 4, { cor: '#c9b08a', tp: 2, t: .5, s0: .5, s1: .9, a: .4 }) })
-  else fx.espera(t, () => P.jorro(x, .9, z, 7, 4, { cor: [c, '#ffffff'], t: .3, s0: .4, tp: 1, fr: 3 }))
+  else if (q.tipo === 'golem') fx.espera(t, () => { fx.onda(x, z, 2.8, c, .4); fx.marca('racha', x, z, 1.9, c, .8); P.jorro(x, .2, z, 8, 4, { cor: '#c9b08a', tp: 2, t: .5, s0: .5, s1: .9, a: .4 }) })
+  else fx.espera(t, () => { fx.onda(x, z, q.tipo === 'lobo' ? 2.4 : 1.9, c, .32, .12, .7); for (let i = 0; i < 6; i++) { const w = i * 1.047 + x, k = q.tipo === 'lobo' ? 2 : 1.5; P.solta(x, .7, z, { vx: Math.sin(w) * k * 5, vz: Math.cos(w) * k * 5, vy: .4, cor: i % 2 ? c : '#ffffff', t: .24, s0: .45, s1: .12, tp: 1 }) } }), fx.espera(t, () => P.jorro(x, .9, z, 7, 4, { cor: [c, '#ffffff'], t: .3, s0: .4, tp: 1, fr: 3 }))
 }

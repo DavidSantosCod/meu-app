@@ -315,6 +315,7 @@ export function atualizar(h) {
   if (h.provaV !== 1) { h.provaV = 1; if (h.prova && !h.prova.sub) delete h.prova; for (const c in h.esp) if (h.esp[c].length > 1) { h.esp[c] = [h.esp[c].slice().sort((x, y) => naArvore(h, c, y) - naArvore(h, c, x))[0]]; h.mudou31 = 1 } } // missoes novas: arvores extras pedem a missao; o que ja foi aprendido continua valendo
   h.aut = { ...autPadrao(h.ss === 0 ? 0 : 1), ...h.aut }; h.ss ||= 1; arrumaBarras(h) // carga desligada antes vira "manual"
   if (!h.espN) { h.espN = {}; for (const i in h.hab) if (h.hab[i] && habDe(+i)?.k === 'summon') h.espN[i] = { n: Math.max(1, Math.floor(tetoEsp(h) / 2)), x: 0 } } // quem ja invocava comeca com o espirito na metade do seu nivel
+  if (!h.espN.g) h.espN = { g: Object.values(h.espN).reduce((a, b) => b.n > a.n || b.n === a.n && b.x > a.x ? b : a, { n: 1, x: 0 }) } // um nivel so para todos: vale o do mais forte
   if (!h.barras44) { h.barras44 = 1; for (const b of h.barras) b.forEach((i, k) => { if (eBuff(i)) b[k] = null }) } return h
 }
 // ---- habilidades: numero unico = classe * 27 + arvore * 9 + posicao
@@ -419,22 +420,24 @@ const TX_ST = o => [o.fogo && 'queima', o.gelo && `congela por ${S(o.gelo)}`, o.
 const DESC = {
   giro: 'em volta', area: 'em área no alvo', cone: 'na frente', linha: 'e atravessa tudo', leque: 'em cada disparo', cadeia: 'saltando entre monstros', alvos: 'em vários alvos', zona: 'a cada golpe, por', recuo: 'em cada disparo', inv: 'em tudo no caminho', tele: 'onde você surge',
 }
-// ---- Espiritos que evoluem: cada um tem nivel proprio (h.espN[hab] = { n, x }), ganha a experiencia dos monstros que caem com ele em campo e nunca passa do nivel do heroi
+// ---- Espiritos que evoluem: todos dividem o mesmo nivel (h.espN.g = { n, x }), que sobe com os monstros que caem com qualquer um deles em campo e nunca passa do nivel do heroi
 export const NIV_FORMA = [1, 10, 30, 60], formaEsp = n => NIV_FORMA.findLastIndex(k => n >= k), forcaEsp = n => (1 + .003 * (n - 1)) * (1 + .08 * formaEsp(n))
 export const ESPIRITOS = {
   lobo: { f: ['Lobo espectral', 'Lobo da Névoa', 'Lobo Alfa', 'Lobo da Aurora'], dom: 'as mordidas acertam muito mais críticos' },
-  fatuo: { f: ['Fogo-fátuo', 'Chama Errante', 'Chama Rubra', 'Pequeno Sol'], dom: 'cada tiro explode e atinge quem está perto' },
+  fatuo: { f: ['Fogo-fátuo', 'Chama Errante', 'Chama Rubra', 'Pequeno Sol'], dom: 'a explosão alcança bem mais longe' },
   golem: { f: ['Golem guardião', 'Golem de Safira', 'Golem de Ametista', 'Golem Ancestral'], dom: 'as pancadas atordoam por um instante' },
   ave: { f: ['Bando de espíritos', 'Falcões do Vento', 'Águias Reais', 'Fênix da Alvorada'], dom: 'as bicadas deixam o alvo lento' },
   dragao: { f: ['Dragão ancestral', 'Dragão da Tormenta', 'Dragão Imperial', 'Dragão Celeste'], dom: 'o sopro alcança uma área 25% maior' },
 }
-export const tetoEsp = h => Math.min(NIVEL_MAX, h.nivel + (h.leg || 0) * LEGADO), espDe = (h, i) => h.espN?.[i] || { n: 1, x: 0 }
+export const tetoEsp = h => Math.min(NIVEL_MAX, h.nivel + (h.leg || 0) * LEGADO), espDe = h => h.espN?.g || { n: 1, x: 0 }
 export const donsEsp = (t, n) => [[30, ESPIRITOS[t].dom], [60, 'ataca 25% mais rápido']].map(([k, d]) => [k, d, n >= k])
-export function ganhaEsp(h, i, v) { // devolve quantos niveis subiu
-  const e = (h.espN ||= {})[i] ||= { n: 1, x: 0 }, T = tetoEsp(h); let up = 0; if (e.n >= T) { e.x = 0; return 0 } e.x += v; while (e.n < T && e.x >= xpPara(e.n)) { e.x -= xpPara(e.n); e.n++; up++ } if (e.n >= T) e.x = 0; return up
+export function ganhaEsp(h, v) { // devolve quantos niveis subiu
+  const e = (h.espN ||= {}).g ||= { n: 1, x: 0 }, T = tetoEsp(h); let up = 0; if (e.n >= T) { e.x = 0; return 0 } e.x += v; while (e.n < T && e.x >= xpPara(e.n)) { e.x -= xpPara(e.n); e.n++; up++ } if (e.n >= T) e.x = 0; return up
 }
 // corpo de luta do espirito no nivel n: os dons mudam alcance, efeito e ritmo
-export function lutaEsp(u, n) { const f = formaEsp(n), o = { ...u, st: { ...u.st } }; if (f > 1) { if (u.t === 'lobo') o.crit = .2; if (u.t === 'fatuo') o.r = 1.9; if (u.t === 'golem') o.st.tonto = .6; if (u.t === 'ave') o.st.lento = 1.5; if (u.t === 'dragao') o.r = u.r * 1.25 } if (f > 2) o.ritmo = u.ritmo * .8; return o }
+// todos batem em area: o alvo leva o golpe cheio e quem esta em volta, a parte de AREA_ESP
+export const AREA_ESP = { lobo: [2.4, .6], fatuo: [2, .6], golem: [2.8, 1], ave: [1.9, .5], dragao: [0, 1] }
+export function lutaEsp(u, n) { const f = formaEsp(n), [ra, sp] = AREA_ESP[u.t], o = { ...u, r: Math.max(u.r || 0, ra), sp, st: { ...u.st } }; if (f > 1) { if (u.t === 'lobo') o.crit = .2; if (u.t === 'fatuo') o.r = 2.8; if (u.t === 'golem') o.st.tonto = .6; if (u.t === 'ave') o.st.lento = 1.5; if (u.t === 'dragao') o.r = u.r * 1.25 } if (f > 2) o.ritmo = u.ritmo * .8; return o }
 // Habilidade ativa: o nivel 1 ja bate bem mais que o ataque comum e cada ponto pesa. mm = [base, por nivel] ja reequilibrado.
 const A = (nome, k, el, espera, m, o = {}) => { const mm = [m[0] * .9, m[0] * .28]; m = mm; return { nome, a: true, k, el, espera, m, ...o, d: n => o.txt ? o.txt(n, pc(m[0] + m[1] * n)) : `Causa ${pc(m[0] + m[1] * n)} do dano ${DESC[k]}${k === 'zona' ? ' ' + S(o.t) : ''}.${TX_ST(o.st || {}) ? ' ' + TX_ST(o.st).replace(/^./, c => c.toUpperCase()) + '.' : ''}` } }
 const P = (nome, p, txt) => ({ nome, p, d: n => txt(n) })
@@ -488,9 +491,9 @@ export const HAB = [[
 ], [
   // Invocacao: um espirito por vez, fica ate morrer, ser trocado ou dispensado (usar de novo). m = dano por golpe. u = o espirito
   // (q: quantos; vida: vezes a sua vida; alc: alcance; tiro: de longe; prov: chama os golpes; r: golpe em area; st: efeito)
-  E('Lobo espectral', 'natureza', 10, [.85], 0, { t: 'lobo', q: 1, vida: 2, ritmo: .95, alc: 1.5, vel: 8.5 }, v => `Para caçar um alvo forte. O lobo persegue e morde: ${v} do dano por mordida.`), E('Fogo-fátuo', 'fogo', 10, [.7], 0, { t: 'fatuo', q: 1, vida: 1.2, ritmo: 1.1, alc: 9, vel: 6.5, tiro: 1, st: { fogo: 3 } }, v => `Para lutar de longe. A chama viva atira e queima: ${v} do dano por tiro.`), P('Laço espiritual', { inv: 8 }, n => `Seu espírito causa ${n * 8}% mais dano e tem ${n * 8}% mais vida.`),
+  E('Lobo espectral', 'natureza', 10, [.85], 0, { t: 'lobo', q: 1, vida: 2, ritmo: .95, alc: 1.5, vel: 8.5 }, v => `Para caçar um alvo forte. O lobo persegue e morde: ${v} do dano, e 60% disso em quem está em volta.`), E('Fogo-fátuo', 'fogo', 10, [.7], 0, { t: 'fatuo', q: 1, vida: 1.2, ritmo: 1.1, alc: 9, vel: 6.5, tiro: 1, st: { fogo: 3 } }, v => `Para lutar de longe. A chama viva atira, e o tiro explode e queima: ${v} do dano no alvo e 60% disso em volta.`), P('Laço espiritual', { inv: 8 }, n => `Seu espírito causa ${n * 8}% mais dano e tem ${n * 8}% mais vida.`),
   E('Golem guardião', 'natureza', 10, [.6], 0, { t: 'golem', q: 1, vida: 4, ritmo: 1.6, alc: 1.7, vel: 5.4, prov: 1, r: 2.3 }, v => `Para aguentar. O golem chama os monstros e apanha no seu lugar: ${v} do dano em área.`), { nome: 'Uivo de guerra', a: true, k: 'uivo', el: 'natureza', espera: 20, t: 8, q: n => .3 + n * .08, d: n => `Por 8 s, seu espírito causa ${pc(.3 + n * .08)} mais dano e ataca 40% mais rápido. Também cura ele por inteiro.` }, P('Grimório antigo', { recarga: 4 }, n => `Habilidades recarregam ${n * 4}% mais rápido.`),
-  E('Bando de espíritos', 'natureza', 10, [.27], 0, { t: 'ave', q: 3, vida: 1, ritmo: .8, alc: 1.4, vel: 9, st: { fraco: 2.5 } }, v => `Para grupos e chefes. Três aves se espalham: ${v} do dano por bicada, e quem leva bicada bate 30% mais fraco.`), P('Vínculo vital', { vidaP: .04, invT: 10 }, n => `Mais ${n * 4}% de vida para você e ${n * 10}% para o seu espírito.`), E('Dragão ancestral', 'fogo', 60, [1.5], 25, { t: 'dragao', q: 1, vida: 5, ritmo: 1.2, alc: 7, vel: 7, tiro: 1, r: 3.2 }, v => `Um dragão toma o lugar do seu espírito por 25 s e cospe fogo em área: ${v} do dano por sopro. Depois o espírito volta.`, { ult: 1 }),
+  E('Bando de espíritos', 'natureza', 10, [.27], 0, { t: 'ave', q: 3, vida: 1, ritmo: .8, alc: 1.4, vel: 9, st: { fraco: 2.5 } }, v => `Para grupos e chefes. Três aves se espalham: ${v} do dano por bicada e metade disso em volta. Quem é atingido bate 30% mais fraco.`), P('Vínculo vital', { vidaP: .04, invT: 10 }, n => `Mais ${n * 4}% de vida para você e ${n * 10}% para o seu espírito.`), E('Dragão ancestral', 'fogo', 60, [1.5], 25, { t: 'dragao', q: 1, vida: 5, ritmo: 1.2, alc: 7, vel: 7, tiro: 1, r: 3.2 }, v => `Um dragão toma o lugar do seu espírito por 25 s e cospe fogo em área: ${v} do dano por sopro. Depois o espírito volta.`, { ult: 1 }),
   // Bencaos: valem para toda a dupla
   A('Centelha de luz', 'area', 'luz', 4, [1.6, .22], { r: 3.2, tiro: 24, curaA: .03, txt: (n, v) => `Explosão de luz: ${v} do dano. Se acertar, cura 3% da vida da dupla.` }), N('Bênção da força', 'luz', 26, 'forca', 20, n => ({ danoP: .1 + n * .035 }), n => `Toda a dupla causa ${pc(.1 + n * .035)} mais dano por 20 s.`), P('Voz sagrada', { benT: 8, regen: .3 }, n => `Suas bênçãos duram ${n * 8}% mais. Recupera ${(n * .3).toFixed(1)}% da vida por segundo.`),
   N('Passos do vento', 'vento', 26, 'passos', 18, n => ({ vel: 8 + n * 2, velAtq: 8 + n * 4, folego: 30 }), n => `Toda a dupla anda ${8 + n * 2}% e ataca ${8 + n * 4}% mais rápido por 18 s.`), N('Domo dourado', 'luz', 28, 'domo', 12, n => ({ dureza: .12 + n * .03, regen: 1 }), n => `Por 12 s, toda a dupla recebe ${pc(.12 + n * .03)} menos dano e recupera 1% da vida por segundo.`), P('Mente clara', { recarga: 4 }, n => `Habilidades recarregam ${n * 4}% mais rápido.`),
