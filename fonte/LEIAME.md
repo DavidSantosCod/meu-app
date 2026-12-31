@@ -162,3 +162,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **v55**: 18 chapéus de mago com formatos próprios (`src/chapeus.js`), encaixe em `encaixaChapeu`/`sobChapeu` (mundo3d.js). Fotos: `node t116.mjs saida.png genero angulo altura`; ícones: `node icones_chapeu.mjs`.
 - Retratos `mago_*`: mudou um chapéu? Rode `node chapeus_retrato.mjs && python3 skin/pinta_chapeu.py` e `node icones_chapeu.mjs` (o `skin/pinta_mago.py` antigo só empresta funções).
 - **v56**: chapéu do mago/evocador sem conjunto em `simples()` (`BASE`, src/chapeus.js). Fotos: `node t117.mjs saida.png`.
+- **v57**: `irCasa()` (main.js), placa da casa em `rotulos`, taverna em `U_(-12, 24)`, raposa de início (`atualizar`), pet com `ALCANCE_PET` 14 e `BOCA_PET`, botão `.ptb` no inventário. Teste: `t118.mjs`, `t119.mjs`.

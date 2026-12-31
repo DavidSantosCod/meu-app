@@ -32,7 +32,7 @@ function arrumaVila(pecas, blocos, seg, moedas, ninhos) {
   const move = (x, z, n) => { for (const p of pecas) if (perto(p[1], p[3], x, z)) { p[1] = n[0]; p[3] = n[1]; if (n[2] != null) p[4] = n[2] } for (const b of blocos) if (perto(b[0], b[1], x, z)) { b[0] = n[0]; b[1] = n[1] } for (const s of seg) if (perto(s.x, s.z, x, z)) { s.x = n[0]; s.z = n[1] } for (const m of moedas) if (perto(m[0], m[1], x, z)) { m[0] = n[0]; m[1] = n[1] } }
   const tira = (x, z) => { for (const [l, i, k] of [[pecas, 1, 3], [blocos, 0, 1]]) for (let q = l.length - 1; q >= 0; q--) if (perto(l[q][i], l[q][k], x, z)) l.splice(q, 1) }
   tira(-11, 2.2) // o mercado antigo repetia a barraca do Seu Bento
-  move(-12, 9, U_(18, 18.6)); move(-20.5, 12, U_(-24.4, -5.4)); move(-5.8, 6.8, [...U_(0, 13.6), .785]) // taverna, casa azul, poco
+  move(-12, 9, U_(-12, 24)); move(-20.5, 12, U_(-24.4, -5.4)); move(-5.8, 6.8, [...U_(0, 13.6), .785]) // taverna (longe da casa do heroi, para nao tapar a porta), casa azul, poco
   move(-4.6, .4, U_(0, 0)); move(-3.4, -3.4, U_(-3.2, -9)); move(1.8, 4.2, U_(10, 8)); move(4.8, 1.4, U_(12.4, 8)) // pedra de viagem, placa das pedras, mural e rumores
   move(-5.6, 12.4, U_(-15.6, 8.6)); move(12.6, -8.4, U_(14.4, 1.8)); move(-13.6, 5.4, U_(-20.6, 1.4)); move(1.6, 10.6, U_(-14.8, 12)); move(7.6, -11.4, U_(14.6, -9.4)); move(-15.6, 11.6, U_(21.6, 15.6)); move(-14.6, 5, U_(-13.7, -8.2)); move(-3.8, -11.8, U_(4.4, -11)) // menires, barris e a moeda
   // o trigo e as cercas dao lugar a rua do moinho

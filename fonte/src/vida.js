@@ -1,6 +1,6 @@
 // O que da vida ao mundo: cargas de alma, dupla, pets, casa, torre, chefe da semana e historia. X = o que o main.js empresta.
 import * as T from 'three'
-import { TEMAS, DESAFIO, desafioSemana, setDaSemana, nivelPeca, pecaDeSet, nomeItem, eProva, nomeProva, concluirProva, ESPEC, PETS, ALCANCE_PET, PLANTAS, CARGAS, SETS, MATERIAIS, REGIOES, HISTORIA, MONSTROS, CLASSES, OCULTOS, NPCS, ATOS, FIM, CASA, SEMANA, FINAL, TORRE, eTorre, eEspecial, atoDe, chefeSemana, semanaDe, faltaSemana, premioTorre, partidasTorre, nivelTorre, SECRETAS, temaDe, atributos, historiaDe } from './dados.js'
+import { TEMAS, DESAFIO, desafioSemana, setDaSemana, nivelPeca, pecaDeSet, nomeItem, eProva, nomeProva, concluirProva, ESPEC, PETS, ALCANCE_PET, BOCA_PET, PLANTAS, CARGAS, SETS, MATERIAIS, REGIOES, HISTORIA, MONSTROS, CLASSES, OCULTOS, NPCS, ATOS, FIM, CASA, SEMANA, FINAL, TORRE, eTorre, eEspecial, atoDe, chefeSemana, semanaDe, faltaSemana, premioTorre, partidasTorre, nivelTorre, SECRETAS, temaDe, atributos, historiaDe } from './dados.js'
 import { Pet, trofeu, Heroi, feito, skinDe, P, Luz, chaoBrilho } from './mundo3d.js'
 import { mover } from './mapa.js'
 import { $, el, aviso, feed, spr, sprMat, janela, fecharJanela, semJanela, esc, LIMITE } from './ui.js'
@@ -18,11 +18,11 @@ export function criarVida(X) {
   function passoPet(o, dono, tipo, dt, meu) { // o: guarda o pet; dono: {x,z,r}
     if (o.pet?.tipo !== tipo) { if (o.pet) X.cena.remove(o.pet.raiz); o.pet = null; if (!PETS[tipo]) return; o.pet = new Pet(tipo); X.cena.add(o.pet.raiz) } const p = o.pet; if (!p) return; p.raiz.visible = dono.visivel !== false
     const j = J(); let a = null, md = ALCANCE_PET; if (dono.visivel !== false) for (const l of j.loot.values()) { if (l.t < .7 || l.ped > j.t || (l.item && meu && j.h.itens.length >= LIMITE)) continue; const d = Math.hypot(l.x - dono.x, l.z - dono.z); if (d < md) { md = d; a = l } }
-    const s = Math.sin(dono.r), c = Math.cos(dono.r); p.passo(dt, a ? [a.x, a.z, .25] : [dono.x - s * 1.1 + c * 1.1, dono.z - c * 1.1 - s * 1.1, .7, dono.x, dono.z], (x, z, dx, dz) => mover(X.mapa, x, z, dx, dz, .2))
-    if (a && meu && Math.hypot(p.x - a.x, p.z - a.z) < .8) { a.ped = j.t + 1; p.fest = .5; j.enviar({ t: 'pegar', id: a.id }) }
+    const s = Math.sin(dono.r), c = Math.cos(dono.r); p.passo(dt, a ? [a.x, a.z, .25] : [dono.x - s * 1.1 + c * 1.1, dono.z - c * 1.1 - s * 1.1, .7, dono.x, dono.z], (x, z, dx, dz) => mover(X.mapa, x, z, dx, dz, .2), a ? 1.6 : 1)
+    if (a && meu && Math.hypot(p.x - a.x, p.z - a.z) < .8) { p.fest = .5; let vaga = LIMITE - j.h.itens.length; for (const l of j.loot.values()) if (l.t > .5 && !(l.ped > j.t) && Math.hypot(p.x - l.x, p.z - l.z) < BOCA_PET && !(l.item && vaga-- <= 0)) { l.ped = j.t + 1; j.enviar({ t: 'pegar', id: l.id }) } }
   }
   const largaPet = o => { if (o?.pet) { X.cena.remove(o.pet.raiz); o.pet = null } }
-  function ganharPet(k) { const H = h(); if (H.pets[k]) return; H.pets[k] = 1; const D = PETS[k]; if (!H.pet) H.pet = k; tocar('segredo'); aviso(`${D.apelido} agora é da família!`, 1); aviso('Escolha quem te acompanha no quintal de casa.'); J().visN = 1; mandarCasa(); sujou() }
+  function ganharPet(k) { const H = h(); if (H.pets[k]) return; H.pets[k] = 1; const D = PETS[k]; if (!H.pet) H.pet = k; tocar('segredo'); aviso(`${D.apelido} agora é da família!`, 1); aviso('Para trocar de pet: Inventário, botão Pets.'); J().visN = 1; mandarCasa(); sujou() }
   // ------------------------------------------------ casa
   const minhaCasa = () => { const H = h(); return { trof: H.trof, setv: Object.keys(H.setv), torre: Math.max(H.torre.s, H.torre.d), manq: H.manq || {}, horta: H.horta, pets: Object.keys(H.pets) } }
   function mandarCasa() { const j = J(); if (!j) return; (j.casas ||= new Map()).set(j.id, { nome: j.h.nome, d: minhaCasa() }); j.enviar({ t: 'casa', d: minhaCasa() }); if (j.zona === CASA) montarCasa() }
@@ -53,7 +53,7 @@ export function criarVida(X) {
   }
   function regado(m) { const H = h(), v = H.horta[m.k]; if (!v || v.ag) return; v.ag = 1; aviso(`${m.nome} regou a sua horta.`); mandarCasa(); sujou() }
   function janelaPets() {
-    const H = h(), d = janela('<div class="corpo rol"><p class="nota">O pet corre atrás do que cai no chão, perto de você.</p><div class="lojas"></div></div>', 'Pets da casa', 'larga baixa'), L = d.querySelector('.lojas')
+    const H = h(), d = janela('<div class="corpo rol"><p class="nota"><b>Todo pet pega o loot sozinho.</b> Ele corre atrás do ouro, dos materiais e dos itens que caem perto de você. Cada um dá um bônus diferente, e só um acompanha por vez. Com a mochila cheia, ele deixa os itens no chão.</p><div class="lojas"></div></div>', 'Pets da casa', 'larga baixa'), L = d.querySelector('.lojas')
     const pinta = () => { L.innerHTML = ''; for (const [k, D] of Object.entries(PETS)) { const tem = H.pets[k], com = H.pet === k, o = el(`<div class="rec ${tem ? '' : 'trava'}">${spr('itens3', D.i)}<div><b>${tem ? D.apelido + ', ' + D.nome.toLowerCase() : D.nome}</b><small>${tem ? D.bd : D.como}</small></div><button class="bt p ${com ? 'amarelo' : ''}">${tem ? com ? 'Deixar em casa' : 'Levar' : D.preco ? D.preco : k === 'raposa' ? 'Adotar' : 'Ainda não'}</button></div>`), b = o.querySelector('.bt'); b.disabled = !tem && k !== 'raposa' && !(D.preco && H.ouro >= D.preco); b.onclick = () => { if (tem) { H.pet = com ? null : k; J().visN = 1; tocar('item'); mandarCasa(); sujou() } else { if (D.preco) H.ouro -= D.preco; ganharPet(k); H.pet = k } pinta() }; L.append(o) } }; pinta()
   }
   function janelaManq(k) {
@@ -121,5 +121,5 @@ export function criarVida(X) {
     else if (t === 'luzI') aviso('As sombras vieram buscar a luz!', 1); else if (t === 'luzF') aviso('A lanterna esfriou. Fique perto dela até o fim.'); else if (t === 'luz') luzAcesa(a, b, c); else return false
     return true
   }
-  return { gastar, trocarCarga, pintaCarga, passoPet, largaPet, ganharPet, mandarCasa, casaChegou, montarCasa, passoCasa, acaoCasa, agirCasa, regado, janelaTorre, conto, mostrarAto, conferir, falaHist, lanterna, chama, passoDupla, golpeDupla, porPorta, abrirPorta, amigoVivo, evento }
+  return { gastar, trocarCarga, pintaCarga, passoPet, largaPet, ganharPet, mandarCasa, casaChegou, montarCasa, passoCasa, acaoCasa, agirCasa, regado, janelaPets, janelaTorre, conto, mostrarAto, conferir, falaHist, lanterna, chama, passoDupla, golpeDupla, porPorta, abrirPorta, amigoVivo, evento }
 }

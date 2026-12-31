@@ -301,7 +301,7 @@ export function atualizar(h) {
   }
   if (!h.leg && (h.cls.length !== 1 || h.cls[0] !== h.classe)) consertaClasse(h)
   h.bau ||= []; h.mq ||= {}; h.arm ||= {}; h.setv ||= {}; if (h.grade32 !== 1) { h.grade32 = 1; for (const i of [...h.itens, ...h.bau, ...Object.values(h.equip)]) arrumaGrade(i); delete h.loja }
-  h.luz ||= {}; h.pets ||= {}; h.torre ||= { s: 0, d: 0 }; h.trof ||= {}; h.horta ||= []; h.ss ??= 1
+  h.luz ||= {}; h.pets ||= {}; if (!h.pets.raposa) { if (!Object.keys(h.pets).length) h.pet = 'raposa'; h.pets.raposa = 1; h.petNovo = 1 } /* a primeira companheira ja vem junto */; h.torre ||= { s: 0, d: 0 }; h.trof ||= {}; h.horta ||= []; h.ss ??= 1
   if (!h.trofOk) { h.trofOk = 1; for (const [k, m] of Object.entries({ rei: 'coroa', matriarca: 'coracao', colosso: 'nucleo', ceifador: 'foice', guardiao: 'mascara' })) if (h.mat[m] || (h.hist || 0) > HISTORIA.findIndex(s => s.a === k)) h.trof[k] = 1; for (const e of Object.keys(SETS)) if (setInteiro(h) === e) h.setv[e] = 1 }
   h.pt ??= Math.max(h.nivel, gastos(h)); if (h.custo30 !== 1) { h.custo30 = 1; if (gastos(h) > h.pt) { refazer(h); h.mudou30 = 1 } } // habilidades ficaram mais caras: quem passou da conta recebe tudo de volta
   if (h.provaV !== 1) { h.provaV = 1; if (h.prova && !h.prova.sub) delete h.prova; for (const c in h.esp) if (h.esp[c].length > 1) { h.esp[c] = [h.esp[c].slice().sort((x, y) => naArvore(h, c, y) - naArvore(h, c, x))[0]]; h.mudou31 = 1 } } // missoes novas: arvores extras pedem a missao; o que ja foi aprendido continua valendo

@@ -5,13 +5,13 @@ export const eTorre = z => z > TORRE, eEspecial = z => z >= CASA, eSecreta = z =
 export const CARGAS = { 1: { mat: 'carga', mult: 1.5, cor: '#8fdcff' }, 2: { mat: 'carga_b', mult: 2, cor: '#ffe28a' } }
 // ---------------- pets. b: bonus pequeno enquanto acompanha; jeito: como anda
 export const PETS = {
-  raposa: { nome: 'Raposa', apelido: 'Faísca', i: 4, jeito: 'pata', cor: '#ff9a4a', b: { vel: 4 }, bd: '+4% de velocidade', como: 'Espera por você dentro da casa.', vel: 9.5 },
-  gato: { nome: 'Gato', apelido: 'Cinza', i: 5, jeito: 'pata', cor: '#c8ccdc', b: { crit: 3 }, bd: '+3% de crítico', como: 'Custa 1500 de ouro em peixe. Compre dentro da casa.', preco: 1500, vel: 9.5 },
+  raposa: { nome: 'Raposa', apelido: 'Faísca', i: 4, jeito: 'pata', cor: '#ff9a4a', b: { vel: 4 }, bd: '+4% de velocidade', como: 'Já é sua desde o começo.', vel: 9.5 },
+  gato: { nome: 'Gato', apelido: 'Cinza', i: 5, jeito: 'pata', cor: '#c8ccdc', b: { crit: 3 }, bd: '+3% de crítico', como: 'Custa 1500 de ouro em peixe. Compre aqui mesmo.', preco: 1500, vel: 9.5 },
   gosminha: { nome: 'Gosminha', apelido: 'Pudim', i: 8, jeito: 'pula', cor: '#59d4ff', b: { regen: .4 }, bd: 'recupera vida aos poucos', como: 'Complete as três missões do dia em 3 dias.', vel: 8.6 },
   coruja: { nome: 'Coruja', apelido: 'Lua', i: 6, jeito: 'voa', cor: '#b69ae6', b: { recarga: 5 }, bd: '5% menos recarga', como: 'Mora no andar 10 da Torre sem Fim.', vel: 10.5 },
   dragao: { nome: 'Dragãozinho', apelido: 'Brasa', i: 7, jeito: 'voa', cor: '#ff7a4a', b: { danoP: .05 }, bd: '+5% de dano', como: 'Nasce do ovo do chefe da semana: vença 2 semanas.', vel: 10 },
 }
-export const ALCANCE_PET = 9
+export const ALCANCE_PET = 14, BOCA_PET = 1.9 // ate onde o pet vai buscar, contando do dono, e o que ele junta de uma vez
 // ---------------- horta: tempo em minutos
 export const PLANTAS = {
   erva: { nome: 'Erva rosa', ouro: 20, min: 20, da: { erva: 4 }, m: 'coleta/erva' }, erva_fria: { nome: 'Erva fria', ouro: 45, min: 45, da: { erva_fria: 4 }, m: 'coleta/erva_fria' },

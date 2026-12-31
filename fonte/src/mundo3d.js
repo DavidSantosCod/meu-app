@@ -508,9 +508,9 @@ export class Pet {
     this.tipo = tipo; const D = PETS[tipo]; this.d = D; this.raiz = new T.Group(); this.corpo = new T.Group(); this.pt = {}; for (const p of ['corpo', 'cabeca', 'rabo', 'pata_a', 'pata_b', 'asa_e', 'asa_d']) if (feitos[`pet/${tipo}_${p}`]) this.corpo.add(this.pt[p] = feito(`pet/${tipo}_${p}`)); this.corpo.scale.setScalar(1.25); this.raiz.add(this.corpo); this.x = null; this.r = 0; this.t = Math.random() * 9; this.v = 0; this.fest = 0
   }
   // alvo: [x, z, perto]; entra andando ate la
-  passo(dt, alvo, m) {
+  passo(dt, alvo, m, pressa = 1) {
     this.t += dt; const [tx, tz, perto = 1.5, fx, fz] = alvo; if (this.x == null || Math.hypot(tx - this.x, tz - this.z) > 26) { this.x = tx + 1; this.z = tz + .6 }
-    const dx = tx - this.x, dz = tz - this.z, L = Math.hypot(dx, dz), quer = L > perto ? Math.min(this.d.vel * (L > 7 ? 1.5 : 1), (L - perto) * 6 + 1.2) : 0; this.v += (quer - this.v) * Math.min(1, dt * 9)
+    const dx = tx - this.x, dz = tz - this.z, L = Math.hypot(dx, dz), quer = L > perto ? Math.min(this.d.vel * pressa * (L > 7 ? 1.5 : 1), (L - perto) * 6 + 1.2) : 0; this.v += (quer - this.v) * Math.min(1, dt * 9)
     if (this.v > .15 && L > .05) { const px = dx / L * this.v * dt, pz = dz / L * this.v * dt; if (this.d.jeito === 'voa' || !m) { this.x += px; this.z += pz } else { const [a, b] = m(this.x, this.z, px, pz); if (Math.hypot(a - this.x, b - this.z) < this.v * dt * .25) this.preso = (this.preso || 0) + dt; else this.preso = 0; this.x = a; this.z = b; if (this.preso > .8) { this.x = tx; this.z = tz; this.preso = 0 } } }
     const olha = this.v > .3 ? Math.atan2(dx, dz) : fx != null ? Math.atan2(fx - this.x, fz - this.z) : this.r; let d = (olha - this.r) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; this.r += d * Math.min(1, dt * 9)
     const an = Math.min(1, this.v / 3), t = this.t, c = this.corpo, p = this.pt, je = this.d.jeito; this.fest = Math.max(0, this.fest - dt); c.position.y = this.fest ? Math.abs(Math.sin(t * 11)) * .3 : 0; c.rotation.set(0, 0, 0)

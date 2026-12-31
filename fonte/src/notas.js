@@ -1,6 +1,12 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 57, data: '31/12/2026', titulo: 'Casa e pets fáceis de achar', itens: [
+    'A sua casa fica na vila, no lado leste da praça, com telhado vermelho e um coração na porta. É de vocês desde o começo, sem comprar nada. Agora ela tem placa com nome, e a taverna que tapava a porta mudou de lugar.',
+    'Ir para casa: botão novo no Mapa e nos Ajustes, de qualquer lugar do mundo de fora. Ao sair, você volta para onde estava.',
+    'A raposa Faísca agora já vem com você. Todo pet pega sozinho o loot que cai no chão.',
+    'Os pets vão buscar mais longe, correm mais e juntam tudo o que está perto de uma vez.',
+    'Botão de Pets no Inventário, para ver, comprar e trocar sem ir até em casa.'] },
   { v: 56, data: '31/12/2026', titulo: 'Chapéu do mago e do evocador', itens: [
     'O chapéu de quem ainda não tem conjunto foi refeito igual ao do retrato: ponta dobrada, aba com fio dourado, fita de couro e fivela grande. Azul para o mago, roxo para o evocador.',
     'Ele também assenta na testa, na medida da cabeça.'] },

@@ -337,3 +337,8 @@ body:has(#evento:not([hidden])):not(:has(.destaque)) #avisos{top:19%}body.toque:
 #rotulos .es { font-size: .8rem; color: #c8ffe6; opacity: .9 }
 /* quatro botoes de organizar cabem na tela pequena */
 @media (max-height: 500px), (max-width: 1180px) { .ord span { display: none } .ord button { padding: .22rem .2rem .28rem; min-width: 0; font-size: .82rem } }
+
+/* pets no inventario e atalho de casa no mapa */
+.ptb { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: .2rem; padding: .1rem .55rem .1rem .2rem; border-radius: 1rem; background: #fff3d6; border: .13rem solid #c99a55; font-weight: 700; font-size: .85rem; z-index: 2 }
+.ptb[hidden] { display: none } .ptb .spr { width: 1.7rem; height: 1.7rem }
+.abas .pracasa { margin-left: auto; flex: none }
