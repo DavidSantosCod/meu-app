@@ -342,3 +342,11 @@ body:has(#evento:not([hidden])):not(:has(.destaque)) #avisos{top:19%}body.toque:
 .ptb { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: .2rem; padding: .1rem .55rem .1rem .2rem; border-radius: 1rem; background: #fff3d6; border: .13rem solid #c99a55; font-weight: 700; font-size: .85rem; z-index: 2 }
 .ptb[hidden] { display: none } .ptb .spr { width: 1.7rem; height: 1.7rem }
 .abas .pracasa { margin-left: auto; flex: none }
+
+/* pilha de pecas iguais */
+.fig .pqt { position: absolute; left: -.1rem; bottom: -.1rem; min-width: 1.35rem; padding: 0 .25rem; border-radius: 1rem; background: #4a2c17; color: #ffe9b8; border: .1rem solid #ffd27a; font-size: .78rem; line-height: 1.1rem; text-align: center; z-index: 2 }
+.fig.pilha::before { content: ''; position: absolute; inset: .18rem -.2rem -.2rem .18rem; border-radius: inherit; background: var(--c); opacity: .55; z-index: -1 }
+.pilhas { background: #f6e3b8; border-radius: .7rem; padding: .3rem .4rem } .pilhas b { font-size: .9rem }
+.pilhas div { display: flex; flex-wrap: wrap; gap: .25rem; max-height: 5.4rem; overflow-y: auto }
+.pilhas button { padding: .1rem .5rem; border-radius: 1rem; background: #fff8e6; border: .1rem solid #c99a55; font-size: .82rem; font-weight: 700 } .pilhas button.on { background: #58ae46; color: #fff; border-color: #2f7a24 }
+.fig.pilha u { left: 1.5rem }

@@ -170,6 +170,12 @@ const nominal = i => (TIPOS[i.tipo].base + TIPOS[i.tipo].porNivel * i.nivel) * R
 export const poder = i => { const n = i.mais || 0; return Math.round(potencia(i.q, i.nivel) * 10 * sorteio(i) * (1 + n * .08 + Math.max(0, n - 6) * .05) * (1 + (i.extra || []).length * .04 + (i.el ? .05 * i.el.n : 0) + (i.pod ? .15 : 0))) }
 // ---------------- fusao: 3 da mesma peca, do mesmo conjunto (linha) e raridade. A mais forte evolui e gasta duas iguais; nome, visual, nivel, bonus e encanto dela ficam
 export const LIMITE_BAU = 240
+// Pilhas: pecas iguais (tipo, conjunto, classe, raridade, encanto e elemento) dividem um espaco so. A mais forte fica em cima
+export const MAX_PILHA = 50, chavePilha = i => [i.tipo, i.est || 'base', i.classe, i.q, i.set || '', i.tipo === 'arma' ? formaDe(i) : '', i.mais || 0, i.el ? i.el.t + i.el.n : ''].join()
+export function pilhas(l) { const m = new Map(), o = []; for (const i of l) { const k = chavePilha(i); let p = m.get(k); if (!p || p.length >= MAX_PILHA) { m.set(k, p = []); o.push(p) } p.push(i) } for (const p of o) if (p.length > 1) p.sort((a, b) => poder(b) - poder(a)); return o }
+export function espacos(l) { const m = {}; let n = 0; for (const i of l) { const k = chavePilha(i); m[k] = (m[k] || 0) + 1; if (m[k] % MAX_PILHA === 1) n++ } return n }
+export const temVaga = (l, novos, lim) => l.length + novos.length <= lim || espacos([...l, ...novos]) <= lim
+export function queCabem(l, novos, lim) { if (temVaga(l, novos, lim)) return novos; const o = []; for (const i of novos) if (espacos([...l, ...o, i]) <= lim) o.push(i); return o }
 export const proxQ = i => i.q >= 5 ? null : i.q === 3 && /anel|amuleto/.test(i.tipo) ? 5 : i.q + 1
 export const custoFusao = i => ({ ouro: Math.round([40, 120, 350, 900, 2400][i.q] * (1 + i.nivel * .05) / 5) * 5, mat: i.q === 3 ? { estrela: proxQ(i) === 5 ? 3 : 1 } : i.q === 4 ? { estrela: 3 } : {} })
 export function gruposFusao(h, q) {

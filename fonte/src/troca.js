@@ -1,5 +1,5 @@
 // Troca de itens, materiais e ouro entre dois jogadores.
-import { MATERIAIS } from './dados.js'
+import { temVaga, MATERIAIS } from './dados.js'
 import { $, el, esc, janela, fecharJanela, quandoFechar, abas, detalhe, figura, sprMat, rosto, aviso, LIMITE } from './ui.js'
 let T = null, G = null, tm
 const enviar = m => G.J()?.enviar({ t: 'troca', ...m }), nada = () => ({ itens: [], ouro: 0, mat: {} }), h = () => G.J().h
@@ -32,6 +32,6 @@ function pinta() {
     if (!T.aba) for (const i of H.itens) { if (M.itens.includes(i)) continue; const s = el(`<button class="slot" aria-label="${esc(i.nome)}"></button>`); s.append(figura(i)); s.onclick = () => { if (M.itens.length >= 12) return aviso('No máximo 12 itens por troca.'); M.itens.push(i); muda() }; g.append(s) }
     else for (const k in MATERIAIS) { const n = (H.mat[k] || 0) - (M.mat[k] || 0); if (n < 1) continue; const s = el(`<button class="slot" aria-label="${MATERIAIS[k].nome}">${sprMat(k, 'g')}<small class="qt">${n}</small></button>`); s.onclick = () => { M.mat[k] = (M.mat[k] || 0) + 1; muda() }; g.append(s) }
     if (!g.children.length) g.append(el('<p class="nota">Nada aqui para oferecer.</p>')); r.append(g); g.scrollTop = rol }
-  const cabe = H.itens.length - M.itens.length + D.itens.length <= LIMITE, vazio = !M.itens.length && !M.ouro && !Object.keys(M.mat).length && !D.itens.length && !D.ouro && !Object.keys(D.mat).length, b = el(`<button class="bt">${T.ok ? 'Esperando ' + esc(T.nome) : 'Confirmar troca'}</button>`); b.disabled = !cabe || vazio || T.ok; b.onclick = () => { T.ok = 1; pinta(); enviar({ a: 'ok', v: T.v, dele: T.vd }) }
+  const cabe = temVaga(H.itens.filter(i => !M.itens.includes(i)), D.itens, LIMITE), vazio = !M.itens.length && !M.ouro && !Object.keys(M.mat).length && !D.itens.length && !D.ouro && !Object.keys(D.mat).length, b = el(`<button class="bt">${T.ok ? 'Esperando ' + esc(T.nome) : 'Confirmar troca'}</button>`); b.disabled = !cabe || vazio || T.ok; b.onclick = () => { T.ok = 1; pinta(); enviar({ a: 'ok', v: T.v, dele: T.vd }) }
   r.append(el(`<p class="nota">${cabe ? 'Se alguém mudar a oferta, os dois confirmam de novo.' : 'Sua mochila não tem espaço para receber tudo.'}</p>`), b)
 }

@@ -1,6 +1,6 @@
 // O que da vida ao mundo: cargas de alma, dupla, pets, casa, torre, chefe da semana e historia. X = o que o main.js empresta.
 import * as T from 'three'
-import { TEMAS, DESAFIO, desafioSemana, setDaSemana, nivelPeca, pecaDeSet, nomeItem, eProva, nomeProva, concluirProva, ESPEC, PETS, ALCANCE_PET, BOCA_PET, PLANTAS, CARGAS, SETS, MATERIAIS, REGIOES, HISTORIA, MONSTROS, CLASSES, OCULTOS, NPCS, ATOS, FIM, CASA, SEMANA, FINAL, TORRE, eTorre, eEspecial, atoDe, chefeSemana, semanaDe, faltaSemana, premioTorre, partidasTorre, nivelTorre, SECRETAS, temaDe, atributos, historiaDe } from './dados.js'
+import { temVaga, TEMAS, DESAFIO, desafioSemana, setDaSemana, nivelPeca, pecaDeSet, nomeItem, eProva, nomeProva, concluirProva, ESPEC, PETS, ALCANCE_PET, BOCA_PET, PLANTAS, CARGAS, SETS, MATERIAIS, REGIOES, HISTORIA, MONSTROS, CLASSES, OCULTOS, NPCS, ATOS, FIM, CASA, SEMANA, FINAL, TORRE, eTorre, eEspecial, atoDe, chefeSemana, semanaDe, faltaSemana, premioTorre, partidasTorre, nivelTorre, SECRETAS, temaDe, atributos, historiaDe } from './dados.js'
 import { Pet, trofeu, Heroi, feito, skinDe, P, Luz, chaoBrilho } from './mundo3d.js'
 import { mover } from './mapa.js'
 import { $, el, aviso, feed, spr, sprMat, janela, fecharJanela, semJanela, esc, LIMITE } from './ui.js'
@@ -17,9 +17,9 @@ export function criarVida(X) {
   // ------------------------------------------------ pets
   function passoPet(o, dono, tipo, dt, meu) { // o: guarda o pet; dono: {x,z,r}
     if (o.pet?.tipo !== tipo) { if (o.pet) X.cena.remove(o.pet.raiz); o.pet = null; if (!PETS[tipo]) return; o.pet = new Pet(tipo); X.cena.add(o.pet.raiz) } const p = o.pet; if (!p) return; p.raiz.visible = dono.visivel !== false
-    const j = J(); let a = null, md = ALCANCE_PET; if (dono.visivel !== false) for (const l of j.loot.values()) { if (l.t < .7 || l.ped > j.t || (l.item && meu && j.h.itens.length >= LIMITE)) continue; const d = Math.hypot(l.x - dono.x, l.z - dono.z); if (d < md) { md = d; a = l } }
+    const j = J(); let a = null, md = ALCANCE_PET; if (dono.visivel !== false) for (const l of j.loot.values()) { if (l.t < .7 || l.ped > j.t || (l.item && meu && !temVaga(j.h.itens, [l.item], LIMITE))) continue; const d = Math.hypot(l.x - dono.x, l.z - dono.z); if (d < md) { md = d; a = l } }
     const s = Math.sin(dono.r), c = Math.cos(dono.r); p.passo(dt, a ? [a.x, a.z, .25] : [dono.x - s * 1.1 + c * 1.1, dono.z - c * 1.1 - s * 1.1, .7, dono.x, dono.z], (x, z, dx, dz) => mover(X.mapa, x, z, dx, dz, .2), a ? 1.6 : 1)
-    if (a && meu && Math.hypot(p.x - a.x, p.z - a.z) < .8) { p.fest = .5; let vaga = LIMITE - j.h.itens.length; for (const l of j.loot.values()) if (l.t > .5 && !(l.ped > j.t) && Math.hypot(p.x - l.x, p.z - l.z) < BOCA_PET && !(l.item && vaga-- <= 0)) { l.ped = j.t + 1; j.enviar({ t: 'pegar', id: l.id }) } }
+    if (a && meu && Math.hypot(p.x - a.x, p.z - a.z) < .8) { p.fest = .5; const vem = []; for (const l of j.loot.values()) if (l.t > .5 && !(l.ped > j.t) && Math.hypot(p.x - l.x, p.z - l.z) < BOCA_PET && (!l.item || temVaga(j.h.itens, [...vem, l.item], LIMITE))) { if (l.item) vem.push(l.item); l.ped = j.t + 1; j.enviar({ t: 'pegar', id: l.id }) } }
   }
   const largaPet = o => { if (o?.pet) { X.cena.remove(o.pet.raiz); o.pet = null } }
   function ganharPet(k) { const H = h(); if (H.pets[k]) return; H.pets[k] = 1; const D = PETS[k]; if (!H.pet) H.pet = k; tocar('segredo'); aviso(`${D.apelido} agora é da família!`, 1); aviso('Para trocar de pet: Inventário, botão Pets.'); J().visN = 1; mandarCasa(); sujou() }

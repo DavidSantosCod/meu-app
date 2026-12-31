@@ -1,6 +1,11 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 58, data: '31/12/2026', titulo: 'Peças iguais empilhadas', itens: [
+    'Peças iguais agora ficam uma em cima da outra, em um espaço só, na mochila e no baú. O número mostra quantas tem, e a mais forte fica em cima.',
+    'O limite de 120 da mochila e de 240 do baú passou a contar pilhas, então cabe muito mais.',
+    'Toque na pilha para escolher qual das peças usar, vender ou desmontar. No baú, a pilha inteira muda de lado de uma vez.',
+    'Peças com encanto ou elemento diferentes ficam em pilhas separadas, para não se misturarem.'] },
   { v: 57, data: '31/12/2026', titulo: 'Casa e pets fáceis de achar', itens: [
     'A sua casa fica na vila, no lado leste da praça, com telhado vermelho e um coração na porta. É de vocês desde o começo, sem comprar nada. Agora ela tem placa com nome, e a taverna que tapava a porta mudou de lugar.',
     'Ir para casa: botão novo no Mapa e nos Ajustes, de qualquer lugar do mundo de fora. Ao sair, você volta para onde estava.',
