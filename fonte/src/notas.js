@@ -1,6 +1,10 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 60, data: '31/12/2026', titulo: 'Forja mítica organizada', itens: [
+    'As receitas míticas agora vêm separadas por conjunto, com o nome em cima, dos mais fortes para os mais fracos.',
+    'Filtro por grade (S, A, B, C) e botão para mostrar só as receitas que você já sabe.',
+    'Contorno verde: já dá para forjar agora. ✔: você já tem uma peça mítica dessas.'] },
   { v: 59, data: '31/12/2026', titulo: 'Baú gigante', itens: [
     'O baú agora tem 1.000 espaços, e cada espaço guarda uma pilha de peças iguais.',
     'Encantamento e fusão enxergam também o que está no baú. Não precisa mais tirar a peça de lá.',
