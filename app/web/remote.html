@@ -39,6 +39,7 @@ h3{margin:16px 2px 8px;font-size:13px;letter-spacing:.12em;color:var(--mute);tex
 html.offline header{background:#5a1f1f}
 .mu{color:var(--mute);font-size:14px}
 button.p,button.on,button.w{color:#fff}
+#tela{width:100%;background:#2f6fb5;color:#fff;padding:15px}.card.now img{display:block;width:100%;border-radius:8px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -50,6 +51,7 @@ button.p,button.on,button.w{color:#fff}
 <div id="toast"></div>
 <div id="pin"><h2>Senha do controle</h2><p class="mu">Aparece no computador da projeção, em “Celular e telas”.</p><input id="pinv" inputmode="numeric" maxlength="8" autocomplete="off"><button class="p" id="pinok">Entrar</button></div>
 <script src="/client.js"></script>
+<script src="/present.js"></script>
 <script>
 (function () {
   'use strict';
@@ -77,8 +79,9 @@ button.p,button.on,button.w{color:#fff}
     $('title').textContent = ppt ? (S.ppt.kind === 'stream' ? '' : 'PPT: ') + S.ppt.file : deck ? deck.title : 'Nada na tela';
     $('sub').textContent = ppt ? S.ppt.kind === 'stream' ? S.ppt.playing ? 'tocando' : 'pausado' : 'slide ' + S.ppt.slide + ' de ' + S.ppt.total : deck ? (S.intro ? 'só o fundo, toque em ▶ para a letra' : (S.index + 1) + ' de ' + deck.slides.length) + ' · ' + ({ show: 'no ar', clear: 'sem letra', black: 'tela preta', hide: 'escondido' }[S.mode]) : 'escolha algo no roteiro';
     if (tab === 'c') {
-      h += '<div class="card now"><small>AGORA</small>' + esc(ppt ? S.ppt.kind === 'stream' ? S.ppt.file : 'Slide ' + S.ppt.slide + ' de ' + S.ppt.total : cur ? (cur.footer ? cur.footer.split('  ·')[0] + '\n' : '') + slideText(cur) : '—') + '</div>';
+      h += '<div class="card now"><small>AGORA</small>' + (ppt && S.ppt.kind !== 'stream' && S.ppt.thumbs >= S.ppt.slide && S.ppt.slide ? Present.img(S.ppt.slide) : '') + esc(ppt ? S.ppt.kind === 'stream' ? S.ppt.file : 'Slide ' + S.ppt.slide + ' de ' + S.ppt.total : cur ? (cur.footer ? cur.footer.split('  ·')[0] + '\n' : '') + slideText(cur) : '—') + '</div>';
       if (!ppt) h += '<div class="card next"><small>A SEGUIR</small>' + esc(nxt ? slideText(nxt) : '—') + '</div>';
+      if (S.ppt.active && S.ppt.kind !== 'stream' || deck) h += '<div class="row"><button id="tela">⛶ Passar em tela cheia</button></div>';
       h += '<div class="row big"><button data-cmd="prev">◀</button><button class="p" data-cmd="next">▶</button></div>' + (deck && !ppt && deck.slides.some(function (x) { return x.chorus; }) ? '<div class="row"><button data-cmd="chorus">🎵 Ir para o coro</button></div>' : '') + modeRow() + (S.ppt.active && S.ppt.kind === 'stream' ? '<div class="row"><button class="p" data-cmd="stream.media">' + (S.ppt.playing ? '⏸ Pausar' : '▶ Tocar') + '</button><button data-cmd="ppt.close">✕ Fechar ' + esc(S.ppt.file) + '</button></div>' : '') + (S.pdf && !(deck && deck.type === 'pdf') ? '<div class="row"><button class="p" data-cmd="pdf.back">↩ Voltar ao PDF · página ' + (S.pdf.index + 1) + '</button></div>' : '') + (cur && cur.refs || []).map(function (x) { return '<div class="row"><button data-verse="' + x.b + ',' + x.c + ',' + x.v + '">✝ Projetar ' + esc(x.label) + '</button></div>'; }).join('');
       if (deck && !ppt && deck.slides.length > 1) h += '<h3>' + esc(deck.title) + '</h3>' + slideList(deck, S.index);
     } else if (!db) h = '<p class="mu">Carregando…</p>';
@@ -128,14 +131,16 @@ button.p,button.on,button.w{color:#fff}
     else if (d.pick) DS.get('/api/deck?spec=' + encodeURIComponent(d.pick)).then(function (deck) { if (deck.error) return DS.onError(deck.error); picked = deck; main.scrollTop = 0; render(); });
     else if (d.back) { picked = null; render(); }
     else if (d.addr) DS.cmd('roteiro.add', { spec: picked.spec }).then(function (r) { if (r.ok) { t.textContent = '✓ No culto'; } });
+    else if (t.id === 'tela') Present.open();
     else if (t.id === 'refgo') { var q = $('ref').value.trim(); if (q) DS.cmd('bible.ref', { q: q, v: $('ver').value }).then(function (r) { if (r.ok) { $('ref').value = ''; $('ref').blur(); render(); } }); }
     else if (t.id === 'alerton') DS.cmd('alert', { text: $('alert').value });
     else if (t.id === 'alertoff') { $('alert').value = ''; DS.cmd('alert', { text: '' }); }
     else if (t.id === 'smsgon') DS.cmd('stage.msg', { text: $('smsg').value });
     else if (t.id === 'smsgoff') { $('smsg').value = ''; DS.cmd('stage.msg', { text: '' }); }
   });
-  DS.connect(function (s) { S = s; render(); }, function () { loadDb(); });
+  DS.connect(function (s) { S = s; render(); Present.update(s); }, function () { loadDb(); });
   loadDb();
+  if (/[?&]apresentar=1/.test(location.search)) Present.open(true);
   if (navigator.wakeLock) document.addEventListener('click', function () { navigator.wakeLock.request('screen').catch(function () {}); }, { once: true });
 })();
 </script>

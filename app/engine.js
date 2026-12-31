@@ -707,7 +707,7 @@ class Engine extends EventEmitter {
     // Terminou o coro chamado pela tecla R: segue para a estrofe que viria depois, em vez de repetir o que já foi cantado.
     if (live.resume && delta > 0 && live.index === live.resume.end) { if (live.resume.at >= live.deck.slides.length) return; index = live.resume.at; }
     if (live.resume && (delta < 0 ? index < live.resume.start : index === live.resume.at)) live.resume = null;
-    if (index < 0) { if (live.index === 0 && this.hasIntro(live.deck)) { live.index = -1; live.intro = { at: 0 }; live.resume = null; this.applyVoice(); this.changed(); } return; }
+    if (index < 0) { if (live.index === 0 && !live.ppt.active && this.hasIntro(live.deck)) { live.index = -1; live.intro = { at: 0 }; live.resume = null; this.applyVoice(); this.changed(); } return; }
     if (index >= live.deck.slides.length) {
       if (live.deck.type !== 'bible') return;
       const next = this.buildDeck({ type: 'bible', v: live.deck.spec.v, b: live.deck.spec.b, c: live.deck.spec.c + 1 });
@@ -898,7 +898,7 @@ class Engine extends EventEmitter {
         const ranged = reference.v >= 0 && reference.e > reference.v;
         const deck = this.buildDeck({ type: 'bible', v: version, b: reference.b, c: reference.c, ...(ranged ? { from: reference.v, to: reference.e } : {}) });
         if (!deck) return { error: 'Capítulo não existe.' };
-        if (a.show !== false) { this.startDeck(deck, Math.max(0, reference.v)); this.changed(); }
+        if (a.direct) { this.setDeck(deck, Math.max(0, reference.v)); this.changed(); } else if (a.show !== false) { this.startDeck(deck, Math.max(0, reference.v)); this.changed(); }
         return { ok: true, spec: deck.spec, index: Math.max(0, reference.v) };
       }
       case 'video': {
