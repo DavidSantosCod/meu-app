@@ -1,6 +1,10 @@
 // Novidades de cada atualizacao. A mais nova fica em cima; ao abrir o jogo depois de atualizar, a nota aparece uma vez.
 // Para lancar uma atualizacao: acrescente um bloco no topo com v maior que o anterior.
 export const NOTAS = [
+  { v: 59, data: '31/12/2026', titulo: 'Baú gigante', itens: [
+    'O baú agora tem 1.000 espaços, e cada espaço guarda uma pilha de peças iguais.',
+    'Encantamento e fusão enxergam também o que está no baú. Não precisa mais tirar a peça de lá.',
+    'Botão novo no Inventário: Enviar tudo para o baú. Funciona de qualquer lugar fora da dungeon. O que você veste e o que está nos atalhos ficam com você.'] },
   { v: 58, data: '31/12/2026', titulo: 'Peças iguais empilhadas', itens: [
     'Peças iguais agora ficam uma em cima da outra, em um espaço só, na mochila e no baú. O número mostra quantas tem, e a mais forte fica em cima.',
     'O limite de 120 da mochila e de 240 do baú passou a contar pilhas, então cabe muito mais.',

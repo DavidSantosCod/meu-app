@@ -164,3 +164,4 @@ Chances em `src/sala.js` (morte de monstro e baú). Média por andar (60 rodadas
 - **v56**: chapéu do mago/evocador sem conjunto em `simples()` (`BASE`, src/chapeus.js). Fotos: `node t117.mjs saida.png`.
 - **v57**: `irCasa()` (main.js), placa da casa em `rotulos`, taverna em `U_(-12, 24)`, raposa de início (`atualizar`), pet com `ALCANCE_PET` 14 e `BOCA_PET`, botão `.ptb` no inventário. Teste: `t118.mjs`, `t119.mjs`.
 - **v58**: pilhas de peças iguais (`pilhas`, `espacos`, `cabe`, `queCabem`, `MAX_PILHA` em dados.js; `figura(i, n)`). Os itens continuam soltos em `h.itens`/`h.bau`; só a tela e o limite agrupam. Teste: `t120.mjs`.
+- **v59**: `LIMITE_BAU` 1000 pilhas / `PECAS_BAU` 3500 peças (documento do Firestore tem 1 MB); encanto e fusão usam `h.bau`; `tudoNoBau(h)`. Teste: `t121.mjs`.

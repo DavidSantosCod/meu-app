@@ -169,17 +169,19 @@ const nominal = i => (TIPOS[i.tipo].base + TIPOS[i.tipo].porNivel * i.nivel) * R
 // poder: um numero so para comparar qualquer peca. Conta grade, sorteio, encanto, bonus e elemento
 export const poder = i => { const n = i.mais || 0; return Math.round(potencia(i.q, i.nivel) * 10 * sorteio(i) * (1 + n * .08 + Math.max(0, n - 6) * .05) * (1 + (i.extra || []).length * .04 + (i.el ? .05 * i.el.n : 0) + (i.pod ? .15 : 0))) }
 // ---------------- fusao: 3 da mesma peca, do mesmo conjunto (linha) e raridade. A mais forte evolui e gasta duas iguais; nome, visual, nivel, bonus e encanto dela ficam
-export const LIMITE_BAU = 240
+export const LIMITE_BAU = 1000, PECAS_BAU = 3500 // 1000 pilhas; e no maximo 3500 pecas no total, para o heroi caber no salvamento online (1 MB)
 // Pilhas: pecas iguais (tipo, conjunto, classe, raridade, encanto e elemento) dividem um espaco so. A mais forte fica em cima
 export const MAX_PILHA = 50, chavePilha = i => [i.tipo, i.est || 'base', i.classe, i.q, i.set || '', i.tipo === 'arma' ? formaDe(i) : '', i.mais || 0, i.el ? i.el.t + i.el.n : ''].join()
 export function pilhas(l) { const m = new Map(), o = []; for (const i of l) { const k = chavePilha(i); let p = m.get(k); if (!p || p.length >= MAX_PILHA) { m.set(k, p = []); o.push(p) } p.push(i) } for (const p of o) if (p.length > 1) p.sort((a, b) => poder(b) - poder(a)); return o }
 export function espacos(l) { const m = {}; let n = 0; for (const i of l) { const k = chavePilha(i); m[k] = (m[k] || 0) + 1; if (m[k] % MAX_PILHA === 1) n++ } return n }
 export const temVaga = (l, novos, lim) => l.length + novos.length <= lim || espacos([...l, ...novos]) <= lim
+// manda a mochila para o bau; o que esta nas barras de atalho fica com o heroi. Devolve quantas pecas foram
+export function tudoNoBau(h) { const barra = new Set((h.barras || [h.atalhos]).flat().filter(v => typeof v === 'string' && v.startsWith('eq:')).map(v => v.slice(3))), v = queCabem(h.bau, h.itens.filter(i => !barra.has(i.id)), LIMITE_BAU).slice(0, Math.max(0, PECAS_BAU - h.bau.length)), s = new Set(v); h.itens = h.itens.filter(i => !s.has(i)); h.bau.push(...v); return v.length }
 export function queCabem(l, novos, lim) { if (temVaga(l, novos, lim)) return novos; const o = []; for (const i of novos) if (espacos([...l, ...o, i]) <= lim) o.push(i); return o }
 export const proxQ = i => i.q >= 5 ? null : i.q === 3 && /anel|amuleto/.test(i.tipo) ? 5 : i.q + 1
 export const custoFusao = i => ({ ouro: Math.round([40, 120, 350, 900, 2400][i.q] * (1 + i.nivel * .05) / 5) * 5, mat: i.q === 3 ? { estrela: proxQ(i) === 5 ? 3 : 1 } : i.q === 4 ? { estrela: 3 } : {} })
 export function gruposFusao(h, q) {
-  const m = new Map(), eq = Object.values(h.equip).filter(Boolean); for (const i of [...eq, ...h.itens]) if (i.q === q) { const k = [i.est, i.set || '', i.tipo, i.classe, i.tipo === 'arma' ? formaDe(i) : ''].join(); m.has(k) || m.set(k, []); m.get(k).push(i) }
+  const m = new Map(), eq = Object.values(h.equip).filter(Boolean); for (const i of [...eq, ...h.itens, ...(h.bau || [])]) if (i.q === q) { const k = [i.est, i.set || '', i.tipo, i.classe, i.tipo === 'arma' ? formaDe(i) : ''].join(); m.has(k) || m.set(k, []); m.get(k).push(i) }
   return [...m.values()].map(l => { l.sort((a, b) => poder(b) - poder(a)); const base = l[0], gasta = l.slice(1).filter(i => !i.mais && !i.el && !eq.includes(i)).reverse().slice(0, 2); return { l, base, gasta, veste: eq.includes(base), pronto: gasta.length === 2 && proxQ(base) != null } }).sort((a, b) => b.pronto - a.pronto || b.l.length - a.l.length)
 }
 export function evoluida(i, h) { // como a peca fica; o bonus novo so e sorteado na hora
@@ -187,7 +189,7 @@ export function evoluida(i, h) { // como a peca fica; o bonus novo so e sorteado
   if (q === 4 && !o.set) { o.set = o.est = SETS[i.est] ? i.est : 'gosma'; const t = TIPOS[i.tipo]; o.nome = (i.tipo === 'arma' ? FORMAS[formaDe(i)].nome : t.n ? t.n[i.classe] : t.nome) + ' · ' + SETS[o.set].nome } return o
 }
 export function fundir(h, g) {
-  const i = g.base, c = custoFusao(i); if (!g.pronto || !g.gasta.every(x => h.itens.includes(x)) || !temMat(h, c)) return null; gastar(h, c); h.itens = h.itens.filter(x => !g.gasta.includes(x)); Object.assign(i, evoluida(i, h))
+  const i = g.base, c = custoFusao(i); if (!g.pronto || !g.gasta.every(x => h.itens.includes(x) || h.bau.includes(x)) || !temMat(h, c)) return null; gastar(h, c); h.itens = h.itens.filter(x => !g.gasta.includes(x)); h.bau = h.bau.filter(x => !g.gasta.includes(x)); Object.assign(i, evoluida(i, h))
   while (i.extra.length < Math.min(3, i.q)) { const n = rolarExtras(1, i.nivel, i.tipo)[0]; if (!i.extra.some(x => x[0] === n[0])) i.extra.push(n) } return i
 }
 // ---------------- encantamento no estilo Lineage: seguro ate +3, depois e risco.
@@ -198,7 +200,7 @@ export const pergaminho = (i, bento) => bento === 3 ? 'e_ceu' : ['e_', 'b_', 'd_
 export function encantar(h, i, bento) { // devolve 'ok', 'volta' ou 'quebra'
   const k = pergaminho(i, bento); if (!(h.mat[k] > 0) || (bento === 3 ? (i.mais || 0) < MAX_MAIS || i.mais >= MAX_CEU : (i.mais || 0) >= MAX_MAIS)) return null; h.mat[k]--; const alvo = (i.mais || 0) + 1
   if (Math.random() * 100 < chance(alvo, bento)) { i.mais = alvo; return 'ok' } if (bento === 3) return 'firme'; if (bento) { i.mais = SEGURO; return 'volta' }
-  h.itens = h.itens.filter(o => o !== i); if (h.equip[i.tipo] === i) delete h.equip[i.tipo]; somaMat(h, { cristal: 2 + i.q * 2 + alvo, estrela: i.q > 1 ? 1 : 0 }); return 'quebra'
+  sai(h, i); if (h.equip[i.tipo] === i) delete h.equip[i.tipo]; somaMat(h, { cristal: 2 + i.q * 2 + alvo, estrela: i.q > 1 ? 1 : 0 }); return 'quebra'
 }
 // fundir pergaminhos: 3 de um viram 1 do proximo (comum, abencoado, divino)
 export const FUNDE_PERG = { e_arma: 'b_arma', b_arma: 'd_arma', e_armadura: 'b_armadura', b_armadura: 'd_armadura' }
