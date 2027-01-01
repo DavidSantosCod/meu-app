@@ -1,0 +1,6 @@
+import { b, novo } from './base.mjs'; const p = await novo('A'); const f = n => p.screenshot({ path: `/tmp/p${n}.png` })
+await p.waitForTimeout(600); await f(0); await p.fill('#nome', 'David'); await p.click('[data-a=bots]'); await p.waitForSelector('#sala'); await p.click('[data-a=encher]'); await p.click('[data-a=bicho][data-k="9"]'); await p.click('[data-a=skin][data-k="2"]'); await p.waitForTimeout(900); await f(1)
+await p.click('[data-a=mapa][data-v=mata]'); await p.click('#comecar'); await p.waitForFunction(() => __bb.J, null, { timeout: 30000 }); await p.waitForTimeout(2500); await f(2)
+await p.waitForFunction(() => __bb.J.S.pr.some(o => !o.esp), null, { timeout: 60000 }); await p.waitForTimeout(900); await f(3); await p.waitForTimeout(1500); await f(4)
+await p.evaluate(() => { __bb.J.S.jog.forEach(q => q.del += 50); __bb.J.S.jog[__bb.J.eu].del = -9999 }); await p.waitForFunction(() => __bb.J.S.vez === __bb.J.eu && __bb.J.S.fase === 'vez', null, { timeout: 90000 }); await p.waitForTimeout(700); for (let i = 0; i < 5; i++) await p.keyboard.press('ArrowUp'); await p.keyboard.down('Space'); await p.waitForTimeout(1300); await f(5); await p.keyboard.up('Space'); await p.waitForTimeout(900); await f(6)
+console.log(await p.evaluate(() => JSON.stringify([__bb.J.S.turno, __bb.J.S.fase, __bb.J.ult]))); await b.close(); process.exit()
