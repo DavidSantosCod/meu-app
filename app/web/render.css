@@ -108,3 +108,31 @@
 .st-shine{position:absolute;inset:0;filter:brightness(0) invert(1);pointer-events:none;-webkit-mask:linear-gradient(105deg,transparent 40%,#000 50%,transparent 60%) 130% 0/250% 100% no-repeat;animation:st-s-shine 6s linear infinite both}
 @keyframes st-s-breath{50%{transform:scale(1.025)}}@keyframes st-s-zoom{to{transform:scale(1.08)}}@keyframes st-s-float{25%{transform:translateY(-.08em) rotate(.3deg)}75%{transform:translateY(.08em) rotate(-.3deg)}}
 @keyframes st-s-shine{0%{-webkit-mask-position:130% 0}45%,100%{-webkit-mask-position:-30% 0}}
+/* Montagem: palavra forte e texto de apoio. Medidas em em, para o ajuste de tamanho valer para tudo junto. */
+.st-in{display:block}.st-plan .st-line{white-space:nowrap}.st-plan .st-in{display:inline-block}
+.st-key{font-size:2.5em;line-height:1;text-transform:uppercase;font-weight:400}.st-key.script{text-transform:none}.soft-script .st-line:not(.st-key):not(.st-post):not(.st-altl){font-size:1.3em;line-height:1.08;font-weight:400;text-transform:none}
+.st-hero+.st-hero,.st-side+.st-side{margin-top:.35em}
+.st-side{display:inline-flex;align-items:center;gap:.5em;text-align:left;max-width:none}.st-side .st-aside{transform:rotate(-5deg);text-align:right}.st-side .st-main+.st-aside{text-align:left}
+.st-post{line-height:1.02;font-weight:400}.st-altl{line-height:1.06;font-weight:400}
+.st-echo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1;text-transform:uppercase;overflow:hidden;pointer-events:none}.st-echo span{opacity:.15;animation:st-echo 24s ease-in-out infinite alternate}
+@keyframes st-echo{from{transform:translateX(-2.5%)}to{transform:translateX(2.5%)}}
+/* Acabamentos. O texto fica transparente só com a sombra; a cópia por cima leva a textura. */
+.st-m{position:relative;display:inline-block;white-space:pre-wrap}.st-in>.st-m:only-child{display:inline-block}
+.st-m-gold,.st-m-rose,.st-m-chrome,.st-m-ember,.st-m-ice,.st-m-pearl,.st-m-duo{color:transparent;-webkit-text-stroke:0}
+.st-m-gold::after,.st-m-rose::after,.st-m-chrome::after,.st-m-ember::after,.st-m-ice::after,.st-m-pearl::after,.st-m-duo::after{content:attr(data-t);position:absolute;left:0;top:0;width:100%;text-shadow:none;-webkit-background-clip:text;background-clip:text;color:transparent;padding:.15em .08em;margin:-.15em -.08em}
+.st-m-gold::after{background-image:linear-gradient(180deg,#fff7cf 14%,#f6cf63 36%,#b9781b 53%,#ffe9a0 60%,#d99a2b 78%,#8a5512 94%)}
+.st-m-rose::after{background-image:linear-gradient(180deg,#fff0ea 14%,#f2b8a6 38%,#b46a5c 54%,#ffd9cc 61%,#cf8a79 82%,#8a4a40 95%)}
+.st-m-chrome::after{background-image:linear-gradient(180deg,#fff 12%,#c9d6e6 36%,#5b6b82 52%,#f4f9ff 57%,#a9bad0 76%,#55647a 95%)}
+.st-m-ember::after{background-image:linear-gradient(180deg,#fff6c9 16%,#ffc93c 38%,#ff7a18 62%,#d4270f 84%,#7d0f0a 98%)}
+.st-m-ice::after{background-image:linear-gradient(180deg,#fff 18%,#d5f4ff 40%,#7fcdf2 62%,#e9fbff 72%,#4f9fd0 96%)}
+.st-m-pearl::after{background-image:linear-gradient(180deg,#fff 15%,#ffe6f4 40%,#dfe4ff 62%,#fff8e8 80%,#e9cfe3 98%)}
+.st-m-duo::after{background-image:linear-gradient(180deg,var(--mc) 30%,var(--ma) 82%)}
+.st-m-neon{color:#fff;-webkit-text-stroke:0;text-shadow:0 0 .04em #fff,0 0 .12em var(--ma),0 0 .3em var(--ma),0 0 .7em var(--ma)}
+.st-m-glow{text-shadow:0 0 .1em rgba(255,255,255,.55),0 0 .4em var(--ma),0 2px 6px rgba(0,0,0,.4)}
+.st-m-hollow{color:transparent;-webkit-text-stroke:.028em var(--mc,currentColor);text-shadow:none;paint-order:normal}
+.st-m-extrude{color:var(--mc);-webkit-text-stroke:0;text-shadow:.014em .014em 0 var(--ma),.028em .028em 0 var(--ma),.042em .042em 0 var(--ma),.056em .056em 0 var(--ma),.09em .1em .1em rgba(0,0,0,.55)}
+.st-m-split{color:#fff;-webkit-text-stroke:0;text-shadow:-.03em 0 0 rgba(255,0,72,.85),.03em 0 0 rgba(0,224,255,.85)}
+.st-m-stamp{color:var(--ma);-webkit-text-stroke:0;text-shadow:none;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -9 5.6'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23f)'/%3E%3C/svg%3E")}
+.st-m-paper{padding:.02em .13em;margin:.05em .02em;line-height:1.12;-webkit-text-stroke:0;text-shadow:none;box-shadow:.03em .05em .1em rgba(0,0,0,.45)}
+.st-shine .st-m{text-shadow:none}
+.st-in{text-wrap-style:balance}

@@ -21,7 +21,7 @@
   var ANIMS = null; // montada a partir de ENTRY
   var HLS = [['color', 'Só a cor'], ['pop', 'Salta'], ['glow', 'Brilho pulsando'], ['float', 'Flutua'], ['shine', 'Reflexo passando'], ['under', 'Sublinhado que se desenha'], ['marker', 'Marca-texto'], ['shake', 'Treme']];
   function bare(w) { return String(w).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
-  var FONTS = ['Montserrat', 'Poppins', 'Inter', 'DM Sans', 'Nunito Sans', 'Raleway', 'Oswald', 'Bebas Neue', 'Barlow Condensed', 'Archivo Black', 'Lora', 'Playfair Display', 'Merriweather', 'Roboto Slab', 'Cinzel', 'Dancing Script'];
+  var FONTS = ['Montserrat', 'Poppins', 'Inter', 'DM Sans', 'Nunito Sans', 'Raleway', 'Oswald', 'Bebas Neue', 'Barlow Condensed', 'Archivo Black', 'Lora', 'Playfair Display', 'Merriweather', 'Roboto Slab', 'Cinzel', 'Dancing Script', 'Anton', 'League Gothic', 'Abril Fatface', 'DM Serif Display', 'Righteous', 'Pirata One', 'Kaushan Script', 'Great Vibes', 'Allura', 'Yellowtail', 'Permanent Marker', 'Caveat Brush'];
 
   function el(tag, cls, parent) { var e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
   function css(e, o) { for (var k in o) e.style[k] = o[k]; return e; }
@@ -79,11 +79,63 @@
     rx('drop', 'Letras que caem', '', 'letter', 'smooth', { opacity: 0, y: 1.6, rotate: 20 }, { order: 'random', stagger: 0.5 })
   ];
   var STAYS = [['', 'Parada'], ['breath', 'Respira'], ['zoom', 'Aproxima devagar'], ['float', 'Flutua de leve'], ['shine', 'Brilho que passa']];
+  /** Estilos prontos: fonte, montagem, acabamento, movimento e fundo de uma vez. */
   var LOOKS = [
-    ['Adoração', 'backlight', 'breath', ''], ['Cinemático', 'beam', 'zoom', 'blur'], ['No ritmo', 'words', '', 'down'], ['Impacto', 'mask', '', 'mask'],
-    ['Contemplativo', 'blur', 'float', 'blur'], ['Celebração', 'letters', '', 'drop'], ['Manuscrito', 'draw', '', ''], ['Pôster', 'brush', 'shine', 'curtain']
+    { n: 'Conferência', font: 'Kaushan Script', font2: 'Anton', mount: 'side', mat: '', matKey: false, anim: 'words', stay: 'breath', animOut: 'blur', bg: 'midnight', color: '#ffffff', hlColor: '#ffc233' },
+    { n: 'Ouro nobre', font: 'Montserrat', font2: 'Abril Fatface', mount: 'hero', mat: 'gold', matKey: true, anim: 'dust', stay: 'breath', animOut: 'blur', bg: 'gold', color: '#fff6df', hlColor: '#ffcf5a' },
+    { n: 'Cinema', font: 'Cinzel', font2: 'Cinzel', mount: '', mat: 'glow', matKey: false, anim: 'beam', stay: 'zoom', animOut: 'blur', bg: 'midnight', color: '#ffffff', hlColor: '#ffd98a', upper: true },
+    { n: 'Cartaz', font: 'Anton', font2: 'Anton', mount: 'poster', mat: '', matKey: false, anim: 'brush', stay: '', animOut: 'mask', bg: 'ember', color: '#fff8ec', hlColor: '#ffb52e', upper: true },
+    { n: 'Metal', font: 'Montserrat', font2: 'Archivo Black', mount: 'hero', mat: 'chrome', matKey: true, anim: 'sweep', stay: 'shine', animOut: 'curtain', bg: 'midnight', color: '#dfe7f2', hlColor: '#9fc4ff' },
+    { n: 'Em chamas', font: 'Oswald', font2: 'Anton', mount: 'hero', mat: 'ember', matKey: true, anim: 'backlight', stay: 'breath', animOut: 'blur', bg: 'ember', color: '#fff1df', hlColor: '#ff7a1f' },
+    { n: 'Neon', font: 'Righteous', font2: 'Righteous', mount: '', mat: 'neon', matKey: false, anim: 'type', stay: '', animOut: '', bg: 'prism', color: '#ffffff', hlColor: '#ff3fb4' },
+    { n: 'Delicado', font: 'Allura', font2: 'DM Serif Display', mount: 'hero', mat: 'pearl', matKey: true, anim: 'blur', stay: 'float', animOut: 'blur', bg: 'lavender', color: '#fff4fb', hlColor: '#ffd6ee' },
+    { n: 'Recortes', font: 'Montserrat', font2: 'Anton', mount: '', mat: 'paper', matKey: false, anim: 'drop', stay: '', animOut: 'drop', bg: 'sunrise', color: '#ffffff', hlColor: '#f2b632' },
+    { n: 'Eco', font: 'Montserrat', font2: 'Anton', mount: 'echo', mat: '', matKey: false, anim: 'rise', stay: '', animOut: 'down', bg: 'ocean', color: '#ffffff', hlColor: '#7fe3ff' },
+    { n: 'Cheio e contorno', font: 'Anton', font2: 'Anton', mount: 'alt', mat: '', matKey: false, anim: 'mask', stay: '', animOut: 'mask', bg: 'aurora', color: '#ffffff', hlColor: '#9dffcf', upper: true },
+    { n: 'Carimbo', font: 'Permanent Marker', font2: 'Anton', mount: 'hero', mat: 'stamp', matKey: true, anim: 'pop', stay: '', animOut: 'shrink', bg: 'ember', color: '#fff6e6', hlColor: '#ff5a3c' },
+    { n: 'Gelo', font: 'Raleway', font2: 'League Gothic', mount: 'side', mat: 'ice', matKey: true, anim: 'focus', stay: 'shine', animOut: 'blur', bg: 'ocean', color: '#eaf8ff', hlColor: '#8fdcff' },
+    { n: 'Catedral', font: 'Cinzel', font2: 'Cinzel', mount: 'hero', mat: 'gold', matKey: true, anim: 'backlight', stay: 'zoom', animOut: '', bg: 'starlight', color: '#f5e9c8', hlColor: '#e8b64a' },
+    { n: 'Jovem', font: 'Caveat Brush', font2: 'Archivo Black', mount: 'side', mat: 'split', matKey: true, anim: 'whip', stay: '', animOut: 'left', bg: 'prism', color: '#ffffff', hlColor: '#ffe94d' },
+    { n: 'Manuscrito', font: 'Great Vibes', font2: 'Great Vibes', mount: '', mat: '', matKey: false, anim: 'draw', stay: 'float', animOut: '', bg: 'starlight', color: '#fff3d6', hlColor: '#ffd98a' },
+    { n: 'Relevo', font: 'Poppins', font2: 'Archivo Black', mount: 'hero', mat: 'extrude', matKey: true, anim: 'pop', stay: '', animOut: 'drop', bg: 'aurora', color: '#ffffff', hlColor: '#ffc233' },
+    { n: 'Simples', font: 'Montserrat', font2: 'Anton', mount: '', mat: '', matKey: false, anim: 'fade', stay: '', animOut: '', bg: 'aurora', color: '#ffffff', hlColor: '#ffd24a' }
   ];
   function units(parent, text, cls) { var u = el('span', 'st-u' + (cls ? ' ' + cls : ''), parent); u.textContent = text; return u; }
+  /* ---------- composição da letra (montagem) e acabamento ---------- */
+  var MOUNTS = [['', 'Normal'], ['hero', 'Palavra gigante'], ['side', 'Palavra ao lado'], ['poster', 'Bloco de cartaz'], ['echo', 'Eco ao fundo'], ['alt', 'Cheio e contorno']];
+  var MATS = [['', 'Liso'], ['gold', 'Ouro'], ['rose', 'Ouro rosé'], ['chrome', 'Metal'], ['ember', 'Brasa'], ['ice', 'Gelo'], ['pearl', 'Pérola'], ['duo', 'Duas cores'], ['neon', 'Neon'], ['glow', 'Luz suave'], ['hollow', 'Só contorno'], ['extrude', 'Relevo'], ['split', 'Cores separadas'], ['stamp', 'Carimbo'], ['paper', 'Recortes de papel']];
+  var SCRIPTS = ['Dancing Script', 'Kaushan Script', 'Great Vibes', 'Allura', 'Yellowtail', 'Caveat Brush'];
+  var PAPERS = [['#f6eedb', '#1c1c1c'], ['#d9412b', '#fff6e6'], ['#f2b632', '#1c1c1c'], ['#1f3f63', '#fdf3dc'], ['#1a1a1a', '#f6eedb'], ['#2c8a7d', '#fff6e6']], CUTFONTS = ['Anton', 'Abril Fatface', 'DM Serif Display', 'Permanent Marker', 'Archivo Black'];
+  var WEAK = ' a o as os e é de da do das dos em no na nos nas um uma uns umas que se me te lhe nos vos meu minha meus minhas teu tua teus tuas seu sua seus suas ao aos à às por pelo pela para pra com sem mais mas ou eu tu ele ela eles elas não nao sim já ja só so foi ser são sao está esta este isso isto quando onde como porque pois até ate sobre entre tudo todo toda quem nem '.replace(/ +/g, ' ');
+  var STRONG = ' deus jesus cristo senhor santo santa espírito espirito graça graca amor cruz glória gloria rei reino aleluia salvador cordeiro céu ceu sangue luz vida paz fé fe poder louvor fogo altar leão leao pai hosana emanuel jeová jeova vitória vitoria perdão perdao ';
+  /** Qual palavra da frase é a forte: a marcada como destaque; senão uma de peso; senão a mais comprida. */
+  function strongest(words, hl) {
+    var best = 0, top = -1;
+    words.forEach(function (w, i) { var b = bare(w), low = ' ' + w.toLowerCase().replace(/[^\p{L}]/gu, '') + ' ', v = b.length + (hl && hl.indexOf(b) >= 0 ? 200 : 0) + (STRONG.indexOf(low) >= 0 ? 60 : 0) - (WEAK.indexOf(low) >= 0 ? 40 : 0) + i * 0.01; if (v > top) { top = v; best = i; } });
+    return best;
+  }
+  /** Quebra em linhas parecidas, com até `max` letras, respeitando a ordem. */
+  function wrapEven(words, max) {
+    var total = words.join(' ').length, n = Math.max(1, Math.ceil(total / max)), goal = total / n, out = [], cur = '';
+    words.forEach(function (w) { if (cur && (cur + ' ' + w).length > max || cur && out.length < n - 1 && cur.length + (w.length + 1) / 2 > goal) { out.push(cur); cur = w; } else cur += (cur ? ' ' : '') + w; }); if (cur) out.push(cur); return out;
+  }
+  /** Divide o slide em blocos de montagem. Nulo: texto comprido demais, sai na montagem normal. */
+  function compose(text, mount, hl) {
+    var lines = text.split('\n').map(function (x) { return x.trim(); }).filter(Boolean), size = text.replace(/\s/g, '').length;
+    if (!mount || !lines.length || lines.length > 4 || size > 120) return null;
+    if (mount === 'echo') return [{ kind: 'plain', lines: lines }];
+    if (mount === 'poster') {
+      var words = lines.join(' ').split(/\s+/), pick = null, gap = 9;
+      [8, 11, 14, 18, 23, 30].forEach(function (m) { var rows = wrapEven(words, m), high = rows.reduce(function (a, x) { return a + Math.min(2.4, 1 / Math.max(3, x.length) * 11) * 0.095; }, 0), off = Math.abs(high - 0.5); if (off < gap) { gap = off; pick = rows; } });
+      return [{ kind: 'poster', lines: pick }];
+    }
+    if (mount === 'alt') return [{ kind: 'alt', lines: lines.length > 1 ? lines : wrapEven(lines[0].split(/\s+/), Math.max(9, Math.ceil(lines[0].length / 2) + 2)) }];
+    var out = []; for (var i = 0; i < lines.length; i += 2) {
+      var pair = lines.slice(i, i + 2), all = pair.join(' ').split(/\s+/), first = pair[0].split(/\s+/).length, k = strongest(all, hl), cut = mount === 'side' ? 20 : 28, part = function (a, b, m) { return a < first && b > first ? wrapEven(all.slice(a, first), m).concat(wrapEven(all.slice(first, b), m)) : wrapEven(all.slice(a, b), m); };
+      out.push({ kind: mount, before: k ? part(0, k, cut) : [], key: all[k], after: k < all.length - 1 ? part(k + 1, all.length, mount === 'side' && !k ? 20 : 28) : [] });
+    }
+    return out;
+  }
   function findRx(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
   function chance(seed) { var n = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return n - Math.floor(n); }
   function unit01(v) { return Math.min(1, Math.max(0, v)); }
@@ -521,19 +573,58 @@ var leaveMs = 0;
         return;
       }
       var hold = el('div', 'st-hold', txt), whole = el('div', 'st-whole', hold), U = { block: [{ node: whole, offset: 0 }], line: [], word: [], letter: [] };
-      slide.text.split('\n').forEach(function (line) {
-        var row = el('div', 'st-line', whole), inner = el('span', '', row), parts = line.split(/(\s+)/), words = [], glyphs = []; inner.style.display = 'block'; U.line.push({ node: inner, offset: 0 });
-        if (!fine && unit !== 'word' && outUnit !== 'word') { fill(inner, line || ' ', slide, theme, hlDelay); return; }
+      var script = SCRIPTS.indexOf(theme.font) >= 0, plan = lower ? null : compose(slide.text, theme.mount, slide.hl), mat = lower ? '' : theme.mat || '', cut = 0, accent = theme.hlColor || '#ffd24a';
+      if (mat === 'paper') { fine = count <= 110; if (unit === 'word' && fine) unit = 'word'; }
+      // Fonte cursiva só serve de apoio à palavra forte: o texto comprido sai na fonte da palavra forte, que se lê de longe.
+      if (theme.mount && !plan && script && theme.font2) { txt.style.fontFamily = '"' + theme.font2 + '",system-ui,sans-serif'; }
+      txt.style.setProperty('--ma', accent); txt.style.setProperty('--mc', color); if (mat) { if (theme.shadow) txt.style.textShadow = '0 3px 9px rgba(0,0,0,.5)'; }
+      /** Pedaço de texto com o acabamento. */
+      function leaf(parent, text, role) {
+        var use = role === 'hollow' ? 'hollow' : mat && (!theme.matKey || role === 'key' || !plan) ? mat : '';
+        if (!use) { parent.appendChild(document.createTextNode(text)); return; }
+        var m = el('span', 'st-m st-m-' + use, parent); m.textContent = text; m.dataset.t = text;
+        if (use === 'paper') { var p = PAPERS[Math.floor(chance(++cut) * PAPERS.length)]; css(m, { background: p[0], color: p[1], transform: 'rotate(' + ((chance(cut + 90) - 0.5) * 11).toFixed(1) + 'deg)', fontFamily: '"' + CUTFONTS[Math.floor(chance(cut + 180) * CUTFONTS.length)] + '",sans-serif' }); }
+      }
+      function putLine(row, line, role) {
+        var inner = el('span', 'st-in', row), words = [], glyphs = []; U.line.push({ node: inner, offset: 0 });
+        var marked = !plan && slide.hl && slide.hl.length;
+        if (!fine && unit !== 'word' && outUnit !== 'word' && (!marked || !mat)) { if (marked) fill(inner, line || ' ', slide, theme, hlDelay); else leaf(inner, line || ' ', role); return; }
         if (!line.trim()) inner.textContent = ' ';
-        parts.forEach(function (part) {
+        line.split(/(\s+)/).forEach(function (part) {
           if (!part) return; if (/^\s+$/.test(part)) { inner.appendChild(document.createTextNode(' ')); return; }
-          var word = el('span', 'st-u', inner); words.push({ node: word }); if (!fine) { fill(word, part, slide, theme, hlDelay); return; }
-          var m = slide.hl && slide.hl.indexOf(bare(part)) >= 0 && /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u.exec(part);
-          (m ? [[m[1]], [m[2], 1], [m[3]]] : [[part]]).forEach(function (bit) { if (!bit[0]) return; var into = bit[1] ? mark(el('span', '', word), theme, hlDelay) : word; Array.from(bit[0]).forEach(function (ch) { glyphs.push({ node: units(into, ch) }); }); });
+          var word = el('span', 'st-u', inner), m = marked && slide.hl.indexOf(bare(part)) >= 0 && /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u.exec(part); words.push({ node: word });
+          if (!fine) { if (m) fill(word, part, slide, theme, hlDelay); else leaf(word, part, role); return; }
+          (m ? [[m[1]], [m[2], 1], [m[3]]] : [[part]]).forEach(function (bit) { if (!bit[0]) return; var into = bit[1] ? mark(el('span', '', word), theme, hlDelay) : word; Array.from(bit[0]).forEach(function (ch) { var u = units(into, ''); if (bit[1]) u.textContent = ch; else leaf(u, ch, role); glyphs.push({ node: u }); }); });
         });
         words.forEach(function (w, i) { w.offset = i - (words.length - 1) / 2; U.word.push(w); }); glyphs.forEach(function (g, i) { g.offset = i - (glyphs.length - 1) / 2; U.letter.push(g); });
-      });
+      }
+      function keyRow(parent, text) { var k = el('div', 'st-line st-key' + (SCRIPTS.indexOf(theme.font2) >= 0 ? ' script' : ''), parent); k.style.fontFamily = '"' + (theme.font2 || theme.font) + '",system-ui,sans-serif'; if (!mat) k.style.color = accent; putLine(k, text, 'key'); return k; }
+      function softRows(parent, lines) { lines.forEach(function (x) { putLine(el('div', 'st-line', parent), x, ''); }); }
+      if (!plan && !lower && /^(Great Vibes|Allura)$/.test(theme.font)) max = Math.round(max * 1.5); // letra miúda por natureza
+      if (!plan) slide.text.split('\n').forEach(function (line) { putLine(el('div', 'st-line', whole), line, ''); });
+      else {
+        whole.classList.add('st-plan', 'al-' + theme.align); if (script) whole.classList.add('soft-script');
+        plan.forEach(function (g) {
+          if (g.kind === 'plain') { softRows(whole, g.lines); return; }
+          if (g.kind === 'alt') { g.lines.forEach(function (x, i) { var row = el('div', 'st-line st-altl', whole); row.style.fontFamily = '"' + (theme.font2 || theme.font) + '",system-ui,sans-serif'; putLine(row, x, i % 2 ? 'hollow' : 'key'); }); return; }
+          if (g.kind === 'poster') {
+            var rows = g.lines.map(function (x) { var row = el('div', 'st-line st-post', whole); row.style.fontFamily = '"' + (theme.font2 || theme.font) + '",system-ui,sans-serif'; putLine(row, x, 'key'); return row; });
+            txt.style.fontSize = '100px'; var wide = rows.map(function (x) { return x.firstChild.offsetWidth || 1; }), most = Math.max.apply(null, wide);
+            rows.forEach(function (x, i) { x.style.fontSize = Math.min(2.6, most / wide[i]).toFixed(3) + 'em'; if (rows.length > 1 && i % 2 && !mat) x.style.color = accent; }); return;
+          }
+          var bx = el('div', 'st-' + g.kind, whole), soft, right;
+          if (g.kind === 'hero') { softRows(bx, g.before); keyRow(bx, g.key); softRows(bx, g.after); return; }
+          if (g.before.length) { soft = el('div', 'st-aside', bx); softRows(soft, g.before); right = el('div', 'st-main', bx); keyRow(right, g.key); softRows(right, g.after); }
+          else { right = el('div', 'st-main', bx); keyRow(right, g.key); if (g.after.length) { soft = el('div', 'st-aside', bx); softRows(soft, g.after); } }
+        });
+        max = Math.round(max * ({ hero: 1.15, side: 1.2, poster: 1.7, alt: 1.6 }[theme.mount] || 1));
+      }
       fit(txt, boxW, boxH, max, 22);
+      if (plan && theme.mount === 'echo') {
+        var words = slide.text.trim().split(/\s+/), big = words[strongest(words, slide.hl)].replace(/[^\p{L}\p{N}]/gu, ''), ghost = el('div', 'st-echo', layer); layer.insertBefore(ghost, box);
+        css(ghost, { fontFamily: '"' + (theme.font2 || theme.font) + '",system-ui,sans-serif', color: accent, fontSize: Math.min(H * 0.86, W * 1.15 / Math.max(3, big.length) * 1.5) + 'px' }); var ghostIn = el('span', '', ghost); ghostIn.textContent = big; ghostIn.style.animationDelay = -past + 'ms';
+        if (!opts.still) run(ghost, [{ opacity: 0 }, { opacity: 1 }], 1400 * slow, wait * 1000, past);
+      }
       if (enter.id !== 'none' && !opts.still) { if (enter.fx) glowFx(hold, enter.fx, theme.hlColor || '#ffd24a', total, wait * 1000, past); playUnits(U[unit], enter, total, wait * 1000, past); }
       if (stay) { hold.classList.add('st-stay-' + stay); hold.style.animationDelay = (refitting ? 0 : wait * 1000 + (enter.id === 'none' ? 0 : total) - past) + 'ms';
         if (stay === 'shine') { var copy = whole.cloneNode(true); copy.className = 'st-shine'; Array.prototype.forEach.call(copy.querySelectorAll('.st-hl'), function (x) { x.className = ''; }); Array.prototype.forEach.call(copy.querySelectorAll('svg'), function (x) { x.remove(); }); copy.style.animationDelay = hold.style.animationDelay; hold.appendChild(copy); } }
@@ -582,7 +673,7 @@ var leaveMs = 0;
       var showText = !hidden && slide && !media;
       // Tirar e voltar a letra é um fade suave, sem refazer a animação de entrada.
       texts.style.transition = 'opacity ' + (view.fade == null ? 0.6 : view.fade) + 's ease'; texts.style.opacity = mode === 'clear' || view.countdown ? '0' : '1';
-      var textKey = showText ? JSON.stringify([view.key, slide.text, slide.text2, slide.footer, slide.chorus, slide.hl, theme && [slide.hl && theme.hlStyle, slide.hl && theme.hlColor, slide.hl && theme.hlSize, slide.hl && theme.hlFont, theme.stay || '', theme.animOut || '', theme.font, theme.bold, theme.size, theme.color, theme.chorusColor, theme.chorusOn, theme.refPos, theme.refSize, theme.align, theme.valign, theme.upper, theme.shadow, theme.outline, theme.outlineColor, theme.anim, theme.lineHeight, theme.margin, theme.marginY, theme.footer, theme.layout, theme.posX, theme.posY]]) : '';
+      var textKey = showText ? JSON.stringify([view.key, slide.text, slide.text2, slide.footer, slide.chorus, slide.hl, theme && [slide.hl && theme.hlStyle, slide.hl && theme.hlColor, slide.hl && theme.hlSize, slide.hl && theme.hlFont, theme.mount && [theme.mount, theme.font2, theme.hlColor], theme.mat && [theme.mat, theme.matKey, theme.hlColor], theme.stay || '', theme.animOut || '', theme.font, theme.bold, theme.size, theme.color, theme.chorusColor, theme.chorusOn, theme.refPos, theme.refSize, theme.align, theme.valign, theme.upper, theme.shadow, theme.outline, theme.outlineColor, theme.anim, theme.lineHeight, theme.margin, theme.marginY, theme.footer, theme.layout, theme.posX, theme.posY]]) : '';
       if (textKey !== keys.text) {
         // Mesma letra, só o visual mudou (ajuste ao vivo): troca no lugar, sem repetir a animação de entrada.
         var sameText = showText ? JSON.stringify([view.key, slide.text, slide.text2]) : '', adjust = sameText && sameText === keys.same && !opts.still && theme && animKey(theme) === keys.anim;
@@ -635,7 +726,7 @@ var leaveMs = 0;
     if (wall) { slide = { text: wall.text || ' ', label: '' }; theme = wall.theme; }
     return { mode: which ? 'show' : state.mode, slide: slide, theme: theme, key: wall ? 'tela-do-culto' : deck ? deck.id + '#' + (intro ? 'abertura' : index) : '', fade: state.fade, trans: state.trans, countdown: which ? null : state.countdown, alertPos: state.alertPos, alert: which ? '' : state.alert, raffle: which ? null : state.raffle, video: state.video, overPpt: state.ppt && state.ppt.active };
   };
-  Stage.fit = fit; Stage.swatch = swatch; Stage.BACKGROUNDS = BACKGROUNDS; Stage.ANIMS = ANIMS; Stage.EXITS = EXIT.map(function (x) { return [x.id, x.label]; }); Stage.STAYS = STAYS; Stage.LOOKS = LOOKS;
+  Stage.fit = fit; Stage.swatch = swatch; Stage.BACKGROUNDS = BACKGROUNDS; Stage.ANIMS = ANIMS; Stage.EXITS = EXIT.map(function (x) { return [x.id, x.label]; }); Stage.STAYS = STAYS; Stage.LOOKS = LOOKS; Stage.MOUNTS = MOUNTS; Stage.MATS = MATS;
   /** Amostra pequena de um efeito, para a galeria. */
   Stage.sample = function (node, id, text, color) {
     var e = findRx(ENTRY, id) || ENTRY[0], list = { block: [], line: [], word: [], letter: [] }; node.innerHTML = '';

@@ -43,3 +43,16 @@ Arquivos obtidos dos pacotes `@fontsource` (npm).
 - Space Grotesk — OFL-1.1
 - Teko — OFL-1.1
 - Work Sans — OFL-1.1
+
+- Anton — OFL-1.1
+- League Gothic — OFL-1.1
+- Abril Fatface — OFL-1.1
+- DM Serif Display — OFL-1.1
+- Righteous — OFL-1.1
+- Pirata One — OFL-1.1
+- Kaushan Script — OFL-1.1
+- Great Vibes — OFL-1.1
+- Allura — OFL-1.1
+- Yellowtail — Apache-2.0
+- Permanent Marker — Apache-2.0
+- Caveat Brush — OFL-1.1
