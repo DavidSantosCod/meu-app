@@ -47,7 +47,7 @@ def celulas(im,cols,lins,juntar=True):
 def caixa(c): y,x=np.where(c[...,3]>30); return (x.min(),y.min(),x.max()+1,y.max()+1) if len(x) else (0,0,1,1)
 BICHOS='tatu capivara tucano sapo onca preguica boto mico arara tamandua jacare guara quati tartaruga coruja boi'.split()
 def bicho(n,pre='s_'):
-    im=recorta(abre(pre+n),semverde=n not in('boto','boi') and pre+n!='k_capivara'); q=celulas(im,4,2); cw,ch=384,512; A=240; out=Image.new('RGBA',(A*4,A*2)); cx=[]; 
+    im=recorta(abre(pre+n),semverde=n not in('boto','boi') and pre+n not in('k_capivara','p_boto')); q=celulas(im,4,2); cw,ch=384,512; A=240; out=Image.new('RGBA',(A*4,A*2)); cx=[]; 
     # mesma escala em todos; alinha pela base e pelo centro do veiculo (terco de baixo)
     cs=[caixa(c) for c in q]; alt=np.median([c[3]-c[1] for c in cs[:3]]); esc=min(176/alt,232/max(c[2]-c[0] for c in cs))
     for k,c in enumerate(q):
@@ -56,7 +56,7 @@ def bicho(n,pre='s_'):
         l,nn=nd.label(al[y:y1]); t=nd.sum(al[y:y1],l,range(1,nn+1)); s=nd.find_objects(l)[int(np.argmax(t))][1]; m=(s.start+s.stop)/2
         big=nd.find_objects(l)[int(np.argmax(t))][0]; base=y+big.stop
         p=Image.fromarray(c).crop((int(m)-400,base-600,int(m)+400,base+60)); p=p.resize((round(800*esc),round(660*esc)),Image.LANCZOS); cel=Image.new('RGBA',(A,A)); cel.alpha_composite(p.crop((max(0,(p.width-A)//2),max(0,round(600*esc)-(A-14)),max(0,(p.width-A)//2)+A,max(0,round(600*esc)-(A-14))+A))); out.alpha_composite(cel,(k%4*A,k//4*A))
-    out.save(f"site/a/{'k_' if pre=='k_' else ''}{n}.webp",quality=90,method=6); return out
+    out.save(f"site/a/{'' if pre=='s_' else pre}{n}.webp",quality=90,method=6); return out
 def grade(nome,cols,lins,saida,tam,folga=.94,q=90,mesma=0):
     im=recorta(abre(nome)); c=celulas(im,cols,lins); out=Image.new('RGBA',(cols*tam,lins*tam)); cs=[caixa(x) for x in c]
     for k,x in enumerate(c):
@@ -102,7 +102,7 @@ def fundo(n,q=82): Image.open(f'raw/f_{n}.png').convert('RGB').save(f'site/a/f_{
 if __name__=='__main__':
     for n in sys.argv[1:]:
         if n in BICHOS: bicho(n)
-        elif n[:2]=='k_': bicho(n[2:],'k_')
+        elif n[:2] in('k_','p_'): bicho(n[2:],n[:2])
         elif n in('projeteis','projeteis2','municao','itens'): grade(n,6,4,n,128)
         elif n=='explosoes': grade(n,6,4,n,200,mesma=1)
         elif n=='logo': im=Image.fromarray(recorta(abre('logo'))); im=im.crop(im.getbbox()); im.resize((1000,round(im.height*1000/im.width)),Image.LANCZOS).save('site/a/logo.webp',quality=92)

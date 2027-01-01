@@ -82,8 +82,12 @@ export const MAPAS = [
   { id: 'sertao', nome: 'Chapada de São João', tom: '#d8703a' }, { id: 'cidade', nome: 'Morro Colorido', tom: '#ffb04a' },
 ]
 // skins: 0 original; 1 so para quem tem folha propria (a/k_<id>.webp); as de cor sao feitas na hora por cima do original
-export const SKINS = [{ nome: 'Original' }, { nome: 'Especial', arte: 1 }, { nome: 'Ouro', cor: 'ouro' }, { nome: 'Fantasma', cor: 'fantasma' }, { nome: 'Sombra', cor: 'sombra' }, { nome: 'Doce', cor: 'doce' }, { nome: 'Rubi', cor: 'rubi' }, { nome: 'Esmeralda', cor: 'esmeralda' }]
+export const SKINS = [{ nome: 'Original' }, { nome: 'Especial', arte: 1 }, { nome: 'Ouro', cor: 'ouro' }, { nome: 'Fantasma', cor: 'fantasma' }, { nome: 'Sombra', cor: 'sombra' }, { nome: 'Doce', cor: 'doce' }, { nome: 'Rubi', cor: 'rubi' }, { nome: 'Esmeralda', cor: 'esmeralda' }, { nome: 'Bicho', bicho: 1 }]
 export const ESPECIAIS = { tatu: 'Astronauta', onca: 'Pantera', sapo: 'Chef', mico: 'Inverno', capivara: 'Carnaval', tucano: 'Esquadrilha', preguica: 'Sobremesa', boto: 'Gala' } // folha propria: raw/k_<id>.png e python3 arte.py k_<id>
+// Familia: quem pilota cada tanque. A folha fica em a/p_<id>.webp (raw/p_<id>.png -> python3 arte.py p_<id>). O bicho original vira a skin "Bicho".
+export const FAMILIA = {}
+export const entraFamilia = f => { for (const b of BICHOS) if (f[b.id] && !FAMILIA[b.id]) { FAMILIA[b.id] = f[b.id]; b.bicho = b.nome; b.nome = f[b.id] } }
+entraFamilia({ tatu: 'David', onca: 'Sara', mico: 'Nathan', capivara: 'Cavalcante', sapo: 'Vaneide', preguica: 'Karol', boto: 'Lais', tucano: 'Danilo', arara: 'Raynar' })
 export const MUNICOES = ['Original', 'Doces', 'Futebol', 'Espaço', 'Assombração', 'Feira', 'Neon']
 export const NIVEIS = ['Fácil', 'Médio', 'Difícil']
 export const NOMES_BOT = ['Zé Pólvora', 'Dona Fuzuê', 'Pipoco', 'Sinhá Brasa', 'Tonho Mira', 'Biriba', 'Juca Estouro', 'Nhá Faísca']

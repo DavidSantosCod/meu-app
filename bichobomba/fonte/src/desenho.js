@@ -1,5 +1,5 @@
 // Tudo que aparece na tela da partida: cenario, bichos, tiros, explosoes e camera.
-import { W, H, BICHOS, TIMES, MAPAS, SKINS, ESPECIAIS } from './dados.js'
+import { W, H, BICHOS, TIMES, MAPAS, SKINS, ESPECIAIS, FAMILIA } from './dados.js'
 import * as SIM from './sim.js'
 import { toca } from './som.js'
 export const IMG = {}
@@ -7,8 +7,9 @@ const pega = (n, u) => IMG[n] ? Promise.resolve(IMG[n]) : new Promise((k, r) => 
 export const baixa = (...l) => Promise.all(l.map(n => pega(n, `a/${n}.webp?v=${VER}`)))
 // folha de desenhos do bicho com a skin escolhida. As skins de cor sao pintadas aqui, uma vez, por cima do original
 const TOM = { ouro: [[70, 30, 0], [214, 138, 18], [255, 214, 74], [255, 252, 214]], fantasma: [[16, 30, 80], [60, 130, 214], [130, 228, 244], [240, 255, 255]], sombra: [[10, 4, 24], [66, 22, 96], [168, 48, 138], [255, 176, 150]], rubi: [[36, 2, 8], [176, 18, 30], [255, 92, 72], [255, 236, 210]], esmeralda: [[2, 30, 24], [12, 128, 84], [88, 224, 140], [240, 255, 224]], doce: [[96, 24, 60], [236, 92, 140], [255, 178, 196], [255, 250, 240]] }, FOR = { ouro: .8, fantasma: .86, sombra: .8, doce: .62, rubi: .72, esmeralda: .72 }
-export const temSkin = (b, k) => !SKINS[k]?.arte || !!ESPECIAIS[BICHOS[b].id]
-export async function folha(b, k = 0) { const id = BICHOS[b].id, n = `f_${id}_${k}`; if (!temSkin(b, k)) k = 0; if (IMG['#' + n]) return IMG['#' + n]; const s = SKINS[k], a = s.arte ? 'k_' + id : id; await baixa(a); if (!s.cor) return IMG['#' + n] = IMG[a]
+export const temSkin = (b, k) => SKINS[k]?.bicho ? !!FAMILIA[BICHOS[b].id] : !SKINS[k]?.arte || !!ESPECIAIS[BICHOS[b].id]
+export const arte = (b, k) => { const id = BICHOS[b].id, s = SKINS[k] || SKINS[0]; return s.arte ? 'k_' + id : !s.bicho && FAMILIA[id] ? 'p_' + id : id }
+export async function folha(b, k = 0) { const id = BICHOS[b].id, n = `f_${id}_${k}`; if (!temSkin(b, k)) k = 0; if (IMG['#' + n]) return IMG['#' + n]; const s = SKINS[k], a = arte(b, k); await baixa(a); if (!s.cor) return IMG['#' + n] = IMG[a]
   const q = document.createElement('canvas'); q.width = 960; q.height = 480; const x = q.getContext('2d'); x.drawImage(IMG[a], 0, 0); const d = x.getImageData(0, 0, 960, 480), p = d.data, T = TOM[s.cor], f = FOR[s.cor]; for (let i = 0; i < p.length; i += 4) if (p[i + 3]) { const l = Math.min(2.999, (p[i] * .3 + p[i + 1] * .55 + p[i + 2] * .15) / 255 * 3.1), j = l | 0, u = l - j; for (let c = 0; c < 3; c++) p[i + c] = p[i + c] * (1 - f) + (T[j][c] * (1 - u) + T[j + 1][c] * u) * f; if (s.cor === 'fantasma') p[i + 3] *= .86 } x.putImageData(d, 0, 0); return IMG['#' + n] = q }
 const urls = {}; export async function urlFolha(b, k) { const f = await folha(b, k); if (f.src) return f.src; return urls[b + '_' + k] ||= await new Promise(r => f.toBlob(z => r(URL.createObjectURL(z)), 'image/webp', .9)) }
 const masc = {}; export async function carregaMapa(id) { const [, , m] = await Promise.all([baixa('t_' + id), baixa('f_' + id), masc[id] || fetch(`a/${id}.bin?v=${VER}`).then(r => r.arrayBuffer())]); masc[id] = m; const b = new Uint8Array(m), o = new Uint8Array(b.length * 8); for (let i = 0; i < o.length; i++) o[i] = b[i >> 3] >> (7 - (i & 7)) & 1; SIM.usarMascara(o) }

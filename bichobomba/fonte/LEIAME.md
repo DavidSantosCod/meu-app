@@ -6,3 +6,4 @@ Batalha de artilharia por turnos, estilo GunBound, no navegador. Até 8 pessoas 
 - Arte: folhas do GPT em `raw/`; `python3 arte.py tatu` recorta bicho, `arte.py mata` mapa (`t_`+`f_`), `arte.py projeteis itens explosoes municao`.
 - `node construir.mjs` monta `site/`; `bash publica.sh "msg"` publica em davidsantoscod.github.io/meu-app/bichobomba/.
 - Testes: `node t_sim.mjs 2 16 mata` (equilíbrio e repetição), `node t2.mjs` (online com 3 aparelhos), `node t1.mjs` (telas).
+- Família: `FAMILIA` em `src/dados.js` diz quem pilota cada tanque; folha em `raw/p_<id>.png` -> `python3 arte.py p_<id>`. O bicho original fica como skin "Bicho". Backup só com bichos: pasta `bb_backup_bichos_2027-01-01` e commit `02b88df`.
