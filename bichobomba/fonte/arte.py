@@ -47,7 +47,7 @@ def celulas(im,cols,lins,juntar=True):
 def caixa(c): y,x=np.where(c[...,3]>30); return (x.min(),y.min(),x.max()+1,y.max()+1) if len(x) else (0,0,1,1)
 BICHOS='tatu capivara tucano sapo onca preguica boto mico arara tamandua jacare guara quati tartaruga coruja boi'.split()
 def bicho(n,pre='s_'):
-    im=recorta(abre(pre+n),semverde=n not in('boto','boi')); q=celulas(im,4,2); cw,ch=384,512; A=240; out=Image.new('RGBA',(A*4,A*2)); cx=[]; 
+    im=recorta(abre(pre+n),semverde=n not in('boto','boi') and pre+n!='k_capivara'); q=celulas(im,4,2); cw,ch=384,512; A=240; out=Image.new('RGBA',(A*4,A*2)); cx=[]; 
     # mesma escala em todos; alinha pela base e pelo centro do veiculo (terco de baixo)
     cs=[caixa(c) for c in q]; alt=np.median([c[3]-c[1] for c in cs[:3]]); esc=min(176/alt,232/max(c[2]-c[0] for c in cs))
     for k,c in enumerate(q):

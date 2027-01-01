@@ -83,7 +83,7 @@ export const MAPAS = [
 ]
 // skins: 0 original; 1 so para quem tem folha propria (a/k_<id>.webp); as de cor sao feitas na hora por cima do original
 export const SKINS = [{ nome: 'Original' }, { nome: 'Especial', arte: 1 }, { nome: 'Ouro', cor: 'ouro' }, { nome: 'Fantasma', cor: 'fantasma' }, { nome: 'Sombra', cor: 'sombra' }, { nome: 'Doce', cor: 'doce' }, { nome: 'Rubi', cor: 'rubi' }, { nome: 'Esmeralda', cor: 'esmeralda' }]
-export const ESPECIAIS = {} // entra aqui quando a folha propria existir em raw/k_<id>.png (python3 arte.py k_<id>). Planejadas: tatu Astronauta, onca Pantera, sapo Chef, mico Inverno, capivara Carnaval, tucano Esquadrilha, preguica Sobremesa, boto Gala
+export const ESPECIAIS = { tatu: 'Astronauta', onca: 'Pantera', sapo: 'Chef', mico: 'Inverno', capivara: 'Carnaval', tucano: 'Esquadrilha', preguica: 'Sobremesa', boto: 'Gala' } // folha propria: raw/k_<id>.png e python3 arte.py k_<id>
 export const MUNICOES = ['Original', 'Doces', 'Futebol', 'Espaço', 'Assombração', 'Feira', 'Neon']
 export const NIVEIS = ['Fácil', 'Médio', 'Difícil']
 export const NOMES_BOT = ['Zé Pólvora', 'Dona Fuzuê', 'Pipoco', 'Sinhá Brasa', 'Tonho Mira', 'Biriba', 'Juca Estouro', 'Nhá Faísca']
