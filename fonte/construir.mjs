@@ -11,7 +11,7 @@ const lista = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(f => f.isD
 fs.writeFileSync('site/sw.js', `const V='rpg-${h.digest('hex').slice(0, 10)}',A=${JSON.stringify(['./', ...pre.map(f => f.slice(5))])};
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(A.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('rpg-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;const nav=e.request.mode==='navigate',guardado=()=>nav?caches.match('./'):caches.match(e.request,{ignoreSearch:true});
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.includes('/bichobomba/'))return;const nav=e.request.mode==='navigate',guardado=()=>nav?caches.match('./'):caches.match(e.request,{ignoreSearch:true});
 // mesma versao: abre direto do aparelho. Resto: rede, mas sem esperar mais que alguns segundos.
 if(u.searchParams.get('v')===${JSON.stringify(VER)}){e.respondWith(guardado().then(r=>r||fetch(e.request).then(x=>{if(x.ok){const c=x.clone();caches.open(V).then(k=>k.put(e.request,c))}return x})));return}
 e.respondWith(new Promise(ok=>{let foi=0;const usa=r=>{if(r&&!foi){foi=1;ok(r)}};const t=setTimeout(()=>guardado().then(usa),nav?2500:4000);
