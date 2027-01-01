@@ -87,7 +87,7 @@ export const ESPECIAIS = { tatu: 'Astronauta', onca: 'Pantera', sapo: 'Chef', mi
 // Familia: quem pilota cada tanque. A folha fica em a/p_<id>.webp (raw/p_<id>.png -> python3 arte.py p_<id>). O bicho original vira a skin "Bicho".
 export const FAMILIA = {}
 export const entraFamilia = f => { for (const b of BICHOS) if (f[b.id] && !FAMILIA[b.id]) { FAMILIA[b.id] = f[b.id]; b.bicho = b.nome; b.nome = f[b.id] } }
-entraFamilia({ tatu: 'David', onca: 'Sara', mico: 'Nathan', capivara: 'Cavalcante', sapo: 'Vaneide', preguica: 'Karol', boto: 'Lais', tucano: 'Danilo', arara: 'Raynar' })
+entraFamilia({ tatu: 'David', onca: 'Sara', mico: 'Nathan', capivara: 'Cavalcante', sapo: 'Vaneide', preguica: 'Karol', boto: 'Lais', tucano: 'Danilo', arara: 'Raynar', tartaruga: 'Maria', jacare: 'Angélica' })
 export const MUNICOES = ['Original', 'Doces', 'Futebol', 'Espaço', 'Assombração', 'Feira', 'Neon']
 export const NIVEIS = ['Fácil', 'Médio', 'Difícil']
 export const NOMES_BOT = ['Zé Pólvora', 'Dona Fuzuê', 'Pipoco', 'Sinhá Brasa', 'Tonho Mira', 'Biriba', 'Juca Estouro', 'Nhá Faísca']
