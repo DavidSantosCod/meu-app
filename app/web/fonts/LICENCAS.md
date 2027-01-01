@@ -56,3 +56,21 @@ Arquivos obtidos dos pacotes `@fontsource` (npm).
 - Yellowtail — Apache-2.0
 - Permanent Marker — Apache-2.0
 - Caveat Brush — OFL-1.1
+
+- Tenor Sans (tenor-sans) — OFL-1.1
+- Marcellus (marcellus) — OFL-1.1
+- Josefin Sans (josefin-sans) — OFL-1.1
+- Urbanist (urbanist) — OFL-1.1
+- Italiana (italiana) — OFL-1.1
+- Antonio (antonio) — OFL-1.1
+- Big Shoulders (big-shoulders-display) — OFL-1.1
+- Gloock (gloock) — OFL-1.1
+- Krona One (krona-one) — OFL-1.1
+- Unbounded (unbounded) — OFL-1.1
+- Syne (syne) — OFL-1.1
+- Dela Gothic One (dela-gothic-one) — OFL-1.1
+- Playfair Itálica (playfair-display) — OFL-1.1
+- DM Serif Itálica (dm-serif-display) — OFL-1.1
+- Instrument Itálica (instrument-serif) — OFL-1.1
+- Mr Dafoe (mr-dafoe) — OFL-1.1
+- Yesteryear (yesteryear) — OFL-1.1

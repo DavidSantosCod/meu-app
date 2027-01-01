@@ -21,7 +21,7 @@
   var ANIMS = null; // montada a partir de ENTRY
   var HLS = [['color', 'Só a cor'], ['pop', 'Salta'], ['glow', 'Brilho pulsando'], ['float', 'Flutua'], ['shine', 'Reflexo passando'], ['under', 'Sublinhado que se desenha'], ['marker', 'Marca-texto'], ['shake', 'Treme']];
   function bare(w) { return String(w).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
-  var FONTS = ['Montserrat', 'Poppins', 'Inter', 'DM Sans', 'Nunito Sans', 'Raleway', 'Oswald', 'Bebas Neue', 'Barlow Condensed', 'Archivo Black', 'Lora', 'Playfair Display', 'Merriweather', 'Roboto Slab', 'Cinzel', 'Dancing Script', 'Anton', 'League Gothic', 'Abril Fatface', 'DM Serif Display', 'Righteous', 'Pirata One', 'Kaushan Script', 'Great Vibes', 'Allura', 'Yellowtail', 'Permanent Marker', 'Caveat Brush'];
+  var FONTS = ['Montserrat', 'Poppins', 'Inter', 'DM Sans', 'Nunito Sans', 'Raleway', 'Oswald', 'Bebas Neue', 'Barlow Condensed', 'Archivo Black', 'Lora', 'Playfair Display', 'Merriweather', 'Roboto Slab', 'Cinzel', 'Dancing Script', 'Anton', 'League Gothic', 'Abril Fatface', 'DM Serif Display', 'Righteous', 'Pirata One', 'Kaushan Script', 'Great Vibes', 'Allura', 'Yellowtail', 'Permanent Marker', 'Caveat Brush', 'Tenor Sans', 'Marcellus', 'Josefin Sans', 'Urbanist', 'Italiana', 'Antonio', 'Big Shoulders', 'Gloock', 'Krona One', 'Unbounded', 'Syne', 'Dela Gothic One', 'Playfair Itálica', 'DM Serif Itálica', 'Instrument Itálica', 'Mr Dafoe', 'Yesteryear'];
 
   function el(tag, cls, parent) { var e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
   function css(e, o) { for (var k in o) e.style[k] = o[k]; return e; }
@@ -61,6 +61,16 @@
     rx('drop', 'Cai e assenta', 'Impacto', 'block', 'back', { opacity: 0, y: -5.5, rotate: 5 }, { time: 0.8 }),
     rx('flip', 'Vira', 'Impacto', 'block', 'smooth', { opacity: 0, rotateX: 82, scale: 0.86 }),
     rx('orbit', 'Gira e chega', 'Impacto', 'block', 'smooth', { opacity: 0, rotate: -18, scale: 0.68, y: 1.3 }),
+    rx('slam', 'Pancada por palavra', 'Impacto', 'word', 'firm', { opacity: 0, scale: 2.6, blur: 0.12 }, { stagger: 0.55, time: 1.3 }),
+    rx('skew', 'Entra inclinada', 'Impacto', 'word', 'firm', { opacity: 0, x: -2.6, skew: 28 }, { stagger: 0.4, time: 1.1 }),
+    rx('gather', 'Poeira que vira letra', 'Cinema', 'letter', 'smooth', { opacity: 0, bright: 1.6, blur: 0.05 }, { fx: 'gather', stagger: 0.62, time: 2.6 }),
+    rx('sopro', 'Sopro', 'Cinema', 'letter', 'smooth', { opacity: 0, x: 0.45, y: -0.12, blur: 0.3, rotate: 5 }, { stagger: 0.6, time: 2.1 }),
+    rx('ripple', 'Sai da água', 'Cinema', 'block', 'smooth', { opacity: 0, blur: 0.06 }, { fx: 'ripple', time: 1.9 }),
+    rx('flare', 'Clarão', 'Cinema', 'block', 'smooth', { opacity: 0, bright: 5, blur: 0.14, scale: 1.05 }, { fx: 'flare', time: 1.6 }),
+    rx('ignite', 'Acende', 'Cinema', 'letter', 'linear', {}, { flick: true, order: 'random', stagger: 0.6, time: 1.5 }),
+    rx('grow', 'Cresce do chão', 'Cinema', 'letter', 'firm', { opacity: 0, scaleY: 0 }, { stagger: 0.45, time: 1.5, low: true }),
+    rx('cutup', 'Letras que sobem do corte', 'Cinema', 'letter', 'firm', { wipe: 1, reveal: 'rise' }, { stagger: 0.55, time: 1.4 }),
+    rx('karaoke', 'Acende acompanhando', 'Cinema', 'word', 'smooth', { opacity: 0.22 }, { stagger: 0.85, time: 3.2 }),
     rx('draw', 'Traço que escreve', 'Desenho', 'letter', 'linear', {}, { ink: 'draw', stagger: 0.5, time: 2.2 }),
     rx('outline', 'Contorno que se enche', 'Desenho', 'word', 'smooth', {}, { ink: 'fill', stagger: 0.5, time: 1.9 })
   ];
@@ -75,12 +85,30 @@
     rx('curtain', 'Fecha a cortina', '', 'block', 'smooth', { wipe: 1, reveal: 'center' }),
     rx('blinds', 'Persiana', '', 'block', 'smooth', { wipe: 1, reveal: 'blinds' }),
     rx('scatter', 'Letras que se espalham', '', 'letter', 'smooth', { opacity: 0, scatter: 3 }, { stagger: 0.2 }),
+    rx('dust', 'Vira poeira', '', 'letter', 'smooth', { opacity: 0 }, { fx: 'gather', stagger: 0.5, slow: 2.2 }),
+    rx('cutup', 'Some no corte', '', 'letter', 'smooth', { wipe: 1, reveal: 'rise' }, { stagger: 0.4 }),
     rx('random', 'Letras sorteadas', '', 'letter', 'smooth', { opacity: 0, blur: 0.12 }, { order: 'random' }),
     rx('drop', 'Letras que caem', '', 'letter', 'smooth', { opacity: 0, y: 1.6, rotate: 20 }, { order: 'random', stagger: 0.5 })
   ];
-  var STAYS = [['', 'Parada'], ['breath', 'Respira'], ['zoom', 'Aproxima devagar'], ['float', 'Flutua de leve'], ['shine', 'Brilho que passa']];
+  var STAYS = [['', 'Parada'], ['breath', 'Respira'], ['zoom', 'Aproxima devagar'], ['float', 'Flutua de leve'], ['shine', 'Brilho que passa'], ['pulse', 'Luz que pulsa'], ['depth', 'Profundidade'], ['sway', 'Balanço 3D']];
   /** Estilos prontos: fonte, montagem, acabamento, movimento e fundo de uma vez. */
   var LOOKS = [
+    { n: 'Pó de estrelas', font: 'Tenor Sans', font2: 'Gloock', mount: 'hero', mat: 'foil', matKey: true, anim: 'sopro', keyAnim: 'gather', soft: 'caps', keyCase: 'lower', stay: 'breath', animOut: 'dust', bg: 'starlight', color: '#ffffff', hlColor: '#ffcf6b' },
+    { n: 'Águas profundas', font: 'Tenor Sans', font2: 'League Gothic', mount: 'hero', mat: 'water', matKey: true, anim: 'fadeup', keyAnim: 'ripple', soft: 'caps', keyCase: '', stay: 'depth', animOut: 'blur', bg: 'ocean', color: '#ffffff', hlColor: '#9fe6ff' },
+    { n: 'Fogo vivo', font: 'Josefin Sans', font2: 'Anton', mount: 'hero', mat: 'lava', matKey: true, anim: 'focus', keyAnim: 'ignite', soft: 'caps', keyCase: '', stay: 'pulse', animOut: 'blur', bg: 'ember', color: '#fff3e2', hlColor: '#ff8a2a' },
+    { n: 'Sopro', font: 'Tenor Sans', font2: 'Instrument Itálica', mount: 'hero', mat: 'glow', matKey: true, anim: 'sopro', keyAnim: 'sopro', soft: 'caps', keyCase: 'asis', stay: 'float', animOut: 'blur', bg: 'gold', color: '#fff7e6', hlColor: '#ffd890' },
+    { n: 'Silêncio', font: 'Anton', font2: 'Playfair Itálica', mount: 'over', mat: '', matKey: false, anim: 'cutup', keyAnim: 'sopro', soft: '', keyCase: 'lower', stay: 'depth', animOut: 'cutup', bg: 'midnight', color: '#ffffff', hlColor: '#ffd9a8' },
+    { n: 'Clarão', font: 'Urbanist', font2: 'Unbounded', mount: 'hero', mat: 'glow', matKey: true, anim: 'rise', keyAnim: 'flare', soft: '', keyCase: 'asis', stay: 'pulse', animOut: 'blur', bg: 'gold', color: '#ffffff', hlColor: '#ffd27a' },
+    { n: 'Ele vive', font: 'Montserrat', font2: 'DM Serif Itálica', mount: 'under', mat: '', matKey: false, anim: 'fadeup', keyAnim: 'mask', soft: 'caps', keyCase: 'lower', stay: 'breath', animOut: 'mask', bg: 'ember', color: '#ffffff', hlColor: '#ffe3b8' },
+    { n: 'Metal líquido', font: 'Mr Dafoe', font2: 'Unbounded', mount: 'hero', mat: 'liquid', matKey: true, anim: 'words', keyAnim: 'ripple', soft: '', keyCase: '', stay: 'sway', animOut: 'curtain', bg: 'midnight', color: '#e8eefb', hlColor: '#b9ccff' },
+    { n: 'Furta-cor', font: 'Urbanist', font2: 'Syne', mount: 'hero', mat: 'holo', matKey: true, anim: 'fadeup', keyAnim: 'cutup', soft: 'caps', keyCase: '', stay: 'sway', animOut: 'cutup', bg: 'prism', color: '#ffffff', hlColor: '#ffd6ff' },
+    { n: 'Cravejado', font: 'Marcellus', font2: 'Gloock', mount: 'hero', mat: 'gems', matKey: true, anim: 'focus', keyAnim: 'random', soft: 'caps', keyCase: '', stay: 'shine', animOut: 'dust', bg: 'starlight', color: '#eef6ff', hlColor: '#cfe6ff' },
+    { n: 'Painel de LED', font: 'Urbanist', font2: 'Antonio', mount: 'hero', mat: 'led', matKey: true, anim: 'type', keyAnim: 'ignite', soft: 'caps', keyCase: '', stay: '', animOut: 'random', bg: 'midnight', color: '#ffffff', hlColor: '#5dffb0' },
+    { n: 'À mão', font: 'Caveat Brush', font2: 'Antonio', mount: 'circle', mat: '', matKey: false, anim: 'words', keyAnim: 'grow', soft: '', keyCase: '', stay: '', animOut: 'shrink', bg: 'sunrise', color: '#ffffff', hlColor: '#ffe25a' },
+    { n: 'Em camadas', font: 'Urbanist', font2: 'Big Shoulders', mount: 'repeat', mat: '', matKey: false, anim: 'fadeup', keyAnim: 'slam', soft: 'caps', keyCase: '', stay: 'depth', animOut: 'blur', bg: 'lavender', color: '#ffffff', hlColor: '#ffffff' },
+    { n: 'Mármore', font: 'Italiana', font2: 'Marcellus', mount: 'hero', mat: 'marble', matKey: true, anim: 'focus', keyAnim: 'grow', soft: 'caps', keyCase: '', stay: 'breath', animOut: 'blur', bg: 'gold', color: '#fff8ea', hlColor: '#f2e6cf' },
+    { n: 'Acompanha', font: 'Montserrat', font2: 'Anton', mount: '', mat: '', matKey: false, anim: 'karaoke', keyAnim: '', soft: '', keyCase: '', stay: '', animOut: 'down', bg: 'aurora', color: '#ffffff', hlColor: '#ffd24a' },
+    { n: 'Juventude', font: 'Yesteryear', font2: 'Dela Gothic One', mount: 'side', mat: 'extrude', matKey: true, anim: 'skew', keyAnim: 'slam', soft: '', keyCase: '', stay: '', animOut: 'right', bg: 'prism', color: '#ffffff', hlColor: '#ff4fa3' },
     { n: 'Conferência', font: 'Kaushan Script', font2: 'Anton', mount: 'side', mat: '', matKey: false, anim: 'words', stay: 'breath', animOut: 'blur', bg: 'midnight', color: '#ffffff', hlColor: '#ffc233' },
     { n: 'Ouro nobre', font: 'Montserrat', font2: 'Abril Fatface', mount: 'hero', mat: 'gold', matKey: true, anim: 'dust', stay: 'breath', animOut: 'blur', bg: 'gold', color: '#fff6df', hlColor: '#ffcf5a' },
     { n: 'Cinema', font: 'Cinzel', font2: 'Cinzel', mount: '', mat: 'glow', matKey: false, anim: 'beam', stay: 'zoom', animOut: 'blur', bg: 'midnight', color: '#ffffff', hlColor: '#ffd98a', upper: true },
@@ -102,9 +130,11 @@
   ];
   function units(parent, text, cls) { var u = el('span', 'st-u' + (cls ? ' ' + cls : ''), parent); u.textContent = text; return u; }
   /* ---------- composição da letra (montagem) e acabamento ---------- */
-  var MOUNTS = [['', 'Normal'], ['hero', 'Palavra gigante'], ['side', 'Palavra ao lado'], ['poster', 'Bloco de cartaz'], ['echo', 'Eco ao fundo'], ['alt', 'Cheio e contorno']];
-  var MATS = [['', 'Liso'], ['gold', 'Ouro'], ['rose', 'Ouro rosé'], ['chrome', 'Metal'], ['ember', 'Brasa'], ['ice', 'Gelo'], ['pearl', 'Pérola'], ['duo', 'Duas cores'], ['neon', 'Neon'], ['glow', 'Luz suave'], ['hollow', 'Só contorno'], ['extrude', 'Relevo'], ['split', 'Cores separadas'], ['stamp', 'Carimbo'], ['paper', 'Recortes de papel']];
-  var SCRIPTS = ['Dancing Script', 'Kaushan Script', 'Great Vibes', 'Allura', 'Yellowtail', 'Caveat Brush'];
+  var MOUNTS = [['', 'Normal'], ['hero', 'Palavra gigante'], ['side', 'Palavra ao lado'], ['poster', 'Bloco de cartaz'], ['echo', 'Eco ao fundo'], ['alt', 'Cheio e contorno'], ['over', 'Sobreposta'], ['under', 'Sublinhada à mão'], ['circle', 'Circulada à mão'], ['repeat', 'Palavra em camadas']];
+  var MATS = [['', 'Liso'], ['gold', 'Ouro'], ['rose', 'Ouro rosé'], ['chrome', 'Metal'], ['ember', 'Brasa'], ['ice', 'Gelo'], ['pearl', 'Pérola'], ['duo', 'Duas cores'], ['neon', 'Neon'], ['glow', 'Luz suave'], ['hollow', 'Só contorno'], ['extrude', 'Relevo'], ['split', 'Cores separadas'], ['stamp', 'Carimbo'], ['paper', 'Recortes de papel'], ['water', 'Água viva'], ['lava', 'Fogo vivo'], ['foil', 'Folha de ouro'], ['liquid', 'Metal líquido'], ['holo', 'Furta-cor'], ['marble', 'Mármore'], ['gems', 'Cravejado'], ['led', 'Painel de LED']];
+  /** Fontes muito estreitas ou muito largas: a palavra forte muda de tamanho para pesar igual na tela. */
+  var KEYSCALE = { 'Antonio': 1.25, 'Big Shoulders': 1.3, 'League Gothic': 1.55, 'Krona One': 0.74, 'Unbounded': 0.74, 'Syne': 0.86, 'Dela Gothic One': 0.84, 'Archivo Black': 0.92, 'Instrument Itálica': 1.3, 'Playfair Itálica': 1.12, 'DM Serif Itálica': 1.15, 'Gloock': 1.1, 'Mr Dafoe': 1.3, 'Yesteryear': 1.2, 'Great Vibes': 1.35, 'Allura': 1.4 };
+  var SCRIPTS = ['Dancing Script', 'Kaushan Script', 'Great Vibes', 'Allura', 'Yellowtail', 'Caveat Brush', 'Mr Dafoe', 'Yesteryear'];
   var PAPERS = [['#f6eedb', '#1c1c1c'], ['#d9412b', '#fff6e6'], ['#f2b632', '#1c1c1c'], ['#1f3f63', '#fdf3dc'], ['#1a1a1a', '#f6eedb'], ['#2c8a7d', '#fff6e6']], CUTFONTS = ['Anton', 'Abril Fatface', 'DM Serif Display', 'Permanent Marker', 'Archivo Black'];
   var WEAK = ' a o as os e é de da do das dos em no na nos nas um uma uns umas que se me te lhe nos vos meu minha meus minhas teu tua teus tuas seu sua seus suas ao aos à às por pelo pela para pra com sem mais mas ou eu tu ele ela eles elas não nao sim já ja só so foi ser são sao está esta este isso isto quando onde como porque pois até ate sobre entre tudo todo toda quem nem '.replace(/ +/g, ' ');
   var STRONG = ' deus jesus cristo senhor santo santa espírito espirito graça graca amor cruz glória gloria rei reino aleluia salvador cordeiro céu ceu sangue luz vida paz fé fe poder louvor fogo altar leão leao pai hosana emanuel jeová jeova vitória vitoria perdão perdao ';
@@ -157,10 +187,11 @@
     if (f.wipe && f.reveal === 'rise') move.push('translateY(' + (120 * hide).toFixed(2) + '%)');
     if (f.rotateX) move.push('rotateX(' + to(f.rotateX, 0).toFixed(2) + 'deg)'); if (f.rotateY) move.push('rotateY(' + to(f.rotateY, 0).toFixed(2) + 'deg)');
     if (f.rotate || f.scatter) move.push('rotate(' + (to(f.rotate, 0) + thrown * (chance(seed + 131) - 0.5) * 60).toFixed(2) + 'deg)');
+    if (f.skew) move.push('skewX(' + to(f.skew, 0).toFixed(2) + 'deg)'); if (f.scaleY !== undefined) move.push('scaleY(' + Math.max(0, to(f.scaleY, 1)).toFixed(4) + ')');
     if (f.scale !== undefined) move.push('scale(' + Math.max(0, to(f.scale, 1)).toFixed(4) + ')');
     if (move.length) out.transform = (f.rotateX || f.rotateY ? 'perspective(1100px) ' : '') + move.join(' ');
     if (f.opacity !== undefined) out.opacity = unit01(1 + (f.opacity - 1) * fade);
-    if (f.blur) out.filter = 'blur(' + Math.max(0, f.blur * amount).toFixed(4) + 'em)';
+    if (f.blur || f.bright) out.filter = (f.bright ? 'brightness(' + Math.max(0, to(f.bright, 1)).toFixed(3) + ') ' : '') + (f.blur ? 'blur(' + Math.max(0, f.blur * amount).toFixed(4) + 'em)' : '');
     if (f.wipe) {
       if (f.reveal === 'rise') out.clipPath = 'inset(-20% -10% ' + (120 * hide - 20).toFixed(2) + '% -10%)';
       else if (f.reveal === 'center') out.clipPath = 'inset(-40% ' + (-10 + 60 * hide).toFixed(2) + '%)';
@@ -174,11 +205,18 @@
   }
   function run(node, frames, ms, delay, resume, fill) { var a = node.animate(frames, { duration: Math.max(1, ms), delay: delay, fill: fill || 'backwards', easing: 'linear' }); if (resume) a.currentTime = resume; return a; }
   /** Anima as unidades (linhas, palavras, letras ou a frase). Tempos em ms; `resume` retoma do ponto em que estava. */
+  /** Efeito de luz da receita e a entrada das unidades, juntos. */
+  function enterWith(box, units, r, color, total, delay, resume) {
+    if (r.fx === 'gather') dustText(box, units, r, total, delay, resume); else if (r.fx === 'ripple') rippleFx(units, total, delay, resume); else if (r.fx) glowFx(box, r.fx, color, total, delay, resume);
+    playUnits(units, r, total, delay, resume);
+  }
   function playUnits(units, r, total, delay, resume, leaving) {
     var n = units.length, share = n > 1 ? r.stagger : 0, each = total * (1 - share), K = r.from.reveal === 'brush' || r.from.reveal === 'blinds' ? 40 : 18;
     units.forEach(function (u, i) {
       var at = delay + rank(i, n, r.order) * share * total, frames = [], k, t;
       if (r.curve === 'step') { run(u.node, [{ opacity: 0 }, { opacity: 0 }], 1, at, resume); return; }
+      if (r.flick) { run(u.node, [0, 0.75, 0.15, 0.9, 0.5, 1].map(function (o, q) { return { opacity: o, filter: 'brightness(' + (q === 5 ? 1 : 1 + o) + ')', offset: [0, 0.18, 0.34, 0.52, 0.68, 1][q] }; }), each, at, resume); return; }
+      if (r.low) u.node.style.transformOrigin = '50% 84%';
       if (r.ink) { ink(u.node, r.ink, each, at, resume); return; }
       if (r.wave) run(u.node, [{ translate: '0 0' }, { translate: '0 -.07em', offset: 0.25 }, { translate: '0 0', offset: 0.5 }, { translate: '0 .07em', offset: 0.75 }, { translate: '0 0' }].map(function (x) { x.easing = 'ease-in-out'; return x; }), 3600, at + i * 90, resume).effect.updateTiming({ iterations: Infinity });
       for (k = 0; k <= K; k++) { t = k / K; frames.push(leaving ? frameOf(r.from, t * t, t, u.offset, i + 40) : frameOf(r.from, 1 - CURVES[r.curve](t), 1 - CURVES.smooth(t), u.offset, i)); }
@@ -199,12 +237,78 @@
       run(body, [{ clipPath: 'inset(105% -10% -20%)' }, { clipPath: 'inset(105% -10% -20%)', offset: 0.2 }, { clipPath: 'inset(-12% -10% -20%)' }], ms, delay, resume);
     }
   }
+  /** Poeira que se junta e vira letra (ou, na saída, letra que vira poeira). Os pontos saem do próprio desenho de cada letra. */
+  function dustText(hold, nodes, r, ms, delay, resume, leaving) {
+    var base = hold.getBoundingClientRect(), k = base.width / (hold.offsetWidth || 1) || 1, n = nodes.length, share = r.stagger, each = ms * (1 - share), pad = 300, q = 0.6, pts = [], probe = document.createElement('canvas'), px = probe.getContext('2d', { willReadFrequently: true }), budget = Math.min(3600, n * 220) / Math.max(1, n);
+    nodes.forEach(function (u, i) {
+      var node = u.node, text = node.textContent, b = node.getBoundingClientRect(), leafs = node.querySelector('.st-m') || node, cs = getComputedStyle(leafs), fs = parseFloat(cs.fontSize), w = Math.ceil(b.width / k), h = Math.ceil(b.height / k); if (!w || !h || !text.trim()) return;
+      if (cs.textTransform === 'uppercase') text = text.toUpperCase(); else if (cs.textTransform === 'lowercase') text = text.toLowerCase();
+      var z = Math.min(1, 46 / h); probe.width = Math.ceil(w * z) + 2; probe.height = Math.ceil(h * z) + 2; px.scale(z, z); px.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + fs + 'px ' + cs.fontFamily; px.fillStyle = '#fff'; var mt = px.measureText(text); px.fillText(text, 0, (h - mt.fontBoundingBoxAscent - mt.fontBoundingBoxDescent) / 2 + mt.fontBoundingBoxAscent);
+      var im = px.getImageData(0, 0, probe.width, probe.height).data, on = []; for (var p = 3; p < im.length; p += 4) if (im[p] > 120) on.push((p - 3) / 4); if (!on.length) return;
+      var left = (b.left - base.left) / k, top = (b.top - base.top) / k, t0 = delay + rank(i, n, r.order) * share * ms, many = Math.min(on.length * 2, budget);
+      for (var j = 0; j < many; j++) { var s = i * 997 + j, c = on[Math.floor(chance(s) * on.length)], a = chance(s + 0.31), v = chance(s + 0.57); pts.push({ x: left + (c % probe.width + chance(s + 0.11)) / z, y: top + (Math.floor(c / probe.width) + chance(s + 0.23)) / z, dx: (0.5 + a * 3.2) * fs * 0.9, dy: (v - 0.62) * fs * 1.9, t: t0 + (chance(s + 0.77) - 0.55) * each * 0.5, w: (chance(s + 0.9) - 0.5) * 5, s: Math.max(1.2, fs * (0.007 + a * 0.013)), c: Math.floor(v * 3) }); }
+    });
+    if (!pts.length) return; var W = hold.offsetWidth + pad * 2, H = hold.offsetHeight + pad * 2, cv = css(el('canvas', 'st-dustcv', hold), { position: 'absolute', left: -pad + 'px', top: -pad + 'px', width: W + 'px', height: H + 'px', zIndex: 2, pointerEvents: 'none' }), g = cv.getContext('2d'), start = performance.now() - (resume || 0), tones = ['#fff3c4', '#ffcf6b', '#ff9f2e'], end = delay + ms + each * 0.4;
+    cv.width = W * q; cv.height = H * q;
+    tones = tones.map(function (c) { var d = document.createElement('canvas'), x = d.getContext('2d'), f = x.createRadialGradient(8, 8, 0, 8, 8, 8); d.width = d.height = 16; f.addColorStop(0, '#fff'); f.addColorStop(0.3, c); f.addColorStop(1, 'rgba(255,150,40,0)'); x.fillStyle = f; x.fillRect(0, 0, 16, 16); return d; });
+    (function frame(now) {
+      if (!cv.isConnected) return; var at = now - start; if (at > end) { cv.remove(); return; }
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'lighter'; g.setTransform(q, 0, 0, q, pad * q, pad * q);
+      for (var i = 0; i < pts.length; i++) {
+        var p = pts[i], t = (at - p.t) / (each * 0.95); if (t <= 0 || t >= 1) continue; var far = leaving ? t * t : Math.pow(1 - t, 2.2), swirl = Math.sin(far * 3 + p.w) * far * p.dx * 0.28;
+        g.globalAlpha = leaving ? (1 - t) * 0.95 : Math.min(1, t * 4) * (t > 0.75 ? (1 - t) * 4 : 1); g.drawImage(tones[p.c], p.x + p.dx * far - p.s, p.y + p.dy * far + swirl - p.s, p.s * 2.6, p.s * 2.6);
+      }
+      requestAnimationFrame(frame);
+    })(performance.now());
+  }
+  var waterId = 0;
+  /** Letra que se acalma como reflexo na água: o deslocamento começa forte e termina em zero. */
+  function rippleFx(nodes, ms, delay, resume) {
+    nodes.forEach(function (u) {
+      var id = 'st-w' + ++waterId, box = document.createElement('div'), start = performance.now() - (resume || 0); box.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+      box.innerHTML = '<svg width="0" height="0"><filter id="' + id + '" x="-10%" y="-40%" width="120%" height="180%"><feTurbulence type="fractalNoise" baseFrequency=".007 .03" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg>';
+      var old = u.node.parentNode, map = box.querySelector('feDisplacementMap'), parent; if (!old) return; parent = old; if (old.classList.contains('st-key')) { parent = el('span', '', null); parent.style.display = 'inline-block'; old.insertBefore(parent, u.node); parent.appendChild(u.node); } parent.appendChild(box); parent.style.filter = 'url(#' + id + ')';
+      (function frame(now) { if (!box.isConnected) return; var t = unit01((now - start - delay) / ms); if (t >= 1) { parent.style.filter = ''; box.remove(); return; } map.setAttribute('scale', (Math.pow(1 - t, 1.7) * 150).toFixed(1)); requestAnimationFrame(frame); })(performance.now());
+    });
+  }
+  /* ---------- texturas vivas dentro da letra ----------
+     Desenhadas por conta uma única vez, na primeira vez que são usadas; emendam nos quatro lados. */
+  var TEX = {}, TEXTURED = ['water', 'lava', 'foil', 'liquid', 'holo', 'marble', 'gems'];
+  function watchLoad() {
+    var last = performance.now(), n = 0, sum = 0, bad = 0;
+    requestAnimationFrame(function step(now) { var d = now - last; last = now; if (d < 400) { sum += d; n++; } if (sum > 3000) { bad = sum / n > 42 ? bad + 1 : 0; sum = n = 0; if (bad >= 2) { document.documentElement.classList.add('st-lite'); return; } } requestAnimationFrame(step); });
+  }
+  function useTexture(name) {
+    if (TEX[name]) return; if (!TEX.on) { TEX.on = 1; watchLoad(); } TEX[name] = 1; var N = 256, cv = document.createElement('canvas'), g = cv.getContext('2d'), im, x, y; cv.width = cv.height = N; im = g.createImageData(N, N);
+    function grid(f, seed) { var v = new Float32Array(f * f); for (var i = 0; i < f * f; i++) v[i] = chance(i + seed * 313); return function (x, y) { x = x * f; y = y * f; var a = Math.floor(x), b = Math.floor(y), u = x - a, w = y - b; u = u * u * (3 - 2 * u); w = w * w * (3 - 2 * w); a = (a % f + f) % f; b = (b % f + f) % f; var c = (a + 1) % f, d = (b + 1) % f; return (v[b * f + a] * (1 - u) + v[b * f + c] * u) * (1 - w) + (v[d * f + a] * (1 - u) + v[d * f + c] * u) * w; }; }
+    var A = grid(4, 1), B = grid(8, 2), C = grid(16, 3), D = grid(32, 4), E = grid(5, 5), F2 = grid(5, 6);
+    var fbm = function (x, y) { return A(x, y) * 0.5 + B(x, y) * 0.27 + C(x, y) * 0.15 + D(x, y) * 0.08; }, warp = function (x, y, k) { return fbm(x + (E(x, y) - 0.5) * k, y + (F2(x, y) - 0.5) * k); };
+    var ramp = function (list, t) { t = unit01(t) * (list.length - 1); var i = Math.min(list.length - 2, Math.floor(t)), f = t - i, a = list[i], b = list[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; };
+    var GOLD = [[92, 52, 8], [176, 118, 26], [240, 190, 84], [255, 244, 196], [222, 164, 60], [140, 86, 16]], CHROME = [[84, 100, 128], [168, 186, 212], [232, 240, 250], [255, 255, 255], [255, 255, 255], [196, 210, 232]], cells = []; for (x = 0; x < 196; x++) cells.push([(x % 14 + chance(x + 9)) / 14, (Math.floor(x / 14) + chance(x + 399)) / 14, chance(x + 777)]);
+    for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+      var u = x / N, w = y / N, c, n, v;
+      if (name === 'water') { n = warp(u, w, 0.5); v = Math.pow(1 - Math.abs(n * 2 - 1), 9) + Math.pow(1 - Math.abs(B(u, w) * 2 - 1), 7) * 0.5; c = ramp([[58, 140, 176], [128, 206, 230], [214, 246, 255], [255, 255, 255]], v * 0.9 + n * 0.25); }
+      else if (name === 'lava') { n = warp(u, w, 0.6); v = Math.pow(1 - Math.abs(n * 2 - 1), 6); c = ramp([[214, 52, 6], [255, 112, 14], [255, 186, 46], [255, 246, 190]], v * 0.95 + C(u, w) * 0.2); }
+      else if (name === 'foil') { n = warp(u, w, 0.35); v = n * 5.2 % 1; c = ramp(GOLD.concat([GOLD[0]]), v * 0.8 + D(u, w) * 0.2); }
+      else if (name === 'liquid') { n = warp(u, w, 0.9); v = Math.sin(n * 13) * 0.5 + 0.5; c = ramp(CHROME, v); }
+      else if (name === 'holo') { n = warp(u, w, 0.8) * 9; v = Math.sin(n * 2.1) * 26; c = [206 + 49 * Math.sin(n) + v, 200 + 55 * Math.sin(n + 2.1) + v, 226 + 29 * Math.sin(n + 4.2) + v]; }
+      else if (name === 'marble') { n = warp(u, w, 0.9); v = Math.pow(Math.abs(n * 2 - 1), 0.42); c = ramp([[120, 104, 84], [214, 204, 190], [250, 247, 242], [255, 255, 255]], v * 1.1); }
+      else { var d1 = 9, d2 = 9, id = 0; for (var i = 0; i < 196; i++) { var ax = Math.abs(u - cells[i][0]), ay = Math.abs(w - cells[i][1]); if (ax > 0.5) ax = 1 - ax; if (ay > 0.5) ay = 1 - ay; if (ax > 0.16 || ay > 0.16) continue; var q = ax * ax + ay * ay; if (q < d1) { d2 = d1; d1 = q; id = i; } else if (q < d2) d2 = q; } v = cells[id][2]; n = Math.sqrt(d2) - Math.sqrt(d1); c = ramp([[120, 150, 190], [190, 214, 240], [240, 248, 255], [255, 255, 255]], v * 0.85 + n * 4); if (n < 0.006) c = [70, 92, 130]; }
+      var o = (y * N + x) * 4; im.data[o] = c[0]; im.data[o + 1] = c[1]; im.data[o + 2] = c[2]; im.data[o + 3] = 255;
+    }
+    g.putImageData(im, 0, 0); var raw = atob(cv.toDataURL('image/png').split(',')[1]), by = new Uint8Array(raw.length); for (x = 0; x < raw.length; x++) by[x] = raw.charCodeAt(x);
+    // Endereço curto: a imagem inteira dentro do estilo fazia o telão engasgar a cada letra.
+    document.documentElement.style.setProperty('--tx-' + name, 'url(' + URL.createObjectURL(new Blob([by], { type: 'image/png' })) + ')');
+  }
   /** Luz e poeira em volta da frase durante a entrada. */
   function glowFx(box, kind, color, ms, delay, resume) {
     var mix = function (p) { return 'color-mix(in srgb,' + color + ' ' + p + '%,transparent)'; }, d, i, frames, k, t;
     if (kind === 'beam') {
       d = css(el('div', '', box), { position: 'absolute', zIndex: 1, top: '-90%', height: '280%', width: '5em', mixBlendMode: 'screen', opacity: '0', transform: 'translateX(-50%) rotate(8deg)', pointerEvents: 'none', background: 'radial-gradient(ellipse 50% 50%,#fff 0%,' + mix(75) + ' 14%,' + mix(25) + ' 42%,transparent 70%)' });
       frames = []; for (k = 0; k <= 18; k++) { t = k / 18; frames.push({ left: 110 * CURVES.smooth(t) + '%', opacity: Math.sin(Math.PI * t) * 0.95 }); } run(d, frames, ms, delay, resume);
+    } else if (kind === 'flare') {
+      d = css(el('div', '', box), { position: 'absolute', zIndex: 2, left: '-60%', right: '-60%', top: '50%', height: '.9em', marginTop: '-.45em', mixBlendMode: 'screen', opacity: '0', pointerEvents: 'none', background: 'radial-gradient(ellipse 50% 9% at 50% 50%,#fff 0%,' + mix(80) + ' 35%,transparent 72%),radial-gradient(ellipse 16% 50% at 50% 50%,' + mix(70) + ',transparent 70%)' });
+      run(d, [{ opacity: 0, transform: 'translateX(-22%) scaleX(.1)' }, { opacity: 1, transform: 'translateX(-4%) scaleX(1)', offset: 0.28 }, { opacity: 0.5, transform: 'translateX(8%) scaleX(.9)', offset: 0.6 }, { opacity: 0, transform: 'translateX(26%) scaleX(.3)' }], ms * 1.15, delay, resume);
     } else if (kind === 'backlight') {
       d = css(el('div', '', null), { position: 'absolute', zIndex: -1, left: '-22%', right: '-22%', top: '-150%', bottom: '-150%', opacity: '.38', pointerEvents: 'none', background: 'radial-gradient(ellipse 50% 50%,' + mix(62) + ' 0%,' + mix(34) + ' 24%,' + mix(12) + ' 50%,transparent 70%)' }); box.insertBefore(d, box.firstChild);
       run(d, [{ opacity: 0, transform: 'scale(.35)' }, { opacity: 1, transform: 'scale(1)', offset: 0.55 }, { opacity: 0.38, transform: 'scale(1)' }], ms, delay, resume);
@@ -574,6 +678,9 @@ var leaveMs = 0;
       }
       var hold = el('div', 'st-hold', txt), whole = el('div', 'st-whole', hold), U = { block: [{ node: whole, offset: 0 }], line: [], word: [], letter: [] };
       var script = SCRIPTS.indexOf(theme.font) >= 0, plan = lower ? null : compose(slide.text, theme.mount, slide.hl), mat = lower ? '' : theme.mat || '', cut = 0, accent = theme.hlColor || '#ffd24a';
+      // A palavra forte pode entrar com um efeito só dela, um pouco depois do texto de apoio.
+      var enterK = plan && theme.keyAnim && /^(hero|side|over|under|circle|repeat)$/.test(theme.mount) ? findRx(ENTRY, theme.keyAnim) : null, UK = { line: [], word: [], letter: [] }, totalK = enterK ? enterK.time * slow * 1000 : 0, delayK = wait * 1000 + (enter.id === 'none' ? 0 : total * 0.45), done = enterK ? Math.max(total, delayK - wait * 1000 + totalK) : enter.id === 'none' ? 0 : total, caps = plan && theme.soft === 'caps', keyCase = { lower: 'lowercase', asis: 'none' }[theme.keyCase] || 'uppercase';
+      if (enterK && enterK.unit === 'letter') fine = true; var wordy = unit === 'word' || outUnit === 'word' || enterK && enterK.unit === 'word';
       if (mat === 'paper') { fine = count <= 110; if (unit === 'word' && fine) unit = 'word'; }
       // Fonte cursiva só serve de apoio à palavra forte: o texto comprido sai na fonte da palavra forte, que se lê de longe.
       if (theme.mount && !plan && script && theme.font2) { txt.style.fontFamily = '"' + theme.font2 + '",system-ui,sans-serif'; }
@@ -583,12 +690,13 @@ var leaveMs = 0;
         var use = role === 'hollow' ? 'hollow' : mat && (!theme.matKey || role === 'key' || !plan) ? mat : '';
         if (!use) { parent.appendChild(document.createTextNode(text)); return; }
         var m = el('span', 'st-m st-m-' + use, parent); m.textContent = text; m.dataset.t = text;
+        if (TEXTURED.indexOf(use) >= 0) { useTexture(use); m.style.setProperty('--tx', 'var(--tx-' + use + ')'); var tx = chance(++cut) * 2.4, ty = chance(cut + 50) * 2.4, tw = { gems: [1.3, 1.3], liquid: [3.4, 1.9], foil: [3, 3] }[use] || [2.4, 2.4]; m.style.setProperty('--tp', tx.toFixed(2) + 'em ' + ty.toFixed(2) + 'em'); m.style.setProperty('--te', (tx + tw[0]).toFixed(2) + 'em ' + (ty + tw[1]).toFixed(2) + 'em'); if (!frozen && count <= 90) m.classList.add('live'); }
         if (use === 'paper') { var p = PAPERS[Math.floor(chance(++cut) * PAPERS.length)]; css(m, { background: p[0], color: p[1], transform: 'rotate(' + ((chance(cut + 90) - 0.5) * 11).toFixed(1) + 'deg)', fontFamily: '"' + CUTFONTS[Math.floor(chance(cut + 180) * CUTFONTS.length)] + '",sans-serif' }); }
       }
       function putLine(row, line, role) {
-        var inner = el('span', 'st-in', row), words = [], glyphs = []; U.line.push({ node: inner, offset: 0 });
+        var inner = el('span', 'st-in', row), words = [], glyphs = [], L = role === 'key' && enterK ? UK : U; L.line.push({ node: inner, offset: 0 });
         var marked = !plan && slide.hl && slide.hl.length;
-        if (!fine && unit !== 'word' && outUnit !== 'word' && (!marked || !mat)) { if (marked) fill(inner, line || ' ', slide, theme, hlDelay); else leaf(inner, line || ' ', role); return; }
+        if (!fine && !wordy && (!marked || !mat)) { if (marked) fill(inner, line || ' ', slide, theme, hlDelay); else leaf(inner, line || ' ', role); return; }
         if (!line.trim()) inner.textContent = ' ';
         line.split(/(\s+)/).forEach(function (part) {
           if (!part) return; if (/^\s+$/.test(part)) { inner.appendChild(document.createTextNode(' ')); return; }
@@ -596,14 +704,24 @@ var leaveMs = 0;
           if (!fine) { if (m) fill(word, part, slide, theme, hlDelay); else leaf(word, part, role); return; }
           (m ? [[m[1]], [m[2], 1], [m[3]]] : [[part]]).forEach(function (bit) { if (!bit[0]) return; var into = bit[1] ? mark(el('span', '', word), theme, hlDelay) : word; Array.from(bit[0]).forEach(function (ch) { var u = units(into, ''); if (bit[1]) u.textContent = ch; else leaf(u, ch, role); glyphs.push({ node: u }); }); });
         });
-        words.forEach(function (w, i) { w.offset = i - (words.length - 1) / 2; U.word.push(w); }); glyphs.forEach(function (g, i) { g.offset = i - (glyphs.length - 1) / 2; U.letter.push(g); });
+        words.forEach(function (w, i) { w.offset = i - (words.length - 1) / 2; L.word.push(w); }); glyphs.forEach(function (g, i) { g.offset = i - (glyphs.length - 1) / 2; L.letter.push(g); });
       }
-      function keyRow(parent, text) { var k = el('div', 'st-line st-key' + (SCRIPTS.indexOf(theme.font2) >= 0 ? ' script' : ''), parent); k.style.fontFamily = '"' + (theme.font2 || theme.font) + '",system-ui,sans-serif'; if (!mat) k.style.color = accent; putLine(k, text, 'key'); return k; }
+      function keyRow(parent, text) {
+        var f2 = theme.font2 || theme.font, k = el('div', 'st-line st-key' + (SCRIPTS.indexOf(f2) >= 0 ? ' script' : ''), parent); text = text.replace(/[,.;:]+$/, '') || text;
+        css(k, { fontFamily: '"' + f2 + '",system-ui,sans-serif', fontSize: (2.5 * (KEYSCALE[f2] || 1)).toFixed(2) + 'em' }); if ((keyCase === 'uppercase' ? /ç/i : /[çgjpqy]/i).test(text)) k.classList.add('tail'); if (SCRIPTS.indexOf(f2) < 0) k.style.textTransform = keyCase; if (!mat) k.style.color = accent; putLine(k, text, 'key');
+        if (theme.mount === 'repeat') [-1, 1].forEach(function (side) { var g = el('div', 'st-again', k); g.style[side < 0 ? 'bottom' : 'top'] = '82%'; g.textContent = text; if (!opts.still) run(g, [{ opacity: 0, transform: 'translateY(' + -side * 45 + '%)' }, { opacity: 0.55, transform: 'none' }], 900 * slow, wait * 1000 + done * 0.7, past); });
+        if (theme.mount === 'under' || theme.mount === 'circle') {
+          var ring = theme.mount === 'circle', ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', ring ? '0 0 400 160' : '0 0 400 40'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('class', ring ? 'st-ring' : 'st-stroke');
+          (ring ? ['M52 96C28 40 150 8 236 12c96 4 150 34 142 78-9 44-112 62-206 56C80 140 14 112 30 66 44 30 130 10 214 6'] : ['M6 20C90 8 210 6 392 13', 'M58 33C150 24 240 23 330 28']).forEach(function (p, i) { var line = document.createElementNS(ns, 'path'); line.setAttribute('d', p); line.setAttribute('pathLength', 1); svg.appendChild(line); if (!opts.still) run(line, [{ strokeDasharray: '1 1', strokeDashoffset: 1.02 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], (ring ? 900 : 480) * slow, wait * 1000 + done * 0.75 + i * 260, past); });
+          k.appendChild(svg);
+        }
+        return k;
+      }
       function softRows(parent, lines) { lines.forEach(function (x) { putLine(el('div', 'st-line', parent), x, ''); }); }
       if (!plan && !lower && /^(Great Vibes|Allura)$/.test(theme.font)) max = Math.round(max * 1.5); // letra miúda por natureza
       if (!plan) slide.text.split('\n').forEach(function (line) { putLine(el('div', 'st-line', whole), line, ''); });
       else {
-        whole.classList.add('st-plan', 'al-' + theme.align); if (script) whole.classList.add('soft-script');
+        whole.classList.add('st-plan', 'al-' + theme.align); if (caps) whole.classList.add('soft-caps'); else if (script) whole.classList.add('soft-script');
         plan.forEach(function (g) {
           if (g.kind === 'plain') { softRows(whole, g.lines); return; }
           if (g.kind === 'alt') { g.lines.forEach(function (x, i) { var row = el('div', 'st-line st-altl', whole); row.style.fontFamily = '"' + (theme.font2 || theme.font) + '",system-ui,sans-serif'; putLine(row, x, i % 2 ? 'hollow' : 'key'); }); return; }
@@ -613,11 +731,12 @@ var leaveMs = 0;
             rows.forEach(function (x, i) { x.style.fontSize = Math.min(2.6, most / wide[i]).toFixed(3) + 'em'; if (rows.length > 1 && i % 2 && !mat) x.style.color = accent; }); return;
           }
           var bx = el('div', 'st-' + g.kind, whole), soft, right;
-          if (g.kind === 'hero') { softRows(bx, g.before); keyRow(bx, g.key); softRows(bx, g.after); return; }
+          if (g.kind === 'over') { var o1 = el('div', 'st-o1', bx); softRows(o1, g.before); keyRow(bx, g.key); var o2 = el('div', 'st-o2', bx); softRows(o2, g.after); return; }
+          if (g.kind !== 'side') { bx.classList.add('st-hero'); softRows(bx, g.before); keyRow(bx, g.key); softRows(bx, g.after); return; }
           if (g.before.length) { soft = el('div', 'st-aside', bx); softRows(soft, g.before); right = el('div', 'st-main', bx); keyRow(right, g.key); softRows(right, g.after); }
           else { right = el('div', 'st-main', bx); keyRow(right, g.key); if (g.after.length) { soft = el('div', 'st-aside', bx); softRows(soft, g.after); } }
         });
-        max = Math.round(max * ({ hero: 1.15, side: 1.2, poster: 1.7, alt: 1.6 }[theme.mount] || 1));
+        max = Math.round(max * ({ hero: 1.15, under: 1.1, circle: 1, repeat: 1, over: 1.15, side: 1.2, poster: 1.7, alt: 1.6 }[theme.mount] || 1));
       }
       fit(txt, boxW, boxH, max, 22);
       if (plan && theme.mount === 'echo') {
@@ -625,10 +744,14 @@ var leaveMs = 0;
         css(ghost, { fontFamily: '"' + (theme.font2 || theme.font) + '",system-ui,sans-serif', color: accent, fontSize: Math.min(H * 0.86, W * 1.15 / Math.max(3, big.length) * 1.5) + 'px' }); var ghostIn = el('span', '', ghost); ghostIn.textContent = big; ghostIn.style.animationDelay = -past + 'ms';
         if (!opts.still) run(ghost, [{ opacity: 0 }, { opacity: 1 }], 1400 * slow, wait * 1000, past);
       }
-      if (enter.id !== 'none' && !opts.still) { if (enter.fx) glowFx(hold, enter.fx, theme.hlColor || '#ffd24a', total, wait * 1000, past); playUnits(U[unit], enter, total, wait * 1000, past); }
-      if (stay) { hold.classList.add('st-stay-' + stay); hold.style.animationDelay = (refitting ? 0 : wait * 1000 + (enter.id === 'none' ? 0 : total) - past) + 'ms';
-        if (stay === 'shine') { var copy = whole.cloneNode(true); copy.className = 'st-shine'; Array.prototype.forEach.call(copy.querySelectorAll('.st-hl'), function (x) { x.className = ''; }); Array.prototype.forEach.call(copy.querySelectorAll('svg'), function (x) { x.remove(); }); copy.style.animationDelay = hold.style.animationDelay; hold.appendChild(copy); } }
-      if (exit && exit.id) layer.leave = function () { var ms = 480 * Math.min(1.6, Math.max(0.6, slow)); playUnits(U[outUnit], exit, ms, 0, 0, true); Array.prototype.forEach.call(hold.querySelectorAll(':scope > :not(.st-whole)'), function (x) { x.animate([{ opacity: getComputedStyle(x).opacity }, { opacity: 0 }], { duration: ms * 0.7, fill: 'forwards' }); }); return ms; };
+      if (!opts.still) {
+        var first = unit === 'block' && enterK ? U.line : U[unit];
+        if (enter.id !== 'none') enterWith(hold, first, enter, accent, total, wait * 1000, past);
+        if (enterK && enterK.id !== 'none') { if (enterK.fx && enterK.fx !== 'gather' && enterK.fx !== 'ripple') UK.line.forEach(function (x) { glowFx(x.node.parentNode, enterK.fx, accent, totalK, delayK, past); }); else if (enterK.fx) (enterK.fx === 'gather' ? dustText(hold, UK.letter, enterK, totalK, delayK, past) : rippleFx(UK.line, totalK, delayK, past)); playUnits(UK[enterK.unit === 'block' ? 'line' : enterK.unit], enterK, totalK, delayK, past); }
+      }
+      if (stay) { hold.classList.add('st-stay-' + stay); hold.style.setProperty('--sd', (refitting ? 0 : wait * 1000 + done - past) + 'ms'); hold.style.animationDelay = (refitting ? 0 : wait * 1000 + done - past) + 'ms';
+        if (stay === 'shine') { var copy = whole.cloneNode(true); copy.className = 'st-shine'; Array.prototype.forEach.call(copy.querySelectorAll('.st-hl'), function (x) { x.className = ''; }); Array.prototype.forEach.call(copy.querySelectorAll('svg,.st-again,canvas'), function (x) { x.remove(); }); copy.style.animationDelay = hold.style.animationDelay; hold.appendChild(copy); } }
+      if (exit && exit.id) layer.leave = function () { var ms = 480 * (exit.slow || 1) * Math.min(1.6, Math.max(0.6, slow)), all = outUnit === 'block' ? U.block : U[outUnit].concat(UK[outUnit]); if (exit.fx === 'gather') dustText(hold, all, exit, ms, 0, 0, true); playUnits(all, exit, ms, 0, 0, true); Array.prototype.forEach.call(hold.querySelectorAll(':scope > :not(.st-whole):not(canvas), .st-again, .st-ring, .st-stroke'), function (x) { x.animate([{ opacity: getComputedStyle(x).opacity }, { opacity: 0 }], { duration: ms * 0.7, fill: 'forwards' }); }); return ms; };
     }
 
     function tick() {
@@ -654,7 +777,7 @@ var leaveMs = 0;
     function clockNow() { return window.DS ? DS.now() : Date.now(); }
     function sizeRaffle(name) { raffleName.style.fontSize = Math.max(90, Math.min(300, 2600 / Math.max(4, name.length))) + 'px'; }
 
-    function animKey(t) { return [t.anim, t.animOut || '', t.stay || ''].join(); }
+    function animKey(t) { return [t.anim, t.keyAnim || '', t.animOut || '', t.stay || ''].join(); }
     function update(next) {
       view = next || {};
       var mode = view.mode || 'show', slide = view.slide, theme = view.theme, hidden = mode === 'hide', media = !hidden && slide && slide.media ? slide.media : null;
@@ -673,7 +796,7 @@ var leaveMs = 0;
       var showText = !hidden && slide && !media;
       // Tirar e voltar a letra é um fade suave, sem refazer a animação de entrada.
       texts.style.transition = 'opacity ' + (view.fade == null ? 0.6 : view.fade) + 's ease'; texts.style.opacity = mode === 'clear' || view.countdown ? '0' : '1';
-      var textKey = showText ? JSON.stringify([view.key, slide.text, slide.text2, slide.footer, slide.chorus, slide.hl, theme && [slide.hl && theme.hlStyle, slide.hl && theme.hlColor, slide.hl && theme.hlSize, slide.hl && theme.hlFont, theme.mount && [theme.mount, theme.font2, theme.hlColor], theme.mat && [theme.mat, theme.matKey, theme.hlColor], theme.stay || '', theme.animOut || '', theme.font, theme.bold, theme.size, theme.color, theme.chorusColor, theme.chorusOn, theme.refPos, theme.refSize, theme.align, theme.valign, theme.upper, theme.shadow, theme.outline, theme.outlineColor, theme.anim, theme.lineHeight, theme.margin, theme.marginY, theme.footer, theme.layout, theme.posX, theme.posY]]) : '';
+      var textKey = showText ? JSON.stringify([view.key, slide.text, slide.text2, slide.footer, slide.chorus, slide.hl, theme && [slide.hl && theme.hlStyle, slide.hl && theme.hlColor, slide.hl && theme.hlSize, slide.hl && theme.hlFont, theme.mount && [theme.mount, theme.font2, theme.hlColor], theme.mat && [theme.mat, theme.matKey, theme.hlColor], [theme.keyAnim, theme.soft, theme.keyCase], theme.stay || '', theme.animOut || '', theme.font, theme.bold, theme.size, theme.color, theme.chorusColor, theme.chorusOn, theme.refPos, theme.refSize, theme.align, theme.valign, theme.upper, theme.shadow, theme.outline, theme.outlineColor, theme.anim, theme.lineHeight, theme.margin, theme.marginY, theme.footer, theme.layout, theme.posX, theme.posY]]) : '';
       if (textKey !== keys.text) {
         // Mesma letra, só o visual mudou (ajuste ao vivo): troca no lugar, sem repetir a animação de entrada.
         var sameText = showText ? JSON.stringify([view.key, slide.text, slide.text2]) : '', adjust = sameText && sameText === keys.same && !opts.still && theme && animKey(theme) === keys.anim;
@@ -704,7 +827,7 @@ var leaveMs = 0;
     function refit() {
       if (!view || !keys.text) return; var gone = performance.now() - textAt;
       // No meio da entrada: refaz as medidas e continua a animação do ponto em que estava, em vez de cortar.
-      if (!opts.still && view.theme && gone < (textWait + 2.4 * (view.theme.animTime || 1)) * 1000) { resume = gone; keys.text = keys.same = null; update(view); resume = -1; return; }
+      if (!opts.still && view.theme && gone < (textWait + 4.4 * (view.theme.animTime || 1)) * 1000) { resume = gone; keys.text = keys.same = null; update(view); resume = -1; return; }
       var still = opts.still; refitting = !still; opts.still = true; keys.text = null; update(view); opts.still = still; refitting = false;
     }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
@@ -734,7 +857,7 @@ var leaveMs = 0;
     var row = el('span', '', whole); row.style.display = 'block'; list.line.push({ node: row, offset: 0 });
     text.split(' ').forEach(function (w, i, all) { if (i) row.appendChild(document.createTextNode(' ')); var word = el('span', 'st-u', row); list.word.push({ node: word, offset: i - (all.length - 1) / 2 }); if (e.unit === 'letter') Array.from(w).forEach(function (c) { list.letter.push({ node: units(word, c), offset: 0 }); }); else word.textContent = w; });
     list.letter.forEach(function (g, i) { g.offset = i - (list.letter.length - 1) / 2; });
-    if (e.id === 'none') return; if (e.fx) glowFx(hold, e.fx, color || '#ffd24a', e.time * 1000, 0, 0); playUnits(list[e.unit], e, e.time * 1000, 0, 0);
+    if (e.id === 'none') return; enterWith(hold, list[e.unit], e, color || '#ffd24a', e.time * 1000, 0, 0);
   };
   Stage.RAFFLES = RAFFLE_NAMES; Stage.HLS = HLS; Stage.bare = bare; Stage.FONTS = FONTS;
   window.Stage = Stage;

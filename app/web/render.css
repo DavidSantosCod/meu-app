@@ -136,3 +136,21 @@
 .st-m-paper{padding:.02em .13em;margin:.05em .02em;line-height:1.12;-webkit-text-stroke:0;text-shadow:none;box-shadow:.03em .05em .1em rgba(0,0,0,.45)}
 .st-shine .st-m{text-shadow:none}
 .st-in{text-wrap-style:balance}
+/* Letra de apoio fina e espaçada; palavra forte sobreposta, sublinhada, circulada ou em camadas. */
+.soft-caps .st-line:not(.st-key){font-size:.68em;line-height:1.42;letter-spacing:.24em;text-transform:uppercase}.soft-caps .st-line:not(.st-key) .st-in{margin-right:-.24em}.soft-caps .st-key{letter-spacing:0}
+.st-key{position:relative}.st-over{display:inline-flex;flex-direction:column;max-width:none}.st-over+.st-over{margin-top:.5em}.st-o1,.st-o2{position:relative;z-index:1;font-size:.92em;line-height:1.05;text-transform:uppercase}.st-o1{align-self:flex-start;margin-bottom:-.42em;text-align:left}.st-o2{align-self:flex-end;margin-top:-.3em;text-align:right}.st-over .st-key{padding:0 .28em}
+.st-stroke,.st-ring{position:absolute;overflow:visible;fill:none;stroke:var(--ma);stroke-linecap:round;stroke-width:5;pointer-events:none}.st-stroke{left:50%;width:78%;margin-left:-39%;bottom:-.14em;height:.17em}.st-under .st-key{display:table;margin:0 auto .2em}.al-left .st-under .st-key,.al-left .st-circle .st-key{margin-left:0}.al-right .st-under .st-key,.al-right .st-circle .st-key{margin-right:0}.st-ring{left:-.28em;top:-.17em;height:1.38em;width:calc(100% + .56em);stroke-width:4}.st-circle .st-key,.st-circle .st-key.tail:not(:last-child){margin:.24em auto;display:table;padding:0 .35em}
+.st-again{position:absolute;left:0;right:0;opacity:.55;color:transparent;-webkit-text-stroke:.012em var(--mc);text-shadow:none;pointer-events:none}.st-repeat .st-key,.st-repeat .st-key.tail:not(:last-child){margin:.82em 0}
+/* Texturas vivas: a imagem corre devagar por dentro da letra. */
+.st-m-water,.st-m-lava,.st-m-foil,.st-m-liquid,.st-m-holo,.st-m-marble,.st-m-gems{color:transparent;-webkit-text-stroke:0}
+.st-m-water::after,.st-m-lava::after,.st-m-foil::after,.st-m-liquid::after,.st-m-holo::after,.st-m-marble::after,.st-m-gems::after{content:attr(data-t);position:absolute;left:0;top:0;width:100%;text-shadow:none;color:transparent;background-image:linear-gradient(180deg,rgba(255,255,255,.28) 12%,transparent 45%,rgba(0,0,0,.2) 92%),var(--tx);background-size:100% 100%,2.4em 2.4em;background-position:0 0,var(--tp);-webkit-background-clip:text;background-clip:text;padding:.15em .08em;margin:-.15em -.08em}
+.st-m-gems::after{background-size:100% 100%,1.3em 1.3em}.st-m-liquid::after{background-size:100% 100%,3.4em 1.9em}.st-m-foil::after{background-size:100% 100%,3em 3em}
+.st-m-water{text-shadow:0 0 .16em rgba(120,214,255,.6)}.st-m-lava{text-shadow:0 0 .2em rgba(255,110,20,.75)}.st-m-foil{text-shadow:0 0 .22em rgba(255,176,60,.5),0 .03em .05em rgba(0,0,0,.5)}.st-m-gems{text-shadow:0 0 .12em rgba(190,222,255,.7)}.st-m-holo{text-shadow:0 0 .16em rgba(230,190,255,.45)}
+.st-m.live::after{animation:st-tx 22s steps(264) infinite}@keyframes st-tx{to{background-position:0 0,var(--te)}}
+.st-key.tail:not(:last-child){margin-bottom:.13em}.st-under .st-key.tail{margin-bottom:.3em}.st-m-led,.st-m-stamp{padding-bottom:.22em;margin-bottom:-.22em}
+.st-m-led{color:var(--ma);-webkit-text-stroke:0;text-shadow:none;-webkit-mask:radial-gradient(circle,#000 52%,transparent 62%) 0 0/.046em .046em}
+.st-stay-pulse .st-whole{animation:st-s-pulse 5s ease-in-out var(--sd,0ms) infinite}@keyframes st-s-pulse{50%{filter:brightness(1.35)}}
+.st-stay-depth .st-key{animation:st-s-depth 18s ease-in-out var(--sd,0ms) infinite alternate}@keyframes st-s-depth{to{transform:scale(1.09)}}
+.st-stay-sway{animation:st-s-sway 9s ease-in-out infinite}@keyframes st-s-sway{25%{transform:perspective(1400px) rotateY(7deg) rotateX(-2deg)}75%{transform:perspective(1400px) rotateY(-7deg) rotateX(2deg)}}
+/* Computador que não acompanha: as texturas param de correr, a letra continua igual. */
+.st-lite .st-m.live::after{animation:none}
