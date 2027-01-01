@@ -18,13 +18,153 @@
     rain: ['linear-gradient(155deg,#06111c,#10253a 48%,#13152e)', 'rgba(96,184,255,.22)', 'rgba(88,112,255,.23)'],
   };
   var BACKGROUNDS = [['midnight', 'Noite'], ['aurora', 'Aurora'], ['ocean', 'Oceano'], ['ember', 'Brasa'], ['starlight', 'Estrelas'], ['lavender', 'Lavanda'], ['sunrise', 'Amanhecer'], ['prism', 'Prisma'], ['forest', 'Floresta'], ['gold', 'Dourado'], ['nebula', 'Nebulosa'], ['rain', 'Chuva de luz']];
-  var ANIMS = [['none', 'Sem animação'], ['fade', 'Suave'], ['rise', 'Sobe por linha'], ['words', 'Palavra por palavra'], ['letters', 'Letras que caem'], ['blur', 'Entra em foco'], ['zoom', 'Aproxima'], ['mask', 'Revela por linha']];
+  var ANIMS = null; // montada a partir de ENTRY
   var HLS = [['color', 'Só a cor'], ['pop', 'Salta'], ['glow', 'Brilho pulsando'], ['float', 'Flutua'], ['shine', 'Reflexo passando'], ['under', 'Sublinhado que se desenha'], ['marker', 'Marca-texto'], ['shake', 'Treme']];
   function bare(w) { return String(w).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
   var FONTS = ['Montserrat', 'Poppins', 'Inter', 'DM Sans', 'Nunito Sans', 'Raleway', 'Oswald', 'Bebas Neue', 'Barlow Condensed', 'Archivo Black', 'Lora', 'Playfair Display', 'Merriweather', 'Roboto Slab', 'Cinzel', 'Dancing Script'];
 
   function el(tag, cls, parent) { var e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
   function css(e, o) { for (var k in o) e.style[k] = o[k]; return e; }
+
+  /* ---------- animação da letra (receitas do LetraMotion) ----------
+     Cada efeito diz de onde a letra parte (`from`), em que pedaço se aplica, em que ordem e com que curva. Distâncias em `em`. */
+  function rx(id, label, group, unit, curve, from, extra) { var r = { id: id, label: label, group: group, unit: unit, curve: curve, from: from, stagger: unit === 'block' ? 0 : 0.6, time: { block: 0.95, line: 1.1, word: 1.25, letter: 1.4 }[unit] }; for (var k in extra || {}) r[k] = extra[k]; return r; }
+  var ENTRY = [
+    rx('none', 'Sem animação', 'Suaves', 'block', 'linear', {}),
+    rx('fade', 'Suave', 'Suaves', 'block', 'smooth', { opacity: 0 }, { time: 0.6 }),
+    rx('fadeup', 'Aparece subindo', 'Suaves', 'block', 'smooth', { opacity: 0, y: 1.1 }),
+    rx('rise', 'Sobe por linha', 'Suaves', 'line', 'smooth', { opacity: 0, y: 0.6 }, { stagger: 0.35 }),
+    rx('words', 'Palavra por palavra', 'Suaves', 'word', 'smooth', { opacity: 0, y: 0.35 }, { stagger: 0.7 }),
+    rx('zoom', 'Aproxima', 'Suaves', 'block', 'smooth', { opacity: 0, scale: 0.6 }),
+    rx('left', 'Vem da esquerda', 'Suaves', 'block', 'smooth', { opacity: 0, x: -5.6 }),
+    rx('wave', 'Palavras em onda', 'Suaves', 'word', 'smooth', { opacity: 0, y: 0.25 }, { stagger: 0.7, wave: true }),
+    rx('mask', 'Surge de trás da linha', 'Máscara', 'line', 'firm', { wipe: 1, reveal: 'rise' }, { stagger: 0.4 }),
+    rx('sweep', 'Cortina lateral', 'Máscara', 'block', 'smooth', { wipe: 1 }, { time: 1.2 }),
+    rx('curtain', 'Cortina do centro', 'Máscara', 'block', 'smooth', { wipe: 1, reveal: 'center' }, { time: 1.1 }),
+    rx('blinds', 'Persiana', 'Máscara', 'block', 'smooth', { wipe: 1, reveal: 'blinds' }, { time: 1.2 }),
+    rx('brush', 'Pincelada', 'Máscara', 'line', 'smooth', { wipe: 1, reveal: 'brush' }, { stagger: 0.4, time: 1.5 }),
+    rx('blur', 'Palavras em foco', 'Luz', 'word', 'smooth', { opacity: 0, blur: 0.45, scale: 1.3 }),
+    rx('focus', 'Frase entra em foco', 'Luz', 'block', 'smooth', { opacity: 0, blur: 0.24 }),
+    rx('beam', 'Feixe de luz', 'Luz', 'block', 'smooth', { wipe: 1 }, { fx: 'beam', time: 1.5 }),
+    rx('backlight', 'Luz atrás da letra', 'Luz', 'block', 'smooth', { opacity: 0, scale: 0.94, blur: 0.08 }, { fx: 'backlight', time: 1.5 }),
+    rx('dust', 'Poeira dourada', 'Luz', 'letter', 'smooth', { opacity: 0, blur: 0.2, y: -0.12 }, { fx: 'dust', stagger: 0.7, time: 1.9 }),
+    rx('letters', 'Cascata de letras', 'Letras', 'letter', 'back', { opacity: 0, y: -1.1, rotate: 14 }, { stagger: 0.7 }),
+    rx('lettersup', 'Letra por letra', 'Letras', 'letter', 'smooth', { opacity: 0, y: 0.3 }, { stagger: 0.75 }),
+    rx('track', 'Letras que se juntam', 'Letras', 'letter', 'smooth', { opacity: 0, spread: 0.3 }, { stagger: 0, time: 1.1 }),
+    rx('center', 'Do centro para fora', 'Letras', 'letter', 'back', { opacity: 0, scale: 0.2 }, { order: 'center' }),
+    rx('random', 'Letras sorteadas', 'Letras', 'letter', 'smooth', { opacity: 0, blur: 0.12 }, { order: 'random', stagger: 0.75 }),
+    rx('spin', 'Giro 3D', 'Letras', 'letter', 'smooth', { opacity: 0, rotateY: 115 }),
+    rx('scatter', 'Letras que se reúnem', 'Letras', 'letter', 'firm', { opacity: 0, scatter: 3 }, { stagger: 0.3 }),
+    rx('type', 'Máquina de escrever', 'Letras', 'letter', 'step', { opacity: 0 }, { stagger: 1 }),
+    rx('pop', 'Impacto', 'Impacto', 'block', 'back', { opacity: 0, scale: 1.7, rotate: -7 }, { time: 0.7 }),
+    rx('whip', 'Chicote com zoom', 'Impacto', 'block', 'back', { opacity: 0, x: -8, scale: 1.45 }, { time: 0.8 }),
+    rx('drop', 'Cai e assenta', 'Impacto', 'block', 'back', { opacity: 0, y: -5.5, rotate: 5 }, { time: 0.8 }),
+    rx('flip', 'Vira', 'Impacto', 'block', 'smooth', { opacity: 0, rotateX: 82, scale: 0.86 }),
+    rx('orbit', 'Gira e chega', 'Impacto', 'block', 'smooth', { opacity: 0, rotate: -18, scale: 0.68, y: 1.3 }),
+    rx('draw', 'Traço que escreve', 'Desenho', 'letter', 'linear', {}, { ink: 'draw', stagger: 0.5, time: 2.2 }),
+    rx('outline', 'Contorno que se enche', 'Desenho', 'word', 'smooth', {}, { ink: 'fill', stagger: 0.5, time: 1.9 })
+  ];
+  var EXIT = [
+    rx('', 'Some suave', '', 'block', 'smooth', { opacity: 0 }),
+    rx('shrink', 'Encolhe', '', 'block', 'smooth', { opacity: 0, scale: 0.82 }),
+    rx('down', 'Desce', '', 'block', 'smooth', { opacity: 0, y: 1.2 }),
+    rx('left', 'Sai pela esquerda', '', 'block', 'smooth', { opacity: 0, x: -1.8 }),
+    rx('right', 'Sai pela direita', '', 'block', 'smooth', { opacity: 0, x: 1.8 }),
+    rx('blur', 'Perde o foco', '', 'block', 'smooth', { opacity: 0, blur: 0.19 }),
+    rx('mask', 'Desce para trás da linha', '', 'line', 'smooth', { wipe: 1, reveal: 'rise' }, { stagger: 0.3 }),
+    rx('curtain', 'Fecha a cortina', '', 'block', 'smooth', { wipe: 1, reveal: 'center' }),
+    rx('blinds', 'Persiana', '', 'block', 'smooth', { wipe: 1, reveal: 'blinds' }),
+    rx('scatter', 'Letras que se espalham', '', 'letter', 'smooth', { opacity: 0, scatter: 3 }, { stagger: 0.2 }),
+    rx('random', 'Letras sorteadas', '', 'letter', 'smooth', { opacity: 0, blur: 0.12 }, { order: 'random' }),
+    rx('drop', 'Letras que caem', '', 'letter', 'smooth', { opacity: 0, y: 1.6, rotate: 20 }, { order: 'random', stagger: 0.5 })
+  ];
+  var STAYS = [['', 'Parada'], ['breath', 'Respira'], ['zoom', 'Aproxima devagar'], ['float', 'Flutua de leve'], ['shine', 'Brilho que passa']];
+  var LOOKS = [
+    ['Adoração', 'backlight', 'breath', ''], ['Cinemático', 'beam', 'zoom', 'blur'], ['No ritmo', 'words', '', 'down'], ['Impacto', 'mask', '', 'mask'],
+    ['Contemplativo', 'blur', 'float', 'blur'], ['Celebração', 'letters', '', 'drop'], ['Manuscrito', 'draw', '', ''], ['Pôster', 'brush', 'shine', 'curtain']
+  ];
+  function units(parent, text, cls) { var u = el('span', 'st-u' + (cls ? ' ' + cls : ''), parent); u.textContent = text; return u; }
+  function findRx(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+  function chance(seed) { var n = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return n - Math.floor(n); }
+  function unit01(v) { return Math.min(1, Math.max(0, v)); }
+  var CURVES = {
+    smooth: function (t) { return 1 - Math.pow(1 - t, 3); }, firm: function (t) { return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t); },
+    back: function (t) { var s = 1.9, u = t - 1; return u * u * ((s + 1) * u + s) + 1; }, linear: function (t) { return t; }, step: function (t) { return t > 0 ? 1 : 0; }
+  };
+  /** Lugar da unidade na fila, de 0 (primeira) a 1 (última). O sorteio é fixo: todas as telas mostram igual. */
+  function rank(i, n, order) {
+    if (n <= 1) return 0;
+    if (order === 'center') { var mid = (n - 1) / 2, near = n % 2 ? 0 : 0.5; return mid === near ? 0 : (Math.abs(i - mid) - near) / (mid - near); }
+    if (order === 'random') { var own = chance(i + 1 + n), pos = 0; for (var k = 0; k < n; k++) { var o = chance(k + 1 + n); if (o < own || o === own && k < i) pos++; } return pos / (n - 1); }
+    return i / (n - 1);
+  }
+  /** Um instante da animação como estilo. `amount` 1 = todo no ponto de partida; 0 = no lugar. */
+  function frameOf(f, amount, fade, offset, seed) {
+    var out = {}, to = function (v, rest) { return v === undefined ? rest : rest + (v - rest) * amount; }, thrown = (f.scatter || 0) * amount, move = [], hide = f.wipe ? unit01(amount) : 0, e;
+    if (f.x || f.y || f.spread || f.scatter) move.push('translate(' + (to(f.x, 0) + (f.spread || 0) * offset * amount + thrown * (chance(seed + 1) - 0.5) * 2).toFixed(4) + 'em,' + (to(f.y, 0) + thrown * (chance(seed + 71) - 0.5) * 1.4).toFixed(4) + 'em)');
+    if (f.wipe && f.reveal === 'rise') move.push('translateY(' + (120 * hide).toFixed(2) + '%)');
+    if (f.rotateX) move.push('rotateX(' + to(f.rotateX, 0).toFixed(2) + 'deg)'); if (f.rotateY) move.push('rotateY(' + to(f.rotateY, 0).toFixed(2) + 'deg)');
+    if (f.rotate || f.scatter) move.push('rotate(' + (to(f.rotate, 0) + thrown * (chance(seed + 131) - 0.5) * 60).toFixed(2) + 'deg)');
+    if (f.scale !== undefined) move.push('scale(' + Math.max(0, to(f.scale, 1)).toFixed(4) + ')');
+    if (move.length) out.transform = (f.rotateX || f.rotateY ? 'perspective(1100px) ' : '') + move.join(' ');
+    if (f.opacity !== undefined) out.opacity = unit01(1 + (f.opacity - 1) * fade);
+    if (f.blur) out.filter = 'blur(' + Math.max(0, f.blur * amount).toFixed(4) + 'em)';
+    if (f.wipe) {
+      if (f.reveal === 'rise') out.clipPath = 'inset(-20% -10% ' + (120 * hide - 20).toFixed(2) + '% -10%)';
+      else if (f.reveal === 'center') out.clipPath = 'inset(-40% ' + (-10 + 60 * hide).toFixed(2) + '%)';
+      else if (f.reveal === 'blinds') { e = ((1 - hide) * 0.3).toFixed(4); out.maskImage = hide < 0.001 ? 'none' : 'repeating-linear-gradient(180deg,#000 0 ' + e + 'em,transparent ' + e + 'em .3em)'; }
+      else if (f.reveal === 'brush') {
+        var im = [], at = []; for (var b = 0; b < 9; b++) { e = -12 + 124 * unit01((1 - hide) * 1.35 - chance(b + 5) * 0.35); im.push('linear-gradient(94deg,#000 ' + e.toFixed(2) + '%,transparent ' + (e + 9).toFixed(2) + '%)'); at.push('0 ' + (b / 8 * 100).toFixed(2) + '%'); }
+        out.maskImage = hide < 0.001 ? 'none' : im.join(','); out.maskPosition = at.join(','); out.maskSize = '100% 11.95%'; out.maskRepeat = 'no-repeat';
+      } else out.clipPath = 'inset(-40% ' + (-10 + 110 * hide).toFixed(2) + '% -40% -10%)';
+    }
+    return out;
+  }
+  function run(node, frames, ms, delay, resume, fill) { var a = node.animate(frames, { duration: Math.max(1, ms), delay: delay, fill: fill || 'backwards', easing: 'linear' }); if (resume) a.currentTime = resume; return a; }
+  /** Anima as unidades (linhas, palavras, letras ou a frase). Tempos em ms; `resume` retoma do ponto em que estava. */
+  function playUnits(units, r, total, delay, resume, leaving) {
+    var n = units.length, share = n > 1 ? r.stagger : 0, each = total * (1 - share), K = r.from.reveal === 'brush' || r.from.reveal === 'blinds' ? 40 : 18;
+    units.forEach(function (u, i) {
+      var at = delay + rank(i, n, r.order) * share * total, frames = [], k, t;
+      if (r.curve === 'step') { run(u.node, [{ opacity: 0 }, { opacity: 0 }], 1, at, resume); return; }
+      if (r.ink) { ink(u.node, r.ink, each, at, resume); return; }
+      if (r.wave) run(u.node, [{ translate: '0 0' }, { translate: '0 -.07em', offset: 0.25 }, { translate: '0 0', offset: 0.5 }, { translate: '0 .07em', offset: 0.75 }, { translate: '0 0' }].map(function (x) { x.easing = 'ease-in-out'; return x; }), 3600, at + i * 90, resume).effect.updateTiming({ iterations: Infinity });
+      for (k = 0; k <= K; k++) { t = k / K; frames.push(leaving ? frameOf(r.from, t * t, t, u.offset, i + 40) : frameOf(r.from, 1 - CURVES[r.curve](t), 1 - CURVES.smooth(t), u.offset, i)); }
+      if (Object.keys(frames[0]).length) run(u.node, frames, each, at, resume, leaving ? 'both' : 'backwards');
+    });
+  }
+  /** Contorno por cima da própria letra: escreve e preenche (`draw`) ou enche de baixo para cima (`fill`). */
+  function ink(node, kind, ms, delay, resume) {
+    var text = node.textContent, body = el('span', '', null), ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), line = document.createElementNS(ns, 'text');
+    body.style.display = 'inline-block'; while (node.firstChild) body.appendChild(node.firstChild);
+    svg.setAttribute('width', 1); svg.setAttribute('height', 1); svg.style.cssText = 'display:inline-block;width:1px;height:1px;margin-right:-1px;overflow:visible;vertical-align:baseline';
+    line.setAttribute('y', 1); line.style.cssText = 'fill:none;stroke:currentColor;stroke-width:.026em;stroke-linecap:round;stroke-linejoin:round;opacity:0;-webkit-text-stroke:0;text-shadow:none'; line.textContent = text; svg.appendChild(line); node.appendChild(svg); node.appendChild(body);
+    if (kind === 'draw') {
+      run(line, [{ strokeDasharray: '5em', strokeDashoffset: '5em', opacity: 1 }, { strokeDasharray: '5em', strokeDashoffset: '0em', opacity: 1, offset: 0.75 }, { strokeDasharray: '5em', strokeDashoffset: '0em', opacity: 0 }], ms, delay, resume);
+      run(body, [{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], ms, delay, resume);
+    } else {
+      run(line, [{ opacity: 0 }, { opacity: 1, offset: 0.16 }, { opacity: 1, offset: 0.88 }, { opacity: 0 }], ms, delay, resume);
+      run(body, [{ clipPath: 'inset(105% -10% -20%)' }, { clipPath: 'inset(105% -10% -20%)', offset: 0.2 }, { clipPath: 'inset(-12% -10% -20%)' }], ms, delay, resume);
+    }
+  }
+  /** Luz e poeira em volta da frase durante a entrada. */
+  function glowFx(box, kind, color, ms, delay, resume) {
+    var mix = function (p) { return 'color-mix(in srgb,' + color + ' ' + p + '%,transparent)'; }, d, i, frames, k, t;
+    if (kind === 'beam') {
+      d = css(el('div', '', box), { position: 'absolute', zIndex: 1, top: '-90%', height: '280%', width: '5em', mixBlendMode: 'screen', opacity: '0', transform: 'translateX(-50%) rotate(8deg)', pointerEvents: 'none', background: 'radial-gradient(ellipse 50% 50%,#fff 0%,' + mix(75) + ' 14%,' + mix(25) + ' 42%,transparent 70%)' });
+      frames = []; for (k = 0; k <= 18; k++) { t = k / 18; frames.push({ left: 110 * CURVES.smooth(t) + '%', opacity: Math.sin(Math.PI * t) * 0.95 }); } run(d, frames, ms, delay, resume);
+    } else if (kind === 'backlight') {
+      d = css(el('div', '', null), { position: 'absolute', zIndex: -1, left: '-22%', right: '-22%', top: '-150%', bottom: '-150%', opacity: '.38', pointerEvents: 'none', background: 'radial-gradient(ellipse 50% 50%,' + mix(62) + ' 0%,' + mix(34) + ' 24%,' + mix(12) + ' 50%,transparent 70%)' }); box.insertBefore(d, box.firstChild);
+      run(d, [{ opacity: 0, transform: 'scale(.35)' }, { opacity: 1, transform: 'scale(1)', offset: 0.55 }, { opacity: 0.38, transform: 'scale(1)' }], ms, delay, resume);
+    } else {
+      d = css(el('div', '', box), { position: 'absolute', inset: '0', zIndex: 1, pointerEvents: 'none' });
+      for (i = 0; i < 60; i++) {
+        var x = chance(i + 1), y = chance(i + 211), size = 3 + chance(i + 401) * 6, p = css(el('i', '', d), { position: 'absolute', left: x * 100 + '%', top: 10 + y * 80 + '%', width: size + 'px', height: size + 'px', borderRadius: '50%', background: '#ffe2a0', boxShadow: '0 0 ' + size * 2.4 + 'px #ffb84d', opacity: '0' });
+        run(p, [{ opacity: 0, transform: 'translate(' + (chance(i + 611) - 0.25) * 5 + 'em,' + (chance(i + 811) - 0.7) * 3.4 + 'em)' }, { opacity: 1, offset: 0.5 }, { opacity: 0, transform: 'none' }], ms * 0.38, delay + x * 0.62 * ms, resume);
+      }
+    }
+  }
+  ANIMS = ENTRY.map(function (x) { return [x.id, x.label, x.group]; });
 
   /* ---------- animações do sorteio: cada uma monta a cena e devolve a função que desenha o instante pedido.
      Tudo sai do tempo decorrido, então todas as telas ligadas mostram a mesma coisa ao mesmo tempo. ---------- */
@@ -315,7 +455,6 @@
       if (!playing && !video.paused) video.pause();
     }
 
-    function units(parent, text, cls) { var u = el('span', 'st-u' + (cls ? ' ' + cls : ''), parent); u.textContent = text; return u; }
     var refitting = false;
     /** Escreve o texto separando as palavras em destaque, cada uma com o efeito e a cor do tema. */
     function fill(parent, text, slide, theme, delay) {
@@ -336,18 +475,27 @@
       var size = theme.hlSize == null ? 160 : theme.hlSize, font = theme.hlFont == null ? 'Bebas Neue' : theme.hlFont;
       if (size > 100) { node.style.fontSize = size / 100 + 'em'; node.style.lineHeight = '1.02'; }
       if (font) { node.style.fontFamily = '"' + font + '",system-ui,sans-serif'; if (font === 'Bebas Neue' || font === 'Archivo Black') node.style.fontWeight = '400'; }
-      node.style.setProperty('--hc', theme.hlColor || '#ffd24a'); node.style.setProperty('--ht', theme.hlTime || 1); node.style.setProperty('--hd', (refitting ? 0 : delay + hlCount++ * 180 * (theme.hlTime || 1)) + 'ms');
+      node.style.setProperty('--hc', theme.hlColor || '#ffd24a'); node.style.setProperty('--ht', theme.hlTime || 1); node.style.setProperty('--hd', (refitting ? 0 : delay + hlCount++ * 180 * (theme.hlTime || 1) - Math.max(0, resume)) + 'ms');
       return node;
     }
-    var hlCount = 0;
+    var hlCount = 0, resume = -1, textAt = 0, textWait = 0;
     function setText(slide, theme) {
       hlCount = 0;
-      var tr = transOf(), tStyle = opts.still ? 'cut' : tr.text || 'cross', tTime = tStyle === 'cut' ? 0 : tr.textTime == null ? 0.3 : Number(tr.textTime), outTime = tStyle === 'fade' ? tTime / 2 : tTime, wait = tStyle === 'fade' ? tTime / 2 : 0;
-      Array.prototype.forEach.call(texts.children, function (old) { old.style.transition = 'opacity ' + outTime + 's ease'; old.classList.add('out'); setTimeout(function () { if (old.parentNode) old.remove(); }, outTime * 1000 + 60); });
+      var tr = transOf(), tStyle = opts.still || resume >= 0 ? 'cut' : tr.text || 'cross', tTime = tStyle === 'cut' ? 0 : tr.textTime == null ? 0.3 : Number(tr.textTime), outTime = tStyle === 'fade' ? tTime / 2 : tTime, wait = tStyle === 'fade' ? tTime / 2 : 0;
+var leaveMs = 0;
+      Array.prototype.slice.call(texts.children).forEach(function (old) {
+        if (resume >= 0) { old.remove(); return; } if (old.classList.contains('out') && old.going) return;
+        // Saída escolhida no tema: a letra antiga sai com o efeito dela e a nova espera um pouco.
+        var bye = !opts.still && old.leave ? old.leave() : 0;
+        if (bye) { old.going = true; leaveMs = Math.max(leaveMs, bye); setTimeout(function () { old.remove(); }, bye + 40); return; }
+        old.style.transition = 'opacity ' + outTime + 's ease'; old.classList.add('out'); setTimeout(function () { if (old.parentNode) old.remove(); }, outTime * 1000 + 60);
+      });
+      if (leaveMs) wait = leaveMs / 1000 * 0.6;
+      if (resume < 0) { textAt = performance.now(); textWait = wait; } else wait = textWait;
       if (!slide || !slide.text || !theme) return;
       var layer = el('div', '', texts), anim = opts.still ? 'none' : theme.anim, lower = theme.layout === 'lower';
-      if (tStyle !== 'cut' && tTime > 0) { layer.style.opacity = '0'; layer.style.transition = 'opacity ' + (tTime - wait) + 's ease ' + wait + 's'; requestAnimationFrame(function () { requestAnimationFrame(function () { layer.style.opacity = '1'; }); }); }
-      var color = slide.chorus && theme.chorusOn ? theme.chorusColor : theme.color, items = [], box, txt, txt2 = null, boxW, boxH, max = theme.size;
+      if (tStyle !== 'cut' && tTime > 0) { layer.style.opacity = '0'; layer.style.transition = 'opacity ' + (leaveMs ? 0.2 : Math.max(0, tTime - wait)) + 's ease ' + wait + 's'; requestAnimationFrame(function () { requestAnimationFrame(function () { layer.style.opacity = '1'; }); }); }
+      var color = slide.chorus && theme.chorusOn ? theme.chorusColor : theme.color, box, txt, txt2 = null, boxW, boxH, max = theme.size;
       if (lower) {
         box = el('div', 'st-lower' + (anim === 'none' ? '' : ' in'), layer); box.style.setProperty('--st-accent', theme.chorusColor);
         if (theme.footer && slide.footer) el('div', 'st-ref', box).textContent = slide.footer;
@@ -356,33 +504,40 @@
         var mx = W * theme.margin / 100, my = H * (theme.marginY == null ? theme.margin : theme.marginY) / 100, footH = theme.footer && slide.footer ? Math.max(34, Math.min(50, theme.size * 0.42)) * 1.9 * (theme.refSize || 100) / 100 : 0, footTop = theme.refPos === 'top';
         box = css(el('div', 'st-box', layer), { transform: 'translate(' + (W * (theme.posX || 0) / 100) + 'px,' + (H * (theme.posY || 0) / 100) + 'px)', left: mx + 'px', right: mx + 'px', top: (my + (footTop ? footH : 0)) + 'px', bottom: (my + (footTop ? 0 : footH)) + 'px', justifyContent: theme.valign === 'top' ? 'flex-start' : theme.valign === 'bottom' ? 'flex-end' : 'center' });
         txt = el('div', 'st-txt', box); boxW = W - mx * 2; boxH = H - my * 2 - footH;
-        if (slide.text2) { box.style.flexDirection = 'row'; box.style.alignItems = theme.valign === 'top' ? 'flex-start' : theme.valign === 'bottom' ? 'flex-end' : 'center'; box.style.gap = '70px'; txt2 = el('div', 'st-txt', box); boxW = (boxW - 70) / 2; txt.style.flex = txt2.style.flex = '0 0 calc(50% - 35px)'; txt.style.minWidth = txt2.style.minWidth = '0'; anim = anim === 'none' ? 'none' : 'fade'; }
+        if (slide.text2) { box.style.flexDirection = 'row'; box.style.alignItems = theme.valign === 'top' ? 'flex-start' : theme.valign === 'bottom' ? 'flex-end' : 'center'; box.style.gap = '70px'; txt2 = el('div', 'st-txt', box); boxW = (boxW - 70) / 2; txt.style.flex = txt2.style.flex = '0 0 calc(50% - 35px)'; txt.style.minWidth = txt2.style.minWidth = '0'; }
         if (footH) css(el('div', 'st-foot', layer), footTop ? { top: my + 'px', fontSize: footH / 1.9 + 'px', color: theme.chorusColor, fontFamily: '"' + theme.font + '",system-ui,sans-serif', textShadow: '0 2px 10px rgba(0,0,0,.6)' } : { bottom: my + 'px', fontSize: footH / 1.9 + 'px', color: theme.chorusColor, fontFamily: '"' + theme.font + '",system-ui,sans-serif', textShadow: '0 2px 10px rgba(0,0,0,.6)' }).textContent = slide.footer;
       }
       css(txt, { fontFamily: '"' + theme.font + '",system-ui,sans-serif', fontWeight: theme.bold ? '700' : '500', color: color, textAlign: lower ? 'left' : theme.align, lineHeight: String(theme.lineHeight), textTransform: theme.upper ? 'uppercase' : 'none', whiteSpace: slide.nowrap ? 'nowrap' : '', textShadow: theme.shadow ? '0 4px 18px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.65)' : 'none' });
       if (theme.outline > 0) { txt.style.webkitTextStroke = theme.outline + 'px ' + theme.outlineColor; txt.style.paintOrder = 'stroke fill'; }
-      var slow = theme.animTime || 1, hlDelay = wait * 1000 + (anim === 'none' ? 150 : 650 * slow);
-      slide.text.split('\n').forEach(function (line) {
-        var row = el('div', 'st-line' + (anim === 'mask' ? ' mask' : ''), txt);
-        if (anim === 'words' || anim === 'blur' || anim === 'letters') {
-          line.split(/(\s+)/).forEach(function (part) {
-            if (!part) return;
-            if (/^\s+$/.test(part)) { row.appendChild(document.createTextNode(' ')); return; }
-            if (anim === 'letters') { var word = el('span', 'st-u', row); if (slide.hl && slide.hl.indexOf(bare(part)) >= 0) mark(word, theme, hlDelay); Array.from(part).forEach(function (ch) { items.push(units(word, ch)); }); } else { var unit = el('span', 'st-u', row); fill(unit, part, slide, theme, hlDelay); items.push(unit); }
-          });
-        } else if (anim === 'rise' || anim === 'mask') { var inner = el('span', '', row); inner.style.display = 'block'; fill(inner, line || ' ', slide, theme, hlDelay); items.push(inner); } else fill(row, line || ' ', slide, theme, hlDelay);
-      });
+      var slow = theme.animTime || 1, enter = findRx(ENTRY, anim) || findRx(ENTRY, 'fade'), frozen = opts.still && !refitting, exit = lower || frozen || txt2 ? null : findRx(EXIT, theme.animOut || ''), stay = lower || frozen || txt2 ? '' : theme.stay || '', past = Math.max(0, resume);
+      var count = slide.text.replace(/\s/g, '').length, unit = enter.unit; if (unit === 'letter' && count > 170) unit = 'word'; // texto comprido: por palavra, para não pesar
+      var outUnit = exit && exit.id ? exit.unit === 'letter' && count > 170 ? 'word' : exit.unit : 'block', fine = unit === 'letter' || outUnit === 'letter', total = enter.time * slow * 1000, hlDelay = wait * 1000 + (enter.id === 'none' ? 150 : total * 0.75);
       if (txt2) {
-        // Segunda versão: mesmo estilo, na coluna da direita, com o mesmo tamanho de letra das duas.
+        // Duas versões lado a lado: mesmo estilo e mesmo tamanho de letra nas duas.
+        slide.text.split('\n').forEach(function (line) { fill(el('div', 'st-line', txt), line || ' ', slide, theme, hlDelay); });
         txt2.style.cssText = txt.style.cssText; fill(txt2, slide.text2, slide, theme, hlDelay); txt2.style.borderLeft = '3px solid ' + theme.chorusColor; txt2.style.paddingLeft = '50px'; txt.style.boxSizing = txt2.style.boxSizing = 'border-box'; txt.style.textAlign = txt2.style.textAlign = 'left';
-        var size = Math.min(fit(txt, boxW, boxH, max, 22), fit(txt2, boxW, boxH, max, 22)); txt.style.fontSize = txt2.style.fontSize = size + 'px'; items = [txt, txt2];
-      } else
+        var size = Math.min(fit(txt, boxW, boxH, max, 22), fit(txt2, boxW, boxH, max, 22)); txt.style.fontSize = txt2.style.fontSize = size + 'px';
+        if (enter.id !== 'none') playUnits([{ node: txt, offset: 0 }, { node: txt2, offset: 0 }], findRx(ENTRY, 'fade'), 600 * slow, wait * 1000, past);
+        return;
+      }
+      var hold = el('div', 'st-hold', txt), whole = el('div', 'st-whole', hold), U = { block: [{ node: whole, offset: 0 }], line: [], word: [], letter: [] };
+      slide.text.split('\n').forEach(function (line) {
+        var row = el('div', 'st-line', whole), inner = el('span', '', row), parts = line.split(/(\s+)/), words = [], glyphs = []; inner.style.display = 'block'; U.line.push({ node: inner, offset: 0 });
+        if (!fine && unit !== 'word' && outUnit !== 'word') { fill(inner, line || ' ', slide, theme, hlDelay); return; }
+        if (!line.trim()) inner.textContent = ' ';
+        parts.forEach(function (part) {
+          if (!part) return; if (/^\s+$/.test(part)) { inner.appendChild(document.createTextNode(' ')); return; }
+          var word = el('span', 'st-u', inner); words.push({ node: word }); if (!fine) { fill(word, part, slide, theme, hlDelay); return; }
+          var m = slide.hl && slide.hl.indexOf(bare(part)) >= 0 && /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u.exec(part);
+          (m ? [[m[1]], [m[2], 1], [m[3]]] : [[part]]).forEach(function (bit) { if (!bit[0]) return; var into = bit[1] ? mark(el('span', '', word), theme, hlDelay) : word; Array.from(bit[0]).forEach(function (ch) { glyphs.push({ node: units(into, ch) }); }); });
+        });
+        words.forEach(function (w, i) { w.offset = i - (words.length - 1) / 2; U.word.push(w); }); glyphs.forEach(function (g, i) { g.offset = i - (glyphs.length - 1) / 2; U.letter.push(g); });
+      });
       fit(txt, boxW, boxH, max, 22);
-      var name = { fade: 'st-a-fade', zoom: 'st-a-zoom', rise: 'st-a-rise', mask: 'st-a-mask', words: 'st-a-rise', blur: 'st-a-blur', letters: 'st-a-fall' }[anim];
-      if (!name) return;
-      if (!items.length) items = [txt];
-      var stepMs = anim === 'letters' ? Math.min(22, 900 / items.length) : anim === 'words' || anim === 'blur' ? Math.min(70, 1200 / items.length) : 130;
-      items.forEach(function (item, i) { item.style.animation = name + ' ' + (anim === 'fade' ? 0.5 : 0.7) * slow + 's cubic-bezier(.2,.7,.2,1) ' + (wait * 1000 + i * stepMs * slow) + 'ms both'; });
+      if (enter.id !== 'none' && !opts.still) { if (enter.fx) glowFx(hold, enter.fx, theme.hlColor || '#ffd24a', total, wait * 1000, past); playUnits(U[unit], enter, total, wait * 1000, past); }
+      if (stay) { hold.classList.add('st-stay-' + stay); hold.style.animationDelay = (refitting ? 0 : wait * 1000 + (enter.id === 'none' ? 0 : total) - past) + 'ms';
+        if (stay === 'shine') { var copy = whole.cloneNode(true); copy.className = 'st-shine'; Array.prototype.forEach.call(copy.querySelectorAll('.st-hl'), function (x) { x.className = ''; }); Array.prototype.forEach.call(copy.querySelectorAll('svg'), function (x) { x.remove(); }); copy.style.animationDelay = hold.style.animationDelay; hold.appendChild(copy); } }
+      if (exit && exit.id) layer.leave = function () { var ms = 480 * Math.min(1.6, Math.max(0.6, slow)); playUnits(U[outUnit], exit, ms, 0, 0, true); Array.prototype.forEach.call(hold.querySelectorAll(':scope > :not(.st-whole)'), function (x) { x.animate([{ opacity: getComputedStyle(x).opacity }, { opacity: 0 }], { duration: ms * 0.7, fill: 'forwards' }); }); return ms; };
     }
 
     function tick() {
@@ -408,6 +563,7 @@
     function clockNow() { return window.DS ? DS.now() : Date.now(); }
     function sizeRaffle(name) { raffleName.style.fontSize = Math.max(90, Math.min(300, 2600 / Math.max(4, name.length))) + 'px'; }
 
+    function animKey(t) { return [t.anim, t.animOut || '', t.stay || ''].join(); }
     function update(next) {
       view = next || {};
       var mode = view.mode || 'show', slide = view.slide, theme = view.theme, hidden = mode === 'hide', media = !hidden && slide && slide.media ? slide.media : null;
@@ -426,11 +582,11 @@
       var showText = !hidden && slide && !media;
       // Tirar e voltar a letra é um fade suave, sem refazer a animação de entrada.
       texts.style.transition = 'opacity ' + (view.fade == null ? 0.6 : view.fade) + 's ease'; texts.style.opacity = mode === 'clear' || view.countdown ? '0' : '1';
-      var textKey = showText ? JSON.stringify([view.key, slide.text, slide.text2, slide.footer, slide.chorus, slide.hl, theme && [slide.hl && theme.hlStyle, slide.hl && theme.hlColor, slide.hl && theme.hlSize, slide.hl && theme.hlFont, theme.font, theme.bold, theme.size, theme.color, theme.chorusColor, theme.chorusOn, theme.refPos, theme.refSize, theme.align, theme.valign, theme.upper, theme.shadow, theme.outline, theme.outlineColor, theme.anim, theme.lineHeight, theme.margin, theme.marginY, theme.footer, theme.layout, theme.posX, theme.posY]]) : '';
+      var textKey = showText ? JSON.stringify([view.key, slide.text, slide.text2, slide.footer, slide.chorus, slide.hl, theme && [slide.hl && theme.hlStyle, slide.hl && theme.hlColor, slide.hl && theme.hlSize, slide.hl && theme.hlFont, theme.stay || '', theme.animOut || '', theme.font, theme.bold, theme.size, theme.color, theme.chorusColor, theme.chorusOn, theme.refPos, theme.refSize, theme.align, theme.valign, theme.upper, theme.shadow, theme.outline, theme.outlineColor, theme.anim, theme.lineHeight, theme.margin, theme.marginY, theme.footer, theme.layout, theme.posX, theme.posY]]) : '';
       if (textKey !== keys.text) {
         // Mesma letra, só o visual mudou (ajuste ao vivo): troca no lugar, sem repetir a animação de entrada.
-        var sameText = showText ? JSON.stringify([view.key, slide.text, slide.text2]) : '', adjust = sameText && sameText === keys.same && !opts.still && theme && theme.anim === keys.anim;
-        keys.text = textKey; keys.same = sameText; keys.anim = theme && theme.anim;
+        var sameText = showText ? JSON.stringify([view.key, slide.text, slide.text2]) : '', adjust = sameText && sameText === keys.same && !opts.still && theme && animKey(theme) === keys.anim;
+        keys.text = textKey; keys.same = sameText; keys.anim = theme && animKey(theme);
         if (adjust) { refitting = true; opts.still = true; }
         setText(showText ? slide : null, theme);
         if (adjust) { refitting = false; opts.still = false; }
@@ -454,7 +610,12 @@
       tick();
     }
     // Quando uma fonte termina de carregar (inclusive as baixadas depois), o texto é medido de novo.
-    function refit() { if (view && keys.text) { var still = opts.still; refitting = !still; opts.still = true; keys.text = null; update(view); opts.still = still; refitting = false; } }
+    function refit() {
+      if (!view || !keys.text) return; var gone = performance.now() - textAt;
+      // No meio da entrada: refaz as medidas e continua a animação do ponto em que estava, em vez de cortar.
+      if (!opts.still && view.theme && gone < (textWait + 2.4 * (view.theme.animTime || 1)) * 1000) { resume = gone; keys.text = keys.same = null; update(view); resume = -1; return; }
+      var still = opts.still; refitting = !still; opts.still = true; keys.text = null; update(view); opts.still = still; refitting = false;
+    }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
     if (document.fonts && document.fonts.addEventListener) { var refitTimer = null; document.fonts.addEventListener('loadingdone', function () { clearTimeout(refitTimer); refitTimer = setTimeout(refit, 150); }); }
     return { update: update, resize: resize, size: size, seam: function () { var box = bgs.querySelector(':scope > div:not([data-gone]) .st-bgfill'), v = box && box.querySelector('video'); if (box && box.seam) box.seam(); else if (v && isFinite(v.duration)) v.currentTime = Math.max(0, v.duration - 1.5); }, destroy: function () { window.removeEventListener('message', tubeNews); clearInterval(timer); free(host); host.innerHTML = ''; } };
@@ -474,6 +635,16 @@
     if (wall) { slide = { text: wall.text || ' ', label: '' }; theme = wall.theme; }
     return { mode: which ? 'show' : state.mode, slide: slide, theme: theme, key: wall ? 'tela-do-culto' : deck ? deck.id + '#' + (intro ? 'abertura' : index) : '', fade: state.fade, trans: state.trans, countdown: which ? null : state.countdown, alertPos: state.alertPos, alert: which ? '' : state.alert, raffle: which ? null : state.raffle, video: state.video, overPpt: state.ppt && state.ppt.active };
   };
-  Stage.fit = fit; Stage.swatch = swatch; Stage.BACKGROUNDS = BACKGROUNDS; Stage.ANIMS = ANIMS; Stage.RAFFLES = RAFFLE_NAMES; Stage.HLS = HLS; Stage.bare = bare; Stage.FONTS = FONTS;
+  Stage.fit = fit; Stage.swatch = swatch; Stage.BACKGROUNDS = BACKGROUNDS; Stage.ANIMS = ANIMS; Stage.EXITS = EXIT.map(function (x) { return [x.id, x.label]; }); Stage.STAYS = STAYS; Stage.LOOKS = LOOKS;
+  /** Amostra pequena de um efeito, para a galeria. */
+  Stage.sample = function (node, id, text, color) {
+    var e = findRx(ENTRY, id) || ENTRY[0], list = { block: [], line: [], word: [], letter: [] }; node.innerHTML = '';
+    var hold = el('div', 'st-hold', node), whole = el('div', 'st-whole', hold); list.block.push({ node: whole, offset: 0 });
+    var row = el('span', '', whole); row.style.display = 'block'; list.line.push({ node: row, offset: 0 });
+    text.split(' ').forEach(function (w, i, all) { if (i) row.appendChild(document.createTextNode(' ')); var word = el('span', 'st-u', row); list.word.push({ node: word, offset: i - (all.length - 1) / 2 }); if (e.unit === 'letter') Array.from(w).forEach(function (c) { list.letter.push({ node: units(word, c), offset: 0 }); }); else word.textContent = w; });
+    list.letter.forEach(function (g, i) { g.offset = i - (list.letter.length - 1) / 2; });
+    if (e.id === 'none') return; if (e.fx) glowFx(hold, e.fx, color || '#ffd24a', e.time * 1000, 0, 0); playUnits(list[e.unit], e, e.time * 1000, 0, 0);
+  };
+  Stage.RAFFLES = RAFFLE_NAMES; Stage.HLS = HLS; Stage.bare = bare; Stage.FONTS = FONTS;
   window.Stage = Stage;
 })();

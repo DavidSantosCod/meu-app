@@ -23,7 +23,7 @@ const BIBLES = [
 const baseTheme = {
   bg: { type: 'anim', id: 'aurora', color: '#101116', media: '', dim: 0, loop: true },
   font: 'Montserrat', bold: true, size: 100, color: '#ffffff', chorusColor: '#ffe9a8', chorusOn: false, refPos: 'bottom', refSize: 100, refBook: 'full', refVersion: true, transStyle: '', transTime: 0.6, transText: '', transTextTime: 0.3, hlAuto: false, hlStyle: 'pop', hlColor: '#ffd24a', hlSize: 160, hlTime: 1, animTime: 1, hlFont: 'Bebas Neue', align: 'center', valign: 'center',
-  upper: false, shadow: true, outline: 0, outlineColor: '#000000', anim: 'rise', lineHeight: 1.22, margin: 7, marginY: 7,
+  upper: false, shadow: true, outline: 0, outlineColor: '#000000', anim: 'rise', animOut: '', stay: '', lineHeight: 1.22, margin: 7, marginY: 7,
   maxLines: 0, footer: true, layout: 'full', posX: 0, posY: 0,
 };
 const defaultThemes = {

@@ -102,3 +102,9 @@
 .rf-out{position:absolute;left:90px;right:90px;top:210px;bottom:90px;display:flex;flex-wrap:wrap;gap:22px;align-content:center;justify-content:center;font-weight:700}.rf-out span{padding:.32em .7em;border-radius:20px;background:rgba(255,255,255,.12);color:#fff;transition:opacity .3s,transform .3s,background .15s}.rf-out .hot{background:#c2437e}.rf-out .gone{opacity:.07;transform:scale(.8)}.rf-out .ok{background:#ffd56b;color:#1b1638;transform:scale(1.15)}
 .rf-count{--p:0%;position:absolute;left:710px;top:260px;width:500px;height:500px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(closest-side,#17163a 88%,transparent 89%),conic-gradient(#ffd56b var(--p),rgba(255,255,255,.14) 0)}.rf-count b{font-size:280px;line-height:1;color:#fff}
 .rf-say{position:absolute;left:0;right:0;top:830px;font-size:56px;font-weight:600;color:#c9c6ff}
+/* Letra: .st-hold se mexe enquanto ela fica na tela; .st-whole é a frase, que entra e sai. */
+.st-hold{position:relative;display:inline-block;max-width:100%;vertical-align:top;text-align:inherit;isolation:isolate}.st-whole{position:relative}
+.st-stay-breath{animation:st-s-breath 6s ease-in-out infinite}.st-stay-zoom{animation:st-s-zoom 26s ease-in-out infinite alternate}.st-stay-float{animation:st-s-float 7s ease-in-out infinite}
+.st-shine{position:absolute;inset:0;filter:brightness(0) invert(1);pointer-events:none;-webkit-mask:linear-gradient(105deg,transparent 40%,#000 50%,transparent 60%) 130% 0/250% 100% no-repeat;animation:st-s-shine 6s linear infinite both}
+@keyframes st-s-breath{50%{transform:scale(1.025)}}@keyframes st-s-zoom{to{transform:scale(1.08)}}@keyframes st-s-float{25%{transform:translateY(-.08em) rotate(.3deg)}75%{transform:translateY(.08em) rotate(-.3deg)}}
+@keyframes st-s-shine{0%{-webkit-mask-position:130% 0}45%,100%{-webkit-mask-position:-30% 0}}

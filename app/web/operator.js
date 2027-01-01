@@ -766,7 +766,7 @@
       '<div class="qr"><label>Letra</label><button data-a="qt-size" data-d="-6" title="Diminuir">A−</button><b id="qtsz">' + t.size + '</b><button data-a="qt-size" data-d="6" title="Aumentar">A＋</button><select data-qt="font" title="Fonte">' + fonts.map(function (f) { return opt(f, f, t.font); }).join('') + '</select><input type="color" data-qt="color" value="' + esc(t.color) + '" title="Cor da letra">' + flip('bold', '<b>N</b>', 'Negrito') + flip('upper', 'AA', 'Tudo em maiúsculas') + flip('shadow', 'S', 'Sombra') +
       '<span class="gap"></span>' + set('valign', 'top', '⤒', 'Letra em cima') + set('valign', 'center', '↕', 'Letra no meio') + set('valign', 'bottom', '⤓', 'Letra embaixo') + '<span class="gap"></span>' + set('align', 'left', '⇤', 'À esquerda') + set('align', 'center', '↔', 'Centralizada') + set('align', 'right', '⇥', 'À direita') + '</div>' +
       '<div class="qr"><label>Fundo</label>' + Stage.BACKGROUNDS.map(function (b) { return '<button class="qsw' + (bg.type === 'anim' && bg.id === b[0] ? ' on' : '') + '" data-a="qt-bg" data-k="' + b[0] + '" title="' + b[1] + '" style="background:' + Stage.swatch({ type: 'anim', id: b[0] }) + '"></button>'; }).join('') + '<input type="color" data-qt="bgcolor" value="' + esc(bg.color || '#101116') + '" title="Cor lisa"><select data-qt="bgmedia" title="Imagem ou vídeo da Mídia"><option value="">Imagem ou vídeo…</option>' + files.map(function (m) { return opt(m.id, (m.kind === 'video' ? '🎬 ' : '🖼 ') + m.name, bg.type === 'image' || bg.type === 'video' ? bg.media : ''); }).join('') + '</select><span class="mu">Escurecer</span><input type="range" data-qt="dim" min="0" max="0.8" step="0.05" value="' + (bg.dim || 0) + '"></div>' +
-      '<div class="qr"><label>Animação</label><select data-qt="anim" title="Como a letra entra">' + Stage.ANIMS.map(function (a) { return opt(a[0], a[1], t.anim); }).join('') + '</select>' + pace('Letra', 'data-qt="animTime"', t.animTime) + (bg.type === 'anim' ? pace('Fundo', 'data-qt="speed"', bg.speed) : '') + '<span class="mu">a letra muda a partir do próximo slide</span></div>' +
+      '<div class="qr"><label>Animação</label><select data-qt="anim" title="Como a letra entra">' + animOpts(t.anim) + '</select>' + pace('Letra', 'data-qt="animTime"', t.animTime) + (bg.type === 'anim' ? pace('Fundo', 'data-qt="speed"', bg.speed) : '') + '<span class="mu">a letra muda a partir do próximo slide</span></div>' +
       (g.deck && !g.preset && (g.deck.type === 'song' || g.deck.type === 'hymn') ? '<div class="qr"><label>Só aqui</label><button data-a="qt-only" title="Cria um tema só para este item e devolve o padrão como estava">Usar este visual só em “' + esc(g.deck.title) + '”</button><span class="mu">sem mexer nas outras</span></div>' : '');
   }
   function qtInput(el) {
@@ -971,12 +971,15 @@
   }
 
   /** Edita os temas padrão (Músicas, Harpa, Bíblia, Texto) e os temas salvos, que valem por item ou por slide. */
+  /** Efeitos de entrada em grupos: Suaves, Máscara, Luz, Letras, Impacto, Desenho. */
+  function animOpts(now) { var h = '', g = ''; Stage.ANIMS.forEach(function (a) { if (a[2] !== g) { h += (g ? '</optgroup>' : '') + '<optgroup label="' + a[2] + '">'; g = a[2]; } h += opt(a[0], a[1], now); }); return h + '</optgroup>'; }
   function themeDlg(start) {
     var KINDS = [['song', 'Músicas'], ['hymn', 'Harpa'], ['bible', 'Bíblia'], ['text', 'Texto livre']];
     var target = start && start.preset ? start : { kind: sel && db.themes[sel.type] ? sel.type : 'song' }, t, d;
     var copy = function (x) { return JSON.parse(JSON.stringify(x)); };
     var presetOf = function () { return db.presets.find(function (p) { return p.id === target.preset; }); };
     function load() { var p = presetOf(); if (target.preset && !p) target = { kind: 'song' }; t = copy(p ? p.theme : db.themes[target.kind]); }
+    var SECOND = { song: { text: 'Eu cantarei do teu amor\nEnquanto eu viver' }, hymn: { text: 'Quarta linha do hino\nQuinta linha do hino' }, text: { text: 'Mais um aviso\npara a igreja' } };
     var hlSeen = false; // ao mexer no destaque, o exemplo mostra uma palavra destacada mesmo sem a lista automática
     var samples = { song: { text: 'Senhor, tu és a minha força\nMinha esperança está em ti', label: '1' }, hymn: { text: 'Primeira linha do hino\nSegunda linha do hino\nTerceira linha', label: '1' }, bible: { text: 'Porque Deus amou o mundo de tal maneira, que deu o seu Filho unigênito; para que todo aquele que nele crê não pereça, mas tenha a vida eterna.', label: '16', footer: 'João 3:16  ·  BLIVRE' }, text: { text: 'Sejam bem-vindos!', label: '1' } };
     var mrg = function (label, key) { return '<label class="f"><span>' + label + '</span><input type="range" data-t="' + key + '" min="0" max="40" step="1" value="' + t[key] + '"><input type="number" data-t="' + key + '" min="0" max="40" value="' + t[key] + '" style="flex:0 0 64px;min-width:0"><span class="mu" style="flex:none;min-width:0">%</span></label>'; };
@@ -1000,11 +1003,13 @@
         (bg.type === 'none' ? '<p class="mu">Sem fundo: na janela do projetor aparece o que estiver atrás (o PowerPoint, por exemplo).</p>' : '<label class="f"><span>Escurecer</span><input type="range" data-bg="dim" min="0" max="0.8" step="0.05" value="' + bg.dim + '"></label>') +
         '<h5>Letra</h5><label class="f"><span>Fonte</span><select data-t="font">' + Stage.FONTS.map(function (f) { return opt(f, f, t.font); }).join('') + (db.fonts || []).map(function (f) { return opt(f.family, f.family + (f.source === 'google' ? ' · Google' : ' · importada'), t.font); }).join('') + '</select><button data-a="fonts" title="Baixar do Google Fonts ou importar um arquivo de fonte">＋ Fontes</button></label>' + num('Tamanho máximo', 'size', 30, 260) + '<label class="f"><span>Cores</span><input type="color" data-t="color" value="' + esc(t.color) + '" title="Letra"><input type="color" data-t="chorusColor" value="' + esc(t.chorusColor) + '" title="Destaque: referência, rodapé e, se marcado abaixo, o coro"><span class="mu" style="flex:1">letra · destaque (referência)</span></label>' +
         '<label class="f"><input type="checkbox" data-t="chorusOn"' + (t.chorusOn ? ' checked' : '') + '> Projetar o coro na cor de destaque (desmarcado: o coro sai na mesma cor da letra)</label>' +
-        '<label class="f"><span>Animação</span><select data-t="anim">' + Stage.ANIMS.map(function (a) { return opt(a[0], a[1], t.anim); }).join('') + '</select></label>' + (t.anim === 'none' ? '' : pace('Tempo da animação', 'data-t="animTime"', t.animTime)) +
+        '<h5>Animação da letra</h5><div class="seg" style="flex-wrap:wrap">' + Stage.LOOKS.map(function (x, i) { return '<button data-a="an-look" data-k="' + i + '" class="' + (t.anim === x[1] && (t.stay || '') === x[2] && (t.animOut || '') === x[3] ? 'on' : '') + '" style="flex:1 1 30%">' + x[0] + '</button>'; }).join('') + '</div>' +
+        '<label class="f"><span>Entrada</span><select data-t="anim">' + animOpts(t.anim) + '</select><button data-a="an-gal" class="' + (gallery ? 'on' : '') + '">🎞 Ver todas</button></label>' + (gallery ? '<div id="an-gal">' + Stage.ANIMS.filter(function (a) { return a[0] !== 'none'; }).map(function (a) { return '<button data-a="an-pick" data-k="' + a[0] + '" class="' + (t.anim === a[0] ? 'on' : '') + '"><span class="ansmp" data-an="' + a[0] + '"></span><small>' + a[1] + '</small></button>'; }).join('') + '</div>' : '') +
+        '<label class="f"><span>Enquanto fica</span><select data-t="stay">' + Stage.STAYS.map(function (a) { return opt(a[0], a[1], t.stay || ''); }).join('') + '</select></label><label class="f"><span>Saída</span><select data-t="animOut">' + Stage.EXITS.map(function (a) { return opt(a[0], a[1], t.animOut || ''); }).join('') + '</select></label>' + (t.anim === 'none' ? '' : pace('Tempo da animação', 'data-t="animTime"', t.animTime)) +
         '<h5>Palavras em destaque</h5><label class="f"><span>Efeito</span><select data-t="hlStyle">' + Stage.HLS.map(function (x) { return opt(x[0], x[1], t.hlStyle || 'pop'); }).join('') + '</select><input type="color" data-t="hlColor" value="' + esc(t.hlColor || '#ffd24a') + '" title="Cor do destaque"></label><label class="f"><span>Fonte da palavra</span><select data-t="hlFont">' + opt('', 'A mesma da letra', t.hlFont == null ? 'Bebas Neue' : t.hlFont) + Stage.FONTS.concat((db.fonts || []).map(function (f) { return f.family; })).map(function (f) { return opt(f, f, t.hlFont == null ? 'Bebas Neue' : t.hlFont); }).join('') + '</select></label><label class="f"><span>Tamanho da palavra</span><input type="range" data-t="hlSize" min="100" max="300" step="5" value="' + (t.hlSize || 160) + '" title="Em relação às outras letras: 100% é o mesmo tamanho"><b id="hlsz" style="min-width:48px">' + (t.hlSize || 160) + '%</b></label>' + pace('Tempo do destaque', 'data-t="hlTime"', t.hlTime) + chk('Destacar sozinho as palavras da lista', 'hlAuto') + '<textarea id="hl-words" rows="3" style="width:100%" title="Separe por vírgula. A lista é a mesma para todos os temas.">' + esc(db.settings.hlWords || '') + '</textarea><p class="mu">Para escolher palavra por palavra, use o 🎨 no quadro do slide.</p>' +
         '<h5>Transições deste tema</h5><label class="f"><span>Troca de tela</span><select data-t="transStyle">' + [['', 'Igual à configuração geral'], ['cut', 'Corte seco'], ['cross', 'Cross fade (uma dissolve na outra)'], ['fade', 'Fade (apaga e depois acende)'], ['slide', 'Deslizar'], ['zoom', 'Zoom']].map(function (x) { return opt(x[0], x[1], t.transStyle || ''); }).join('') + '</select><input type="number" data-t="transTime" min="0" max="5" step="0.1" value="' + (t.transTime == null ? 0.6 : t.transTime) + '" style="flex:0 0 70px" title="Tempo em segundos"><span class="mu">s</span></label>' +
         '<label class="f"><span>Troca de letra</span><select data-t="transText">' + [['', 'Igual à configuração geral'], ['cut', 'Corte seco'], ['cross', 'Cross fade'], ['fade', 'Fade (sai e depois entra)']].map(function (x) { return opt(x[0], x[1], t.transText || ''); }).join('') + '</select><input type="number" data-t="transTextTime" min="0" max="5" step="0.1" value="' + (t.transTextTime == null ? 0.3 : t.transTextTime) + '" style="flex:0 0 70px" title="Tempo em segundos"><span class="mu">s</span></label><p class="mu">Vale quando este tema está no ar. Em “Igual à configuração geral” usa o que está em Configurações → Transições (o tempo ao lado só conta quando você escolhe um estilo aqui).</p>' +
-        '</div><div><div class="pvstick"><div class="pvwrap"><div id="t-prev" class="pvbox"></div><div id="t-guide" hidden></div></div></div>' +
+        '</div><div><div class="pvstick"><div class="pvwrap"><div id="t-prev" class="pvbox"></div><div id="t-guide" hidden></div></div><div class="tools" style="margin-top:6px"><button data-a="an-loop" id="an-loop" class="' + (loopOn ? 'on' : '') + '">' + (loopOn ? '⏸ Parar a repetição' : '▶ Repetir a animação') + '</button></div></div>' +
         '<h5>Posição da letra</h5><label class="f"><span>Alinhamento</span><select data-t="align">' + opt('left', 'Esquerda', t.align) + opt('center', 'Centro', t.align) + opt('right', 'Direita', t.align) + '</select><select data-t="valign">' + opt('top', 'Em cima', t.valign) + opt('center', 'No meio', t.valign) + opt('bottom', 'Embaixo', t.valign) + '</select></label>' + rng('Mover ← →', 'posX', -40, 40) + rng('Mover ↑ ↓', 'posY', -40, 40) +
         '<h5>Estilo</h5>' + chk('Negrito', 'bold') + chk('TUDO EM MAIÚSCULAS', 'upper') + chk('Sombra na letra', 'shadow') +
         '<label class="f"><span>Contorno</span><input type="number" data-t="outline" min="0" max="12" value="' + t.outline + '" style="max-width:70px"><input type="color" data-t="outlineColor" value="' + esc(t.outlineColor) + '"></label>' + mrg('Margem dos lados', 'margin') + mrg('Margem em cima e embaixo', 'marginY') + num('Entrelinha', 'lineHeight', 0.9, 2, 0.05) +
@@ -1012,19 +1017,39 @@
         (kind === 'hymn' ? num('Linhas por slide', 'maxLines', 0, 12) + '<p class="mu">0 = cada estrofe num slide.</p>' : '') +
         '<h5>Guardar este visual</h5><label class="f"><input id="t-new" placeholder="Nome do tema novo" style="flex:1"><button data-a="theme-new">Salvar como tema novo</button></label></div></div>';
     }
-    function draw() { var at = $('t-body').scrollTop; $('t-body').innerHTML = body(); $('t-body').scrollTop = at; if (d.stage) d.stage.destroy(); d.stage = Stage($('t-prev'), {}); preview(); }
+    /** Prévia viva: entra, fica um instante, sai e entra de novo, alternando duas frases. Para quando a pessoa mexe em outra coisa. */
+    var loopOn = true, loopTimer = null, turn = 0, gallery = false, galTimer = null;
+    function again() {
+      clearTimeout(loopTimer); if (!loopOn) return;
+      loopTimer = setTimeout(function () { if (!$('t-prev') || !d || dlg !== d) return; if (!loopOn) return; turn++; preview(); again(); }, (1.9 * (t.anim === 'none' ? 0.3 : t.animTime || 1) + 2) * 1000);
+    }
+    function setLoop(on) { loopOn = on; var b = $('an-loop'); if (b) { b.classList.toggle('on', on); b.textContent = on ? '⏸ Parar a repetição' : '▶ Repetir a animação'; } if (on) { turn++; preview(); } again(); }
+    /** Galeria: as amostras à vista tocam em rodízio, três de cada vez, e a que está debaixo do mouse toca na hora. */
+    function galleryRun() {
+      clearInterval(galTimer); if (!gallery) return; var box = $('an-gal'), at = 0; if (!box) return;
+      var nodes = Array.prototype.slice.call(box.querySelectorAll('.ansmp')), play = function (n) { Stage.sample(n, n.dataset.an, 'Graça sem fim', t.hlColor); };
+      nodes.forEach(function (n) { Stage.sample(n, 'none', 'Graça sem fim'); });
+      box.addEventListener('mouseover', function (e) { var b = e.target.closest('button'), from = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('button'); if (b && b !== from) play(b.querySelector('.ansmp')); });
+      var step = function () { if (!box.isConnected) { clearInterval(galTimer); return; } var top = box.scrollTop, seen = nodes.filter(function (n) { var y = n.parentNode.offsetTop; return y + 40 > top && y < top + box.clientHeight; }); for (var i = 0; i < 3 && seen.length; i++) play(seen[at++ % seen.length]); };
+      step(); galTimer = setInterval(step, 1100);
+    }
+    function draw() { var at = $('t-body').scrollTop, gal = $('an-gal') ? $('an-gal').scrollTop : 0; $('t-body').innerHTML = body(); $('t-body').scrollTop = at; if ($('an-gal')) $('an-gal').scrollTop = gal; if (d.stage) d.stage.destroy(); d.stage = Stage($('t-prev'), {}); preview(); again(); galleryRun(); }
     /** Contorno da área da letra, por cima da prévia, enquanto a margem (ou a posição) está sendo ajustada. */
     function guide(on) {
       var g = $('t-guide'); if (!g) return; g.hidden = !on; if (!on) return;
       g.style.left = t.margin + (t.posX || 0) + '%'; g.style.right = t.margin - (t.posX || 0) + '%'; g.style.top = t.marginY + (t.posY || 0) + '%'; g.style.bottom = t.marginY - (t.posY || 0) + '%';
     }
-    function preview(still) { samples.bible.footer = (t.refBook === 'abbr' ? 'Jo' : 'João') + ' 3:16' + (t.refVersion === false ? '' : '  ·  ' + ((db.versions.filter(function (v) { return v.k === db.settings.bible; })[0] || {}).a || 'ARC')); var smp = samples[target.kind || 'song'], auto = ($('hl-words') ? $('hl-words').value : db.settings.hlWords || '').split(/[\s,;]+/).map(Stage.bare); smp.hl = smp.text.split(/\s+/).map(Stage.bare).filter(function (w) { return w && (t.hlAuto ? auto.indexOf(w) >= 0 : hlSeen && ['senhor', 'linha', 'deus', 'vindos'].indexOf(w) >= 0); }); d.stage.update({ mode: 'show', slide: smp, theme: t, key: still ? preview.key : (preview.key = 'amostra' + Date.now()) }); }
+    function preview(still) { samples.bible.footer = (t.refBook === 'abbr' ? 'Jo' : 'João') + ' 3:16' + (t.refVersion === false ? '' : '  ·  ' + ((db.versions.filter(function (v) { return v.k === db.settings.bible; })[0] || {}).a || 'ARC')); var smp = Object.assign({}, samples[target.kind || 'song']), auto = ($('hl-words') ? $('hl-words').value : db.settings.hlWords || '').split(/[\s,;]+/).map(Stage.bare); if (turn % 2 && !still && SECOND[target.kind || 'song']) Object.assign(smp, SECOND[target.kind || 'song']); else if (still && preview.text) smp.text = preview.text; preview.text = smp.text; smp.hl = smp.text.split(/\s+/).map(Stage.bare).filter(function (w) { return w && (t.hlAuto ? auto.indexOf(w) >= 0 : hlSeen && ['senhor', 'linha', 'deus', 'vindos'].indexOf(w) >= 0); }); d.stage.update({ mode: 'show', slide: smp, theme: t, key: still ? preview.key : (preview.key = 'amostra' + Date.now()) }); }
     function refresh() { return loadDb().then(function () { if (sel) select(sel.spec, mark); }); }
     load();
     d = openDlg('<h3><span>Temas da projeção</span><button class="g" data-a="close">✕</button></h3><div class="body" id="t-body"></div><div class="foot"><span class="mu" style="margin-right:auto">Para usar um tema salvo: abra a música e escolha em “Tema”, ou clique no 🎨 de um slide.</span><button data-a="close">Fechar</button><button class="p" data-a="theme-save">Salvar</button></div>');
     d.close = function () { if (d.stage) d.stage.destroy(); };
     d.theme = function (action, el) {
       var p = presetOf();
+      if (action === 'an-look') { var lk = Stage.LOOKS[+el.dataset.k]; t.anim = lk[1]; t.stay = lk[2]; t.animOut = lk[3]; loopOn = true; draw(); return; }
+      if (action === 'an-pick') { t.anim = el.dataset.k; loopOn = true; draw(); return; }
+      if (action === 'an-gal') { gallery = !gallery; draw(); return; }
+      if (action === 'an-loop') { setLoop(!loopOn); return; }
       if (action === 'theme-kind') { target = { kind: el.dataset.k }; load(); draw(); }
       else if (action === 'theme-preset') { target = { preset: el.dataset.k }; load(); draw(); }
       else if (action === 'bg-type') { t.bg.type = el.dataset.k; if (t.bg.type === 'image' || t.bg.type === 'video') { var m = medias(t.bg.type); t.bg.media = m.some(function (x) { return x.id === t.bg.media; }) ? t.bg.media : (m[0] ? m[0].id : ''); } draw(); }
@@ -1041,6 +1066,8 @@
       else if (el.dataset.t) { if (/^hl/.test(el.dataset.t)) hlSeen = true; t[el.dataset.t] = el.type === 'checkbox' ? el.checked : el.type === 'number' || el.type === 'range' || el.dataset.num ? Number(el.value) || 0 : el.value; }
       else return;
       if (el.dataset.t === 'hlSize' && $('hlsz')) $('hlsz').textContent = el.value + '%';
+      if (/^(anim|animTime|animOut|stay)$/.test(el.dataset.t || '')) { draw(); setLoop(true); return; }
+      if (loopOn && !/^(anim|hl|trans)/.test(el.dataset.t || '')) setLoop(false);
       if (el.dataset.t === 'anim' || el.dataset.bg === 'loop' || el.dataset.bg === 'loopStyle') draw();
       // Só o visual mudou: a letra muda no lugar, sem repetir a animação de entrada.
       else preview(!/^(anim|hl|trans)/.test(el.dataset.t || ''));
@@ -1386,7 +1413,7 @@
     if (e.target.id === 'modal') { nudgeDlg(); return; }
     var el = e.target.closest('[data-a]'); if (!el) return;
     var action = el.dataset.a;
-    if (dlg && dlg.theme && /^(theme-|bg-|cu-)/.test(action)) { dlg.theme(action, el); return; }
+    if (dlg && dlg.theme && /^(theme-|bg-|cu-|an-)/.test(action)) { dlg.theme(action, el); return; }
     if (actions[action]) { if (el.tagName === 'BUTTON') e.stopPropagation(); actions[action](el); }
   });
   /* ---------- botão direito: pôr na lista de um culto ---------- */

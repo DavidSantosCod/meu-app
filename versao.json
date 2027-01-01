@@ -1,7 +1,7 @@
 {
- "build": 67,
+ "build": 68,
  "file": "app.zip",
- "sha256": "5da41359a6690eebe10b7190527b98608301d7c2a9a6ba2d3e5a115123ddfde7",
+ "sha256": "7cc93f2e227c40389f50ef5e934b0b7c84601d030981d96dc8c032d76950db5a",
  "date": "2026-12-31",
- "notes": "Unir projetores lado a lado numa imagem só, com a emenda em degradê."
+ "notes": "Animações de letra: 32 entradas, 12 saídas, prévia tocando sem parar"
 }
