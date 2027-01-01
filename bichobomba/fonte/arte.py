@@ -67,10 +67,36 @@ def grade(nome,cols,lins,saida,tam,folga=.94,q=90,mesma=0):
     out.save(f'site/a/{saida}.webp',quality=q,method=6)
 def tapa(m): # so fecha furinho; arco e janela continuam vazados
     l,k=nd.label(~m); t=nd.sum(~m,l,range(1,k+1)); return m|np.isin(l,[i+1 for i,v in enumerate(t) if v<150])
+def piso(m,L=36):
+    """tira do chao o que e enfeite em cima dele (coluna, arco, cacto, moita): so fica o que tem pelo menos L celulas de largura.
+    As pontas de baixo das ilhas continuam; os enfeites seguem no desenho, so nao seguram tanque nem tiro."""
+    ab=nd.binary_opening(m,structure=np.ones((1,L),bool)); lo,_=nd.label(m); la,k=nd.label(ab); fica=np.zeros_like(m)
+    if k:
+        t=nd.sum(ab,la,range(1,k+1)); dono=[int(np.bincount(lo[la==i+1]).argmax()) for i in range(k)]
+        for d in set(dono):
+            g=[i for i in range(k) if dono[i]==d]; mx=max(t[i] for i in g)
+            for i in g:
+                if t[i]>=mx*.3: fica|=la==i+1
+    while True: # o que esta embaixo do chao que ficou volta (pontas e fundo das ilhas)
+        n=fica.copy(); n[1:]|=fica[:-1]&m[1:]
+        if (n==fica).all(): break
+        fica=n
+    return fica
+PERFIL={'ruinas':(240,20,5),'cidade':(130,35,6)}
+def apara(m,W=110,p=50,tol=10):
+    """corta o que sobe acima do chao tipico em volta (coluna, arco, caixa d'agua): em cada ilha, compara o topo de cada coluna com o topo das vizinhas"""
+    lo,k=nd.label(m); out=m.copy()
+    for i,s in enumerate(nd.find_objects(lo)):
+        c=lo[s]==i+1
+        if c.sum()<400: continue
+        tem=c.any(0); topo=np.where(tem,c.argmax(0),c.shape[0]).astype(float); xs=np.where(tem)[0]; h=-topo[xs]
+        g=nd.percentile_filter(h,p,size=min(W,max(3,len(h)*2-1)),mode='reflect'); novo=-np.minimum(h,g+tol)
+        for x,t in zip(xs,novo): c2=out[s][:,x]; corta=(np.arange(c.shape[0])<t)&c[:,x]; c2[corta]=False
+    return out
 def mapa(n):
     im=recorta(abre('t_'+n)); al=im[...,3]>110; l,k=nd.label(al); t=nd.sum(al,l,range(1,k+1)); bom=np.isin(l,[i+1 for i,v in enumerate(t) if v>1500]); im[...,3]=np.where(nd.binary_dilation(bom,iterations=2),im[...,3],0)
     Image.fromarray(im).save(f'site/a/t_{n}.webp',quality=90,method=6)
-    m=np.asarray(Image.fromarray((bom*255).astype(np.uint8)).resize((W//2,H//2),Image.LANCZOS))>127; m=nd.binary_opening(tapa(m),iterations=2)
+    m=np.asarray(Image.fromarray((bom*255).astype(np.uint8)).resize((W//2,H//2),Image.LANCZOS))>127; m=nd.binary_opening(piso(apara(nd.binary_opening(tapa(m),iterations=2),*PERFIL.get(n,()))),iterations=1)
     np.packbits(m.reshape(-1)).tofile(f'site/a/{n}.bin'); print(n,'chao',round(m.mean()*100),'%')
 def fundo(n,q=82): Image.open(f'raw/f_{n}.png').convert('RGB').save(f'site/a/f_{n}.webp',quality=q,method=6)
 if __name__=='__main__':
