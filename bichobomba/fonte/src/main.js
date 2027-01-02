@@ -143,7 +143,7 @@ function telaFim() {
 }
 // ================================================================ laco
 let ultT = performance.now()
-function quadro(vis = 1) { const a = performance.now(); let dt = (a - ultT) / 1000; ultT = a; if (!J) return; dt = Math.min(dt, 4); J.acc += dt; let n = 0; while (J && J.acc >= 1 / 60 && n++ < 260) { J.acc -= 1 / 60; rodaFila(); cuidaVez(1 / 60); if (!J) return; SIM.passo(J.S); for (const e of J.S.ev) TELA.acontece(J.S, e, J.eu); J.S.ev.length = 0 } if (n >= 260) J.acc = 0
+function quadro(vis = 1) { const a = performance.now(); let dt = (a - ultT) / 1000; ultT = a; if (!J) return; dt = Math.min(dt, 4); J.acc += dt * (vis ? TELA.fator() : 1); let n = 0; while (J && J.acc >= 1 / 60 && n++ < 260) { J.acc -= 1 / 60; rodaFila(); cuidaVez(1 / 60); if (!J) return; SIM.passo(J.S); for (const e of J.S.ev) TELA.acontece(J.S, e, J.eu); J.S.ev.length = 0 } if (n >= 260) J.acc = 0
   if (J.S.fim) { J.tf = (J.tf || 0) + dt; if (J.tf > 2.4 && !J.mostrou) telaFim() } if (vis) { const m = J.S.fase === 'vez' && J.S.vez === J.eu && !J.mandou; TELA.pinta(J.S, Math.min(dt, .1), { eu: J.eu, mira: m, ang: J.ang, pot: J.pot }); pintaHud() } }
 const roda = () => { quadro(1); requestAnimationFrame(roda) }; setInterval(() => { if (document.hidden) quadro(0) }, 250)
 // camera com o dedo, o mouse e a roda
