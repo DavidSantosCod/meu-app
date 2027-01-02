@@ -17,3 +17,9 @@ Guarde `apk/bichobomba.keystore`: sem ele não dá para atualizar o app por cima
 - Os atributos entram em `criar()` de `src/sim.js` (`p.atk`, `p.df`, `p.vl`, `p.pas`); a sala pode desligar (`cfg.sets = 0`, "Só enfeite").
 - Arte: `raw/sets.png` (grade 6x4) -> `python3 arte.py sets`; depois `python3 ancoras.py` refaz `src/ancoras.js` (cabeça e traseira de cada boneco; ajustes à mão em `MAO`).
 - `src/conta.js`: grana = ganho (contado por aparelho) - preço das peças compradas; `src/nuvem.js`: Firebase do Eldoria, documento `usuarios/{uid}/social/familiabomba`.
+
+## Amostra dos bonecos em peças (site/amostra/)
+Teste do novo formato, ainda fora do jogo: veículo, arma, tronco e cabeça separados, animados pelo código, e cabeça com cada chapéu já desenhado.
+- `raw/m_<id>.png` (4x2: veículo, arma, tronco, 5 cabeças) e `raw/h_<id>.png` (6x3: a cabeça com os 18 chapéus, na ordem de `SETS`).
+- `python3 pecas.py` recorta tudo para `site/amostra/`; `amostra_ajustes.json` guarda o assento e o encaixe da arma de cada carrinho e acertos por piloto; `python3 amostra.py` monta a página a partir de `amostra.html`.
+- `bash folha.sh saida.png "p=tatu&v=onca&h=5&a=3" ...` tira prints para conferir.
