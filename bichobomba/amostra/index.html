@@ -1,0 +1,31 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Amostra: boneco em peças</title>
+<style>body{margin:0;background:linear-gradient(#6ec1ff,#cfeaff 60%,#7ac04f 60%,#4f9a35);font-family:system-ui,sans-serif;display:grid;justify-items:center;min-height:100vh;color:#2a1608}canvas{width:min(100vw,520px);height:auto}div{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;padding:.3rem .6rem}button{font:inherit;font-weight:700;padding:.45rem .8rem;border-radius:.8rem;border:2px solid #3a2010;background:#ffe9b0}button.on{background:#ffb02e}p{margin:.2rem .8rem;text-align:center;font-size:.9rem}</style>
+<p><b>Amostra do boneco em peças</b> (tanque, canhão, tronco, cabeça e chapéu separados, animados pelo código)</p><canvas id="c" width="520" height="420"></canvas>
+<div id="a"></div><div id="h"></div>
+<script>
+const CX=[[6,31,194,169],[6,9,194,191],[6,23,194,177],[6,18,194,181],[6,25,194,174],[6,7,194,192],[6,21,194,178],[6,13,194,186],[6,7,193,192],[7,6,193,194],[6,14,194,185],[6,16,194,184],[6,11,194,189],[7,6,193,194],[6,13,194,187],[6,17,194,182],[6,25,194,174],[8,6,192,194],[6,19,194,181],[6,12,194,187],[6,26,194,173],[9,6,190,194],[6,10,194,190],[6,16,194,183],[6,36,194,163],[6,7,194,193],[6,13,194,186],[6,20,194,180],[6,37,194,163],[6,7,194,192],[6,28,194,171],[6,19,194,181],[6,32,194,167],[6,6,194,193],[6,32,194,168],[6,25,194,174],[6,20,194,179],[6,7,194,193],[6,14,194,186],[6,20,194,179],[6,28,194,172],[7,6,192,194],[7,6,192,194],[6,26,194,173],[6,17,194,182],[7,6,192,194],[6,24,194,176],[6,18,194,181],[6,17,194,182],[6,7,194,192],[16,6,184,194],[6,20,194,180],[6,25,194,175],[6,7,194,192],[17,6,183,194],[6,15,194,184],[6,14,194,185],[6,7,194,193],[6,21,194,178],[6,19,194,180],[6,28,194,171],[6,6,194,194],[9,6,191,194],[6,18,194,181],[6,26,194,174],[6,6,194,193],[6,25,194,174],[7,17,194,183],[6,18,194,182],[6,7,194,192],[6,19,194,181],[6,23,194,176]], c=document.getElementById('c'),x=c.getContext('2d'),I={};for(const n of['tanque','canhao','tronco','cabecas','sets']){I[n]=new Image;I[n].src=n+'.webp'}
+const AN=['Parado','Andando','Mirando','Atirando','Dano','Comemora'],HA=[-1,0,1,2,4,5,7,8,9,12,13,14,15,16,17];let an=0,ha=5,t0=performance.now(),ta=0
+const bt=(p,l,f,at)=>{const e=document.getElementById(p);e.innerHTML='';l.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;if(i===at())b.className='on';b.onclick=()=>{f(i);mk()};e.append(b)})}
+const mk=()=>{bt('a',AN,i=>{an=i;ta=performance.now()},()=>an);bt('h',HA.map(s=>s<0?'Sem chapéu':'Chapéu '+(HA.indexOf(s))),i=>ha=i,()=>ha)};mk()
+function peca(im,sx,sy,sw,sh,px,py,e,rot,ox,oy){x.save();x.translate(ox,oy);x.rotate(rot);x.drawImage(im,sx,sy,sw,sh,-px*e,-py*e,sw*e,sh*e);x.restore()}
+function quadro(T){const t=(T-t0)/1000,u=(T-ta)/1000,s=Math.sin;x.clearRect(0,0,520,420);x.save();x.translate(225,385);x.scale(1.5,1.5)
+ let by=s(t*3)*1.2,cab=0,crot=s(t*1.6)*.05,cy=s(t*3+.6)*1.5,mira=-.25,rec=0,tx=0,ty=0,tr=0,tb=s(t*3)*.01,pulo=0
+ if(an===1){ty=Math.abs(s(t*14))*-2.2;tr=s(t*14)*.025;cy+=s(t*14+1)*2.5;crot=s(t*7)*.07;tx=s(t*2)*14}
+ if(an===2){mira=-.55+s(t*1.5)*.45;crot=mira*.25+.1;cab=2}
+ if(an===3){const k=u%1.6;mira=-.5;cab=2;if(k>.5){const q=k-.5;rec=Math.exp(-q*7)*16;tr=-Math.exp(-q*6)*.09;crot=-Math.exp(-q*5)*.3;cy-=Math.exp(-q*6)*5;cab=q<.5?4:0}else{tb=s(t*45)*.012;crot=s(t*40)*.02}}
+ if(an===4){const k=u%1.2;cab=k<.7?3:0;if(k<.7){tx=s(t*70)*3*(1-k/.7);crot=.25*(1-k/.7);cy+=4}}
+ if(an===5){cab=4;pulo=Math.abs(s(t*7))*-14;crot=s(t*7)*.12;cy+=s(t*14)*2}
+ if(an===0&&t%3.4>3.25)cab=1
+ x.translate(tx,ty+pulo);x.rotate(tr)
+ // sombra
+ x.fillStyle='rgba(0,0,0,.22)';x.beginPath();x.ellipse(0,2-pulo,62*(1+pulo/60),9,0,0,7);x.fill()
+ const E=.39 // escala do tanque
+ // tronco (atras do tanque), depois tanque, canhao, cabeca, chapeu
+ peca(I.tronco,0,0,327,237,150,237,.25,crot*.3,4,-86+by)
+ x.save();x.scale(1+tb,1-tb);peca(I.tanque,0,0,389,400,195,400,E,0,0,0);x.restore()
+ peca(I.canhao,0,0,344,189,45,95,.24,mira,54-rec*Math.cos(mira),-74-rec*Math.sin(mira)+by*.5)
+ const hx=2,hy=-138+cy+by;x.save();x.translate(hx,hy);x.rotate(crot);const eh=.27;x.drawImage(I.cabecas,cab*346,0,346,347,-170*eh,-320*eh,346*eh,347*eh)
+ const sd=HA[ha];if(sd>=0){const id=sd*4,[x0,y0,x1,y1]=CX[id],w=x1-x0,h=y1-y0,e=.42*188/Math.max(160,w);x.translate(6,-70);x.rotate(-.1);x.drawImage(I.sets,sd*200+x0,y0,w,h,-w*e/2,-h*e+13,w*e,h*e)}
+ x.restore();x.restore();requestAnimationFrame(quadro)}
+requestAnimationFrame(quadro)
+</script>
