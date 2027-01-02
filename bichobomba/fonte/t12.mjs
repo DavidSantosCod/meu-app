@@ -1,0 +1,6 @@
+import { b, novo } from './base.mjs'; const ok = (n, v, x = '') => console.log(v ? 'ok   ' : 'FALHA', n, x)
+const p = await novo('CEL', { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, '&toque'); p.on('pageerror', e => console.log('ERRO', e.message))
+await p.tap('[data-a=atual]'); await p.waitForTimeout(700); ok('em dia', (await p.textContent('#jan')).includes('mais nova')); await p.screenshot({ path: '/tmp/u1.png' }); await p.tap('#jan header .x')
+await p.route('**/versao.json*', r => r.fulfill({ json: { v: 'abcd1234', app: 1 } })); await p.tap('[data-a=atual]'); await p.waitForTimeout(700); ok('avisa versao nova', (await p.textContent('#jan')).includes('Saiu uma versão nova')); ok('botao no inicio', !!await p.$('#temnova')); await p.screenshot({ path: '/tmp/u2.png' })
+await p.unroute('**/versao.json*'); await Promise.all([p.waitForNavigation({ timeout: 20000 }).catch(() => console.log('nao recarregou')), p.tap('[data-a=ja]')]); await p.waitForTimeout(1500); ok('recarregou e abriu', !!await p.$('#nome'))
+await b.close(); process.exit()
