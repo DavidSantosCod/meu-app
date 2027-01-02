@@ -1,3 +1,4 @@
+import os
 # Transforma as folhas do GPT (raw/) nos arquivos do jogo (site/a/). uso: python3 arte.py [nomes...]
 import sys,os,json,numpy as np
 from PIL import Image
@@ -106,7 +107,10 @@ if __name__=='__main__':
         elif n in('projeteis','projeteis2','municao','itens'): grade(n,6,4,n,128)
         elif n=='explosoes': grade(n,6,4,n,200,mesma=1)
         elif n=='ui': grade('ui',4,2,'ui',256)
-        elif n=='sets': grade('sets',6,4,'sets',200)
+        elif n=='sets': # varias folhas de 6 sets viram uma faixa so (colunas = sets, na ordem de SETS em src/dados.js)
+            fs=[f for f in ['sets','sets2','sets3','sets4','sets5'] if os.path.exists(f'raw/{f}.png')]; tudo=Image.new('RGBA',(1200*len(fs),800))
+            for k,f in enumerate(fs): grade(f,6,4,'_tmp',200); tudo.alpha_composite(Image.open('site/a/_tmp.webp').convert('RGBA'),(1200*k,0))
+            os.remove('site/a/_tmp.webp'); tudo.save('site/a/sets.webp',quality=90,method=6)
         elif n=='logo': im=Image.fromarray(recorta(abre('logo'))); im=im.crop(im.getbbox()); im.resize((1000,round(im.height*1000/im.width)),Image.LANCZOS).save('site/a/logo.webp',quality=92)
         elif n=='abertura': Image.open('raw/abertura.png').convert('RGB').save('site/a/abertura.webp',quality=84,method=6)
         else: mapa(n); fundo(n)
