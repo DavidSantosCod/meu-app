@@ -106,6 +106,7 @@ if __name__=='__main__':
         elif n in('projeteis','projeteis2','municao','itens'): grade(n,6,4,n,128)
         elif n=='explosoes': grade(n,6,4,n,200,mesma=1)
         elif n=='ui': grade('ui',4,2,'ui',256)
+        elif n=='sets': grade('sets',6,4,'sets',200)
         elif n=='logo': im=Image.fromarray(recorta(abre('logo'))); im=im.crop(im.getbbox()); im.resize((1000,round(im.height*1000/im.width)),Image.LANCZOS).save('site/a/logo.webp',quality=92)
         elif n=='abertura': Image.open('raw/abertura.png').convert('RGB').save('site/a/abertura.webp',quality=84,method=6)
         else: mapa(n); fundo(n)

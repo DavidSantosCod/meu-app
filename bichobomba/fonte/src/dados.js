@@ -92,3 +92,23 @@ export const MUNICOES = ['Original', 'Doces', 'Futebol', 'Espaço', 'Assombraç�
 export const NIVEIS = ['Fácil', 'Médio', 'Difícil']
 export const NOMES_BOT = ['Zé Pólvora', 'Dona Fuzuê', 'Pipoco', 'Sinhá Brasa', 'Tonho Mira', 'Biriba', 'Juca Estouro', 'Nhá Faísca']
 export const TIMES = [{ nome: 'Time Arara', cor: '#ff5a4a' }, { nome: 'Time Jacaré', cor: '#3aa8ff' }]
+
+// ================================================================ sets (pecas compradas com grana)
+// 4 lugares no boneco; cada peca e SETS[s] x LUGARES[l], id = s * 4 + l. Atributos crescem com o nivel do set.
+export const LUGARES = [{ id: 'chapeu', nome: 'Chapéu', at: 'def' }, { id: 'bandeira', nome: 'Bandeira', at: 'atk' }, { id: 'mascote', nome: 'Mascote', at: 'vid' }, { id: 'aura', nome: 'Aura', at: 'vel' }]
+export const SETS = [
+  { id: 'sertao', nome: 'Sertão', cor: '#d9a441', preco: 400, pecas: ['Chapéu de couro', 'Bandeirinhas de São João', 'Calango', 'Poeira dourada'], bonus: ['Pé na estrada', 'anda 50 passos a mais', { pas: 50 }] },
+  { id: 'pirata', nome: 'Pirata', cor: '#5a6a8a', preco: 900, pecas: ['Chapéu de capitão', 'Bandeira pirata', 'Papagaio', 'Maré'], bonus: ['Abordagem', '+6% de dano', { atk: .06 }] },
+  { id: 'gelo', nome: 'Gelo', cor: '#6fc6ee', preco: 1800, pecas: ['Gorro de lã', 'Bandeira da nevasca', 'Pinguim', 'Cristais'], bonus: ['Casca de gelo', 'começa com 120 de escudo', { esc: 120 }] },
+  { id: 'espaco', nome: 'Espacial', cor: '#4a7be0', preco: 3500, pecas: ['Antenas', 'Bandeira do foguete', 'Robozinho', 'Órbita'], bonus: ['Propulsão', 'espera 7% menos', { vel: .07 }] },
+  { id: 'magico', nome: 'Mágico', cor: '#9a5ae0', preco: 6500, pecas: ['Chapéu de mago', 'Bandeira da lua', 'Dragãozinho', 'Runas'], bonus: ['Feitiço pronto', 'o especial começa com 1 carga', { crg: 1 }] },
+  { id: 'real', nome: 'Real', cor: '#e0a020', preco: 12000, pecas: ['Coroa', 'Estandarte real', 'Fênix', 'Chamas douradas'], bonus: ['Sangue real', '+5% de dano, defesa e vida', { atk: .05, def: .05, vid: .05 }] },
+]
+export const PECAS = SETS.flatMap((t, s) => LUGARES.map((L, l) => ({ id: s * 4 + l, s, l, nome: t.pecas[l], preco: Math.round(t.preco * [1, 1.1, 1, .9][l] / 50) * 50, at: L.at, v: [.02, .02, .025, .015][l] * (s + 1) })))
+export const NOME_AT = { atk: 'dano', def: 'defesa', vid: 'vida', vel: 'menos espera', pas: 'passos', esc: 'escudo', crg: 'carga do especial' }
+// eq = [chapeu, bandeira, mascote, aura] (id da peca ou -1). Soma o que as pecas dao; set completo da o bonus.
+export const limpaEq = e => [0, 1, 2, 3].map(l => { const v = e?.[l]; return Number.isInteger(v) && PECAS[v]?.l === l ? v : -1 })
+export function somaEq(e) { const r = { atk: 0, def: 0, vid: 0, vel: 0, pas: 0, esc: 0, crg: 0, set: -1 }; if (!e) return r; e = limpaEq(e); for (const v of e) if (v >= 0) r[PECAS[v].at] += PECAS[v].v; if (e[0] >= 0 && e.every(v => v >= 0 && PECAS[v].s === PECAS[e[0]].s)) { r.set = PECAS[e[0]].s; for (const [k, v] of Object.entries(SETS[r.set].bonus[2])) r[k] += v } for (const k of ['atk', 'def', 'vid', 'vel']) r[k] = Math.round(r[k] * 1000) / 1000; return r }
+export const txtAt = (k, v) => k === 'pas' ? `+${v} passos` : k === 'esc' ? `+${v} de escudo` : k === 'crg' ? 'especial com 1 carga' : k === 'vel' ? `${Math.round(v * 1000) / 10}% menos espera` : `+${Math.round(v * 1000) / 10}% de ${NOME_AT[k]}`
+// grana ganha numa partida
+export function premio(p, S, mult) { const g = S.fim && !S.fim.empate && (S.modo === 'times' ? S.fim.time === p.time : S.fim.i === p.i); return Math.max(20, Math.round((40 + p.feito / 4 + p.abates * 60 + (g ? 150 : 0)) * mult / 5) * 5) }
